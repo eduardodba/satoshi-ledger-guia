@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '2.37.0',
+  VERSION: '2.38.0',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -48,6 +48,8 @@ var APP = Object.freeze({
     NOTIFY_WEEKLY: 'NOTIFY_WEEKLY',
     NOTIFY_MONTHLY: 'NOTIFY_MONTHLY',
     NOTIFY_APORTES: 'NOTIFY_APORTES',
+    AAVE_LOAN: 'AAVE_LOAN',
+    AAVE_LOAN_SEEDED: 'AAVE_LOAN_SEEDED',
     SELL_TARGET_BTC: 'SELL_TARGET_BTC',
     SELL_TARGET_ISO: 'SELL_TARGET_ISO',
     LAST_FX: 'LAST_FX'
@@ -497,6 +499,111 @@ function getGoalBtc_() {
   return value > 0 ? value : 0;
 }
 
+// ---------------------------------------------------------------------------
+// EMPRÉSTIMO COLATERALIZADO (AAVE) — acompanhamento
+// ---------------------------------------------------------------------------
+// Guardado em Script Properties como JSON. É INFORMATIVO: não mexe em posição,
+// preço médio, caixa nem patrimônio. Só o resgate cria um aporte (opcional).
+//
+// Modelo: a garantia é uma lista de LOTES (BTC + preço pago), o que dá o custo
+// real do colateral; "total emprestado" fecha a conta dos juros corridos
+// (dívida de hoje − total emprestado).
+var AAVE_LIMITS = Object.freeze({ MAX_BTC: 20999999, MAX_USD: 1e12, MAX_RATE: 100, MAX_LOTS: 12 });
+
+// Semente opcional: preencha para cadastrar um empréstimo na primeira leitura
+// do dashboard. Deixe null para não cadastrar nada automaticamente.
+var AAVE_LOAN_SEED = null;
+
+/** Empréstimo salvo, ou null. Payload tolerante a lixo na propriedade. */
+function getAaveLoan_() {
+  var props = PropertiesService.getScriptProperties();
+  var raw = props.getProperty(APP.PROPERTIES.AAVE_LOAN);
+  if (raw) {
+    try {
+      var loan = JSON.parse(raw);
+      if (!loan || !(cleanNumber_(loan.collateralBtc) > 0)) return null;
+      return loan;
+    } catch (e) {
+      return null;
+    }
+  }
+  if (AAVE_LOAN_SEED && !props.getProperty(APP.PROPERTIES.AAVE_LOAN_SEEDED)) {
+    try {
+      var seed = JSON.parse(JSON.stringify(AAVE_LOAN_SEED));
+      props.setProperty(APP.PROPERTIES.AAVE_LOAN, JSON.stringify(seed));
+      props.setProperty(APP.PROPERTIES.AAVE_LOAN_SEEDED, '1');
+      return seed;
+    } catch (e2) {
+      return null;
+    }
+  }
+  return null;
+}
+
+/** Cria/atualiza o empréstimo acompanhado. */
+function saveAaveLoan(payload) {
+  payload = payload || {};
+
+  // Garantia por lotes: quando vem, o total e o preço médio são calculados aqui.
+  var lots = [];
+  if (Object.prototype.toString.call(payload.lots) === '[object Array]') {
+    payload.lots.slice(0, AAVE_LIMITS.MAX_LOTS).forEach(function (item) {
+      var btc = cleanNumber_(item && item.btc);
+      var price = cleanNumber_(item && item.price);
+      if (btc > 0 && price > 0) lots.push({ btc: btc, price: price });
+    });
+  }
+  var collateralBtc = cleanNumber_(payload.collateralBtc);
+  var pricePaidUsd = cleanNumber_(payload.pricePaidUsd);
+  if (lots.length) {
+    var somaBtc = 0, somaUsd = 0;
+    lots.forEach(function (l) { somaBtc += l.btc; somaUsd += l.btc * l.price; });
+    collateralBtc = somaBtc;
+    pricePaidUsd = somaBtc > 0 ? somaUsd / somaBtc : 0;
+  }
+
+  var borrowedUsd = cleanNumber_(payload.borrowedUsd);
+  var debtUsd = cleanNumber_(payload.debtUsd);
+  var rate = cleanNumber_(payload.rate);
+  var btcBought = cleanNumber_(payload.btcBought);
+  var ltvMax = cleanNumber_(payload.ltvMax);
+  var liqThreshold = cleanNumber_(payload.liqThreshold);
+  var openedAt = String(payload.openedAt || '').slice(0, 10);
+
+  if (!(collateralBtc > 0) || collateralBtc > AAVE_LIMITS.MAX_BTC) throw new Error('Informe o BTC na garantia.');
+  if (!(pricePaidUsd > 0) || pricePaidUsd > AAVE_LIMITS.MAX_USD) throw new Error('Informe o preço pago no BTC.');
+  if (!(borrowedUsd >= 0) || borrowedUsd > AAVE_LIMITS.MAX_USD) throw new Error('Total emprestado inválido.');
+  if (!(debtUsd >= 0) || debtUsd > AAVE_LIMITS.MAX_USD) throw new Error('Dívida inválida.');
+  if (borrowedUsd > debtUsd + 0.01) throw new Error('O total emprestado não pode ser maior que a dívida de hoje.');
+  if (!(rate >= 0) || rate > AAVE_LIMITS.MAX_RATE) throw new Error('Taxa da dívida inválida.');
+  if (!(ltvMax > 0) || ltvMax > 100) throw new Error('LTV máximo inválido.');
+  if (!(liqThreshold > 0) || liqThreshold > 100) throw new Error('Limiar de liquidação inválido.');
+  if (openedAt && !/^\d{4}-\d{2}-\d{2}$/.test(openedAt)) throw new Error('Data de abertura inválida.');
+  if (!(btcBought > 0)) btcBought = borrowedUsd > 0 ? borrowedUsd / pricePaidUsd : debtUsd / pricePaidUsd;
+
+  var loan = {
+    lots: lots,
+    collateralBtc: collateralBtc,
+    pricePaidUsd: pricePaidUsd,
+    borrowedUsd: borrowedUsd,
+    debtUsd: debtUsd,
+    rate: rate,
+    btcBought: btcBought,
+    ltvMax: ltvMax,
+    liqThreshold: liqThreshold,
+    openedAt: openedAt,
+    updatedAt: new Date().toISOString()
+  };
+  PropertiesService.getScriptProperties().setProperty(APP.PROPERTIES.AAVE_LOAN, JSON.stringify(loan));
+  return { success: true, message: 'Empréstimo salvo.', aaveLoan: loan };
+}
+
+/** Remove o acompanhamento (não mexe em aportes já registrados). */
+function clearAaveLoan() {
+  PropertiesService.getScriptProperties().deleteProperty(APP.PROPERTIES.AAVE_LOAN);
+  return { success: true, message: 'Empréstimo removido.', aaveLoan: null };
+}
+
 /** Recebe segredos pelo painel e os armazena em Script Properties; nunca os devolve ao navegador. */
 function saveIntegrationSettings(settings) {
   settings = settings || {};
@@ -567,6 +674,7 @@ function getDashboardData() {
     irpfHidden: lerIrpfHidden_(),
     irpfExtra: lerIrpfExtra_(),
     accumulationPlan: plan,
+    aaveLoan: getAaveLoan_(),
     integrationStatus: getIntegrationStatus()
   };
 }
@@ -1144,7 +1252,27 @@ function buildAccumulationPlan_(market, cash, halving, contributions) {
   var normalUsd = Math.max(0, totalCashUsd - specialUsd);
 
   if (daysToHalving > DCA_PLAN.START_DAYS_BEFORE_HALVING) { plan.reason = 'before-window'; plan.daysToHalving = daysToHalving; plan.windowStartIso = windowStartIso; plan.windowEndIso = windowEndIso; plan.specialUsd = round2_(specialUsd); return plan; }
-  if (daysToHalving < DCA_PLAN.END_DAYS_BEFORE_HALVING) { plan.reason = 'after-window'; plan.daysToHalving = daysToHalving; plan.specialUsd = round2_(specialUsd); return plan; }
+  if (daysToHalving < DCA_PLAN.END_DAYS_BEFORE_HALVING) {
+    // Janela encerrada: o dashboard continua mostrando o resumo do ciclo e o
+    // gráfico "Aportado × valor", então o plano segue carregando as datas e o
+    // total de semanas (antes só vinha o motivo e o card ficava sem conteúdo).
+    plan.reason = 'after-window';
+    plan.daysToHalving = daysToHalving;
+    plan.inWindow = false;
+    plan.windowStartIso = windowStartIso;
+    plan.windowEndIso = windowEndIso;
+    plan.totalWeeks = Math.max(1, Math.round((DCA_PLAN.START_DAYS_BEFORE_HALVING - DCA_PLAN.END_DAYS_BEFORE_HALVING) / 7));
+    plan.weeksDone = plan.totalWeeks;
+    plan.weeksRemaining = 0;
+    plan.cashUsd = round2_(normalUsd);
+    plan.specialUsd = round2_(specialUsd);
+    plan.specialPctOfTotal = totalCashUsd > 0 ? Math.round(specialUsd / totalCashUsd * 1000) / 10 : 0;
+    plan.totalCashUsd = round2_(totalCashUsd);
+    plan.suggestedUsd = 0;
+    plan.suggestedBtc = 0;
+    plan.weekComplete = false;
+    return plan;
+  }
 
   var totalWeeks = Math.max(1, Math.round((DCA_PLAN.START_DAYS_BEFORE_HALVING - DCA_PLAN.END_DAYS_BEFORE_HALVING) / 7));
   var daysToEnd = daysToHalving - DCA_PLAN.END_DAYS_BEFORE_HALVING;
