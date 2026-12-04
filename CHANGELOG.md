@@ -22,6 +22,8 @@ Formato: `versão · data`
   “Contra o Bitcoin” e na linha do BTC.
 - **DCA**: o card e o gráfico do ciclo não desaparecem mais quando a janela de
   compra fecha ou quando o caixa normal está zerado.
+- A seção do empréstimo respeita o **botão de privacidade** (esconde os números)
+  e o **seletor de moeda** (USD, BRL ou BTC).
 
 ## 2.32 · 20/11/2026 — Projeção com aporte e ganho
 
