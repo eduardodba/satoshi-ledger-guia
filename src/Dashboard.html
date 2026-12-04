@@ -696,6 +696,7 @@
     .av-opt input{margin-top:2px;flex:none}
     .av-opt strong{display:block;font-size:10.5px}
     .av-opt small{display:block;font-size:9px;color:var(--soft);margin-top:2px;line-height:1.5}
+    .privacy .av-v,.privacy .av-sub,.privacy .av-row b,.privacy .av-labels b,.privacy .av-labels .rgt i,.privacy .av-railhead .r{filter:blur(8px);-webkit-filter:blur(8px);pointer-events:none;user-select:none}
     .av-empty{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px;flex-wrap:wrap}
     .av-empty strong{font-size:12px}
     .av-empty p{font-size:10px;color:var(--muted);margin:4px 0 0;line-height:1.5;max-width:520px}
@@ -1672,7 +1673,12 @@
 
   // ---- Empréstimo colateralizado (Aave) ------------------------------------
   function aaveQty_(v,d){return n(v).toFixed(d===undefined?7:d).replace('.',',')}
-  function aavePrice_(v){return 'US$ '+Math.round(n(v)).toLocaleString('pt-BR')}
+  function aavePriceUsd_(v){return 'US$ '+Math.round(n(v)).toLocaleString('pt-BR')}
+  function aavePrice_(v){
+    const brl=state.currency==='BRL';
+    const val=brl?n(v)*n(state.data.market&&state.data.market.usdBrl):n(v);
+    return (brl?'R$ ':'US$ ')+Math.round(val).toLocaleString('pt-BR');
+  }
   function aaveCalc_(){
     const loan=state.data&&state.data.aaveLoan;
     if(!loan)return null;
@@ -1689,7 +1695,7 @@
     return {loan,price,fx,col,debt,rate,paid,thr,bought,colUsd,boughtUsd,borrowed,costUsd,juros,varCol,buyPrice,
       resultUsd:varCol-juros,ltv:colUsd>0?(debt/colUsd)*100:0,liqPrice,drop,jurosMes:debt*rate/100/12};
   }
-  function aaveCur_(){return state.currency==='BTC'?'USD':state.currency}
+  function aaveCur_(){return state.currency}
 
   function renderAave(){
     const sec=$('aave'),el=$('aaveBody');if(!el)return;
@@ -1746,7 +1752,7 @@
           '<span class="r">garantia <b>'+aaveQty_(c.col,8)+' BTC</b></span></div>'+
         '<div class="av-track"><i class="danger" style="width:'+liqPct+'%"></i><i class="safe" style="left:'+liqPct+'%;width:'+(100-liqPct)+'%"></i>'+
           '<span class="mk liq" style="left:'+liqPct+'%"></span><span class="mk now" style="left:'+nowPct+'%"></span><span class="mk paid" style="left:'+paidPct+'%"></span></div>'+
-        '<div class="av-labels"><span style="left:0"><b>US$ 0</b>zona de liquidação</span>'+
+        '<div class="av-labels"><span style="left:0"><b>'+aavePrice_(0)+'</b>zona de liquidação</span>'+
           (c.liqPrice>0?'<span class="liq" style="left:'+liqPct+'%;transform:translateX(-50%)"><b>'+aavePrice_(c.liqPrice)+'</b>liquida aqui</span>':'')+
           '<span class="rgt"><b>hoje '+aavePrice_(price)+'</b><i>pago '+aavePrice_(paid)+'</i></span></div>'+
       '</div></article>';
@@ -1831,7 +1837,7 @@
     const hint=$('aavePayRegHint');
     if(!reg){hint.textContent='Só quita a dívida — nenhum aporte é criado.';return}
     if(!(price>0)){hint.textContent='Informe o preço pago para ver o aporte que será criado.';return}
-    hint.textContent='Cria um aporte de '+aaveQty_(c.col,8)+' BTC por '+aavePrice_(price)+' ('+money(price*c.col,aaveCur_())+') — entra no preço médio e no patrimônio.';
+    hint.textContent='Cria um aporte de '+aaveQty_(c.col,8)+' BTC por '+aavePriceUsd_(price)+' ('+money(price*c.col,aaveCur_())+') — entra no preço médio e no patrimônio.';
   }
 
   async function confirmAavePay(){
