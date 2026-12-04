@@ -24,6 +24,8 @@ var EMAIL_MENSAL = Object.freeze({
                 'jul', 'ago', 'set', 'out', 'nov', 'dez'],
   COR_BRL: '#0f9d6e',
   COR_USD: '#f7931a',
+  COR_POS: '#0f9d6e',
+  COR_NEG: '#d92d20',
   PROP_ULTIMO_ENVIO: 'LAST_EMAIL_REPORT',
   PROP_DESTINO: 'EMAIL_DESTINO'
 });
@@ -281,11 +283,11 @@ function montarEmailMensal_(d) {
     '<tr><td style="background:#fff;padding:18px 26px 4px;">',
     '<table role="presentation" width="100%"><tr>',
     card_('Resultado do mês', pctEmail_(d.retornoBrl), pctEmail_(d.retornoUsd) + ' em dólar',
-      brl_(d.resultadoBrl, 0) + ' <span style="color:#b6c0cd;">(inclui câmbio)</span> · ' + usd_(d.resultadoUsd, 0), '#0f9d6e'),
+      brl_(d.resultadoBrl, 0) + ' <span style="color:#b6c0cd;">(inclui câmbio)</span> · ' + usd_(d.resultadoUsd, 0), corSinal_(d.resultadoBrl)),
     '<td width="12"></td>',
     card_('Contra o Bitcoin', pctEmail_(d.retornoBrl - d.btcBrlVar) + ' p.p.',
       pctEmail_(d.retornoUsd - d.btcUsdVar) + ' p.p. em dólar',
-      'BTC fez ' + pctEmail_(d.btcBrlVar) + ' / ' + pctEmail_(d.btcUsdVar), '#0f9d6e'),
+      'BTC fez ' + pctEmail_(d.btcBrlVar) + ' / ' + pctEmail_(d.btcUsdVar), corSinal_(d.retornoBrl - d.btcBrlVar)),
     '</tr></table>',
     '</td></tr>',
 
@@ -313,7 +315,7 @@ function montarEmailMensal_(d) {
       brl_(d.aportesBrl, 0) + ' <span style="color:#94a3b8;font-weight:500;">· ' + usd_(d.aportesUsd, 0) + '</span>', '#0f172a'),
     linha_(d.resgatesN + (d.resgatesN === 1 ? ' resgate' : ' resgates'), '',
       d.resgatesN ? brl_(d.resgatesUsd * d.fxFim, 0) + ' <span style="color:#94a3b8;font-weight:500;">· ' + usd_(d.resgatesUsd, 0) + '</span>' : '—', '#0f172a'),
-    linha_('Bitcoin', '', pctEmail_(d.btcBrlVar) + ' <span style="color:#94a3b8;font-weight:500;">· ' + pctEmail_(d.btcUsdVar) + '</span>', '#0f9d6e'),
+    linha_('Bitcoin', '', pctEmail_(d.btcBrlVar) + ' <span style="color:#94a3b8;font-weight:500;">· ' + pctEmail_(d.btcUsdVar) + '</span>', corSinal_(d.btcBrlVar)),
     '</table>',
     '</td></tr>',
 
@@ -449,6 +451,10 @@ function btc_(v, d) { return numero_(v, d === undefined ? 6 : d); }
 function pctEmail_(v) {
   var n = Number(v) || 0;
   return (n >= 0 ? '+' : '') + n.toFixed(2).replace('.', ',') + '%';
+}
+/** Verde para número positivo, vermelho para negativo (resultado do mês). */
+function corSinal_(v) {
+  return (Number(v) || 0) < 0 ? EMAIL_MENSAL.COR_NEG : EMAIL_MENSAL.COR_POS;
 }
 function dataCurta_(iso) {
   var p = String(iso).split('-');

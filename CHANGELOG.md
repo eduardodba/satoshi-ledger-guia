@@ -7,6 +7,22 @@ Formato: `versão · data`
 
 ---
 
+## 2.38 · 04/12/2026 — Empréstimo Aave e ajustes de leitura
+
+- **Nova seção “Empréstimo Aave”**, logo abaixo do DCA: garantia (em lotes),
+  dívida, taxa, health factor com régua, LTV com o limiar de liquidação,
+  preço do BTC que liquida a posição e o **resultado se você quitar hoje**
+  (variação do BTC menos os juros corridos).
+- **Liquidar dívida** quita a Aave, libera o BTC da garantia e, se você marcar,
+  registra a compra no ledger de uma vez, com a opção de reportar à Receita.
+- **Gráfico “BTC × preço médio”**: a bolha de cada compra/venda agora tem o
+  tamanho proporcional ao volume (área ≈ volume), com teto para não poluir.
+- **Relatório mensal por e-mail**: o resultado do mês passou a ficar vermelho
+  quando negativo (antes saía verde em qualquer caso), inclusive em
+  “Contra o Bitcoin” e na linha do BTC.
+- **DCA**: o card e o gráfico do ciclo não desaparecem mais quando a janela de
+  compra fecha ou quando o caixa normal está zerado.
+
 ## 2.32 · 20/11/2026 — Projeção com aporte e ganho
 
 - Na **Análise detalhada → Projeção**, a tabela passou a ter: **cenário**,

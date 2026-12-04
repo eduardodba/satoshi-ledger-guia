@@ -41,6 +41,7 @@ assinatura, nenhum servidor, nenhum cartão de crédito — só uma conta Google
 | **Bases de custo** | onde o preço está em relação a LTH, realized price, STH, seu PM, PM de 200 semanas e spot |
 | **Performance** | patrimônio × custo e preço do BTC × seu preço médio |
 | **DCA** | aporte da semana, cota, ciclo de 32 semanas e gráfico do ciclo |
+| **Empréstimo Aave** | garantia em BTC, dívida, health factor, LTV, preço de liquidação e resultado se quitar hoje |
 | **Rentabilidade mensal** | mapa de calor dos últimos 12 meses |
 | **Movimentações** | histórico completo com edição e exclusão |
 | **Análise detalhada** | insights da carteira, do DCA e projeção de cenários |
