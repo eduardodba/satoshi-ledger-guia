@@ -7,6 +7,16 @@ Formato: `versão · data`
 
 ---
 
+## 2.46 · 05/12/2026 — Investidor no empréstimo e colateral editável no extrato
+
+- **Investidor no empréstimo**: o cadastro do Aave ganhou o campo **Investidor**.
+  É ele que entra nos aportes quando você liquida (antes era o filtro atual ou o
+  primeiro investidor do ledger).
+- **Colateral no extrato ficou completo**: a linha agora mostra a **cotação do
+  dólar do dia** (antes era "—"), a **variação vs hoje** e os botões de
+  **editar** (abre o empréstimo) e **excluir** (remove o lote do colateral, sem
+  mexer no ledger).
+
 ## 2.45 · 05/12/2026 — Tooltip nas bolinhas do gráfico
 
 - Passar o mouse na bolinha do **BTC × preço médio** agora abre o detalhe do dia:
