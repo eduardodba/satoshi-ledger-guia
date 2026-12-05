@@ -7,6 +7,17 @@ Formato: `versão · data`
 
 ---
 
+## 2.48 · 05/12/2026 — Filtros recolhidos no celular
+
+- No celular, a barra de **filtros** (período, moeda e investidor) virou **uma
+  linha só**, com ícone de funil, resumo do que está ativo (ex.: *Tudo · BRL ·
+  Todos*) e uma seta. Só abre se você tocar nela.
+- Com isso o **Patrimônio total** e o resto da página sobem — a barra ocupava
+  até três linhas antes.
+- Ao escolher período ou moeda, a barra **fecha sozinha** (o seletor de período
+  "Personalizado" continua aberto porque abre o modal de datas).
+- No desktop nada mudou: os filtros seguem visíveis.
+
 ## 2.47 · 05/12/2026 — Planilha padronizada (IRPF e Histórico Mensal)
 
 - **Aba IRPF** agora tem o **mesmo cabeçalho e as mesmas 9 colunas** da aba
