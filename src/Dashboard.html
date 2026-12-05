@@ -624,6 +624,8 @@
     .bp-empty p{margin:6px 0 14px;font-size:11px;color:var(--muted);line-height:1.5}
     .bp-empty button{border:1px solid rgba(247,147,26,.35);background:rgba(247,147,26,.10);color:var(--btc);font:inherit;font-weight:700;font-size:11px;padding:8px 14px;border-radius:9px;cursor:pointer}
     /* ---- Empréstimo colateralizado (Aave) ---- */
+    .hd-actions{display:flex;gap:8px;align-items:center}
+    .hd-actions button{font-size:10px;padding:8px 12px}
     .av-card{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:15px 20px 16px}
     .av-top{display:flex;align-items:center;gap:10px;margin-bottom:16px;flex-wrap:wrap}
     .av-top .t{font-size:11px;font-weight:750}
@@ -705,6 +707,9 @@
     }
     @media(max-width:820px){
       /* celular: cada indicador vira um cartão, no estilo do grid de KPIs */
+      #aave .section-head{flex-wrap:wrap;gap:10px;align-items:flex-start}
+      #aave .hd-actions{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+      #aave .hd-actions button{justify-content:center;font-size:10.5px;padding:10px 8px}
       .av-card{background:transparent;border:0;box-shadow:none;padding:0}
       .av-top{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
       .av-top .t,.av-top .sp{display:none}
@@ -714,9 +719,17 @@
       .av-top .soft-btn,.av-top .primary-btn{font-size:10.5px;padding:10px 8px;justify-content:center}
       .av-kpis{grid-template-columns:1fr 1fr;gap:10px}
       .av-c{position:relative;overflow:hidden;background:var(--surface);border:1px solid var(--border);
-        border-radius:16px;box-shadow:var(--shadow);padding:13px 14px 14px;grid-template-rows:12px 34px auto}
+        border-radius:16px;box-shadow:var(--shadow);padding:12px 12px 13px;grid-template-rows:12px auto auto}
       .av-c:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--acc,var(--muted))}
-      .av-c:nth-child(1),.av-c:nth-child(2){grid-column:1/-1}
+      .av-c:first-child,.av-c:last-child{padding-left:12px;padding-right:12px}
+      .av-lb{font-size:7.5px;gap:4px}
+      .av-q{width:11px;height:11px;font-size:6.5px}
+      .av-v{font-size:17px}
+      .av-v.big{font-size:21px}
+      .av-split{gap:3px;margin-top:6px;padding-top:5px}
+      .av-row{font-size:8px;gap:5px}
+      .av-row b{font-size:8.5px}
+      .av-sub{font-size:8px;white-space:normal}
       .av-c:nth-child(1){--acc:var(--red)}
       .av-c:nth-child(2){--acc:var(--violet)}
       .av-c:nth-child(3){--acc:var(--green)}
@@ -837,7 +850,7 @@
       </section>
 
       <section id="aave" class="hidden">
-        <div class="section-head"><div><div class="section-kicker">Crédito colateralizado</div><h2 class="section-title">Empréstimo Aave</h2></div></div>
+        <div class="section-head"><div><div class="section-kicker">Crédito colateralizado</div><h2 class="section-title">Empréstimo Aave</h2></div><div class="hd-actions" id="aaveActions" style="display:none"><button class="soft-btn" onclick="openAaveModal()">✎ Editar dados</button><button class="primary-btn" onclick="openAavePayModal()">Liquidar dívida</button></div></div>
         <div id="aaveBody"></div>
       </section>
 
@@ -1737,6 +1750,8 @@
     if(sec)sec.classList.remove('hidden');
     const c=aaveCalc_();
     const cur=aaveCur_();
+    const act=$('aaveActions');
+    if(act)act.style.display=c?'flex':'none';
     if(!c){
       el.innerHTML='<article class="card av-empty"><div><strong>Nenhum empréstimo cadastrado</strong><p>Cadastre o que você tomou na Aave para acompanhar custo, risco de liquidação e resultado — sem mexer no preço médio do seu BTC.</p></div><button class="primary-btn" onclick="openAaveModal()">Cadastrar empréstimo</button></article>';
       return;
@@ -1752,10 +1767,7 @@
     const liqPct=P(c.liqPrice),nowPct=P(price),paidPct=P(paid);
 
     el.innerHTML='<article class="av-card">'+
-      '<div class="av-top">'+
-        '<span class="sp"></span>'+
-        '<button class="soft-btn" onclick="openAaveModal()">✎ Editar dados</button>'+
-        '<button class="primary-btn" onclick="openAavePayModal()">Liquidar dívida</button></div>'+
+
       '<div class="av-kpis">'+
         '<div class="av-c"><div class="av-lb">Se você quitar hoje '+q('Como sai a conta\n\nBTC hoje: '+money(c.totalUsd,cur)+'\nCusto pago: '+money(c.costUsd,cur)+'\nVariação do BTC: '+money(c.varCol,cur)+'\n\nJuros: dívida de hoje '+money(c.debt,cur)+' menos o que você tomou '+money(c.borrowed,cur)+' = '+money(c.juros,cur)+'\n\nResultado: '+money(c.varCol,cur)+' − '+money(c.juros,cur)+' = '+money(c.resultUsd,cur))+'</div>'+
           '<div class="av-v big '+(c.resultUsd>=0?'pos':'neg')+'">'+money(c.resultUsd,cur)+'</div>'+
