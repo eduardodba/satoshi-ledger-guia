@@ -7,6 +7,18 @@ Formato: `versão · data`
 
 ---
 
+## 2.40 · 05/12/2026 — Colateral aparece no extrato e líquida como compra + venda
+
+- **O colateral agora aparece em Movimentações**, marcado com a etiqueta
+  **Colateral** e a origem **Aave**. Essas linhas são só leitura: não entram no
+  preço médio, na quantidade nem no caixa até você liquidar.
+- **Ao liquidar**, cada lote cadastrado **vira uma compra** no ledger, com a data
+  e o preço que você cadastrou — e a **dívida vira uma venda** de BTC (dívida ÷
+  cotação do dia) para pagar a Aave. O saldo que fica é o BTC líquido.
+- O modal de liquidação mostra a conta antes de confirmar: compras a registrar,
+  venda da dívida e o que fica no ledger.
+- O campo de preço pago saiu do modal: cada lote já carrega o seu preço.
+
 ## 2.39 · 05/12/2026 — Empréstimo Aave: movimentações e aviso de risco
 
 - **Cadastro por movimentações**: cada compra de BTC tem **data**, **quantidade**,
