@@ -7,6 +7,15 @@ Formato: `versão · data`
 
 ---
 
+## 2.41 · 05/12/2026 — Colateral no gráfico de preço
+
+- O gráfico **BTC × preço médio** passou a mostrar o **colateral do empréstimo**
+  em bolhas **violetas**, com o mesmo tamanho por volume das compras e vendas.
+- A legenda ganhou o item **Colateral**, que aparece só quando existe colateral
+  cadastrado com data.
+- Passando o mouse, a bolha mostra quanto está em colateral, o preço pago e a
+  quantidade de BTC, com o aviso de que vira compra na liquidação.
+
 ## 2.40 · 05/12/2026 — Colateral aparece no extrato e líquida como compra + venda
 
 - **O colateral agora aparece em Movimentações**, marcado com a etiqueta
