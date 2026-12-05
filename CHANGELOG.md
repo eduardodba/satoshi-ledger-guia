@@ -7,6 +7,16 @@ Formato: `versão · data`
 
 ---
 
+## 2.45 · 05/12/2026 — Tooltip nas bolinhas do gráfico
+
+- Passar o mouse na bolinha do **BTC × preço médio** agora abre o detalhe do dia:
+  **total**, **quantidade em BTC**, **PM pago** e, quando o dia juntou vários
+  registros, quantos foram.
+- O mesmo vale para a bolinha **violeta** do colateral (com o aviso de que vira
+  compra na liquidação).
+- O gráfico passou a usar o **ponto mais próximo** do mouse — antes o modo era
+  por índice, o que fazia a bolinha "fugir" do tooltip em gráficos de dispersão.
+
 ## 2.44 · 05/12/2026 — Bolinhas perdidas no gráfico
 
 - **Ajustes** (de caixa e de BTC) apareciam no **BTC × preço médio** como se
