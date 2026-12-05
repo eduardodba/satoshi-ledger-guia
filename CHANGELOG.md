@@ -7,6 +7,18 @@ Formato: `versão · data`
 
 ---
 
+## 2.47 · 05/12/2026 — Planilha padronizada (IRPF e Histórico Mensal)
+
+- **Aba IRPF** agora tem o **mesmo cabeçalho e as mesmas 9 colunas** da aba
+  Aportes — entrou a coluna **Dólar R$** (antes a aba parava em "Origem", com
+  uma coluna a menos que a Aportes).
+- **Histórico Mensal**: a linha do mês corrente ficava **crua** (números sem
+  formato de moeda e texto alinhado à esquerda) porque a reconstrução gravava
+  os valores sem reaplicar o padrão. Agora a aba é reformatada junto.
+- **Menu novo**: "₿ Satoshi Ledger → **Padronizar abas (formato)**" reaplica o
+  padrão em Aportes, IRPF, Histórico Diário e Histórico Mensal de uma vez —
+  útil depois de colar dados ou editar células na mão.
+
 ## 2.46 · 05/12/2026 — Investidor no empréstimo e colateral editável no extrato
 
 - **Investidor no empréstimo**: o cadastro do Aave ganhou o campo **Investidor**.
