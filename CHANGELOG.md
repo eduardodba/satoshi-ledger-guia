@@ -7,6 +7,15 @@ Formato: `versão · data`
 
 ---
 
+## 2.51 · 05/12/2026 — Seção do empréstimo discreta para quem não usa Aave
+
+- Quem **não tem empréstimo cadastrado** via um bloco grande ("Nenhum empréstimo
+  cadastrado" + botão laranja), ocupando quase 200 px da página.
+- Agora é **uma linha só**: título discreto, uma frase explicando para que serve
+  e um botão suave **Cadastrar**. O cabeçalho grande da seção fica escondido
+  nesse estado.
+- Quem **já tem empréstimo** não vê diferença nenhuma.
+
 ## 2.50 · 05/12/2026 — Ajuste no efeito da tela de carregamento
 
 - **Prejuízo**: saiu a gota/risco vermelho embaixo do logo. Ficou só o **B
