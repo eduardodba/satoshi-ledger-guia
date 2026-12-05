@@ -117,7 +117,35 @@ Seus dados nunca são tocados por esse processo — o código é que volta.
 
 ---
 
-## 6. Checklist rápido
+## 6. Mantendo o seu próprio repositório (Git)
+
+Se você clonou o projeto e mantém a sua versão num repositório seu:
+
+```bash
+# 1. aponte o repositório oficial como "upstream" (só na primeira vez)
+git remote add upstream https://github.com/eduardodba/satoshi-ledger-guia.git
+
+# 2. traga as tags e o código novo
+git fetch upstream --tags
+
+# 3. veja o que mudou na versão nova
+git diff --stat v2.49.0 v2.50.0
+
+# 4. aplique só o que mudou (o resto da sua árvore fica como está)
+git checkout v2.50.0 -- src/Code.gs src/Dashboard.html
+
+# 5. revise, teste e commite no SEU repositório
+git add src/Code.gs src/Dashboard.html
+git commit -m "chore: atualiza para v2.50.0"
+git push
+```
+
+Com isso o histórico do seu repositório mostra exatamente o que entrou em cada
+atualização — e você continua livre para ter personalizações suas.
+
+---
+
+## 7. Checklist rápido
 
 - [ ] Vi minha versão no selo do topo do dashboard
 - [ ] Substituí exatamente os arquivos da tabela do passo 3
