@@ -7,6 +7,16 @@ Formato: `versão · data`
 
 ---
 
+## 2.49 · 05/12/2026 — Tela de carregamento com o sinal da carteira
+
+- **No lucro**: o "B" ganha um **brilho dourado forte** (halo pulsando) e o fundo
+  da tela de carregamento fica levemente âmbar.
+- **No prejuízo**: o logo fica **vermelho**, com halo vermelho e **gotas de
+  sangue escorrendo**, e o fundo ganha um tom de sangue.
+- O sinal é **guardado no navegador** e aplicado **antes** de o dashboard
+  carregar — então o efeito já aparece na hora, sem esperar a sincronização.
+- Respeita "reduzir movimento" do sistema: quem desliga animações vê só a cor.
+
 ## 2.48 · 05/12/2026 — Filtros recolhidos no celular
 
 - No celular, a barra de **filtros** (período, moeda e investidor) virou **uma
