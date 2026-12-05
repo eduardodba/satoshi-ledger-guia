@@ -49,8 +49,7 @@ var APP = Object.freeze({
     NOTIFY_MONTHLY: 'NOTIFY_MONTHLY',
     NOTIFY_APORTES: 'NOTIFY_APORTES',
     AAVE_LOAN: 'AAVE_LOAN',
-    AAVE_LOAN_SEEDED: 'AAVE_LOAN_SEEDED',
-    AAVE_LOAN_SEED_V2: 'AAVE_LOAN_SEED_V2',
+    AAVE_LOAN_SEED_REV: 'AAVE_LOAN_SEED_REV',
     SELL_TARGET_BTC: 'SELL_TARGET_BTC',
     SELL_TARGET_ISO: 'SELL_TARGET_ISO',
     LAST_FX: 'LAST_FX'
@@ -511,46 +510,31 @@ function getGoalBtc_() {
 // (dívida de hoje − total emprestado).
 var AAVE_LIMITS = Object.freeze({ MAX_BTC: 20999999, MAX_USD: 1e12, MAX_RATE: 100, MAX_LOTS: 12 });
 
-// Sementes opcionais: preencha para cadastrar um empréstimo na primeira
-// leitura do dashboard. Deixe null para não cadastrar nada automaticamente.
+// Semente opcional: preencha para cadastrar um empréstimo na primeira leitura
+// do dashboard. Deixe null para não cadastrar nada automaticamente.
+var AAVE_SEED_REV = '';
 var AAVE_LOAN_SEED = null;
-var AAVE_LOAN_SEED_V2 = null;
 
-/** Empréstimo salvo, ou null. Payload tolerante a lixo na propriedade. */
+/** Empréstimo salvo, ou null. Aplica a semente quando a revisão muda. */
 function getAaveLoan_() {
   var props = PropertiesService.getScriptProperties();
-  var raw = props.getProperty(APP.PROPERTIES.AAVE_LOAN);
-
-  // Migração única para a semente v2 (consolida o segundo empréstimo).
-  if (raw && AAVE_LOAN_SEED_V2 && !props.getProperty(APP.PROPERTIES.AAVE_LOAN_SEED_V2)) {
-    try {
-      var v2 = JSON.parse(JSON.stringify(AAVE_LOAN_SEED_V2));
-      props.setProperty(APP.PROPERTIES.AAVE_LOAN, JSON.stringify(v2));
-      props.setProperty(APP.PROPERTIES.AAVE_LOAN_SEED_V2, '1');
-      return v2;
-    } catch (e0) { /* segue com o que estava salvo */ }
-  }
-
-  if (raw) {
-    try {
-      var loan = JSON.parse(raw);
-      if (!loan || !(cleanNumber_(loan.collateralBtc) > 0)) return null;
-      return loan;
-    } catch (e) {
-      return null;
-    }
-  }
-  if (AAVE_LOAN_SEED && !props.getProperty(APP.PROPERTIES.AAVE_LOAN_SEEDED)) {
+  if (AAVE_LOAN_SEED && props.getProperty(APP.PROPERTIES.AAVE_LOAN_SEED_REV) !== AAVE_SEED_REV) {
     try {
       var seed = JSON.parse(JSON.stringify(AAVE_LOAN_SEED));
       props.setProperty(APP.PROPERTIES.AAVE_LOAN, JSON.stringify(seed));
-      props.setProperty(APP.PROPERTIES.AAVE_LOAN_SEEDED, '1');
+      props.setProperty(APP.PROPERTIES.AAVE_LOAN_SEED_REV, AAVE_SEED_REV);
       return seed;
-    } catch (e2) {
-      return null;
-    }
+    } catch (e) { /* segue para a leitura normal */ }
   }
-  return null;
+  var raw = props.getProperty(APP.PROPERTIES.AAVE_LOAN);
+  if (!raw) return null;
+  try {
+    var loan = JSON.parse(raw);
+    if (!loan || !(cleanNumber_(loan.collateralBtc) > 0)) return null;
+    return loan;
+  } catch (e2) {
+    return null;
+  }
 }
 
 /** Cria/atualiza o empréstimo acompanhado. */
