@@ -659,13 +659,15 @@
     .av-q:hover{color:var(--text);border-color:var(--btc)}
     .av-tip{position:fixed;z-index:200;width:300px;background:var(--surface-2);border:1px solid var(--border-strong);border-radius:11px;padding:10px 12px;font-size:10px;line-height:1.6;color:var(--muted);box-shadow:0 16px 40px rgba(0,0,0,.35);display:none;white-space:pre-line}
     .av-tip.open{display:block}
-    .av-rail{margin-top:15px;padding-top:14px;border-top:1px solid var(--border)}
+    .av-rail{margin-top:12px;padding-top:10px;border-top:1px solid var(--border)}
     .av-railhead{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:14px;gap:12px;flex-wrap:wrap}
     .av-railhead .l{font-size:8.5px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);font-weight:800;display:flex;align-items:center;gap:6px}
     .av-railhead .r{font-size:9.5px;color:var(--soft)}
     .av-railhead .r b{color:var(--muted);font-weight:700}
-    .av-rstage{position:relative;height:142px;margin-top:2px}
-    .av-rtrk{position:absolute;left:0;right:0;top:60px;height:12px;border-radius:99px;overflow:hidden;background:var(--surface-3);
+    .av-rstage{position:relative;height:116px;margin-top:0}
+    .av-rstage .cr-mk{top:53.5px}
+    .av-rstage .cr-mk.up{top:62.5px}
+    .av-rtrk{position:absolute;left:0;right:0;top:52px;height:12px;border-radius:99px;overflow:hidden;background:var(--surface-3);
       box-shadow:inset 0 1px 0 rgba(255,255,255,.07),inset 0 -1px 0 rgba(0,0,0,.35)}
     .av-rtrk:after{content:"";position:absolute;left:0;right:0;top:0;height:1px;border-radius:99px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.10),transparent)}
     .av-rtrk .dz{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,rgba(251,100,118,.60),rgba(251,100,118,.22))}
@@ -728,7 +730,7 @@
         border:1px solid var(--border);border-radius:16px;box-shadow:var(--shadow)}
       .av-railhead .r{font-size:9px}
       .av-rstage{display:none}
-      .av-rlist{display:block}
+      .av-rlist{display:block;margin-top:2px}
     }
   </style>
 </head>
@@ -1785,8 +1787,6 @@
           '<div class="av-slot"><div class="av-sub">BTC pode cair <b>'+c.drop.toFixed(1).replace('.',',')+'%</b></div></div></div>'+
       '</div>'+
       '<div class="av-rail">'+
-        '<div class="cr-top"><span class="k">Preço do BTC '+q('Onde o BTC está agora, o seu preço de compra e o preço que aciona a liquidação da garantia.')+'</span>'+
-          '<span class="d">garantia <b>'+aaveQty_(c.col,8)+' BTC</b></span></div>'+
         '<div class="av-rstage">'+
           '<div class="av-rtrk"><span class="dz" style="width:'+liqPct+'%"></span><span class="sz" style="left:'+liqPct+'%"></span></div>'+
           (c.liqPrice>0?'<div class="cr-mk" style="left:'+liqPct+'%"><span class="dot" style="background:var(--red);border-color:var(--red)"></span><span class="stem"></span><span class="lbl"><span class="val">'+aavePrice_(c.liqPrice)+'</span><span class="lab" style="color:var(--red)">liquida</span></span></div>':'')+
