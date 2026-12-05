@@ -1765,7 +1765,10 @@
         '<div class="av-c"><div class="av-lb">Se você quitar hoje '+q('Quanto vale o BTC comprado com o empréstimo menos a dívida de hoje. Positivo quando o BTC subiu mais do que os juros.')+'</div>'+
           '<div class="av-v big '+(c.resultUsd>=0?'pos':'neg')+'">'+money(c.resultUsd,cur)+'</div>'+
           '<div class="av-slot"><div class="av-sub">BTC '+(c.varCol>=0?'subiu ':'caiu ')+'<b>'+money(Math.abs(c.varCol),cur)+'</b> · juros <b>'+money(c.juros,cur)+'</b></div>'+
-            '<div class="av-sub" style="margin-top:4px">colocado <b>'+money(Math.max(0,c.costUsd-c.borrowed),cur)+'</b> · emprestado <b>'+money(c.borrowed,cur)+'</b></div></div></div>'+
+            '<div class="av-split">'+
+              '<div class="av-row"><i style="background:var(--blue)"></i><span>colocado</span><b>'+money(Math.max(0,c.costUsd-c.borrowed),cur)+'</b></div>'+
+              '<div class="av-row"><i style="background:var(--violet)"></i><span>emprestado</span><b>'+money(c.borrowed,cur)+'</b></div>'+
+            '</div></div></div>'+
         '<div class="av-c"><div class="av-lb">BTC na operação '+q('Total travado na Aave: o que você já tinha mais o que foi comprado com o empréstimo.')+'</div>'+
           '<div class="av-v">'+aaveQty_(c.totalBtc,8)+'<span class="u">BTC</span></div>'+
           '<div class="av-slot"><div class="av-sub">PM <b>'+aavePrice_(c.totalBtc>0?c.costUsd/c.totalBtc:paid)+'</b></div>'+
