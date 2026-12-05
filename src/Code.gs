@@ -563,6 +563,7 @@ function saveAaveLoan(payload) {
   var debtUsd = cleanNumber_(payload.debtUsd);
   var rate = cleanNumber_(payload.rate);
   var btcBought = cleanNumber_(payload.btcBought);
+  var btcOff = cleanNumber_(payload.btcOff);
   var ltvMax = cleanNumber_(payload.ltvMax);
   var liqThreshold = cleanNumber_(payload.liqThreshold);
   var openedAt = String(payload.openedAt || '').slice(0, 10);
@@ -576,6 +577,7 @@ function saveAaveLoan(payload) {
   if (!(ltvMax > 0) || ltvMax > 100) throw new Error('LTV máximo inválido.');
   if (!(liqThreshold > 0) || liqThreshold > 100) throw new Error('Limiar de liquidação inválido.');
   if (openedAt && !/^\d{4}-\d{2}-\d{2}$/.test(openedAt)) throw new Error('Data de abertura inválida.');
+  if (!(btcOff >= 0) || btcOff > collateralBtc + btcBought) throw new Error('BTC fora do colateral inválido.');
   if (!(btcBought > 0)) btcBought = borrowedUsd > 0 ? borrowedUsd / pricePaidUsd : debtUsd / pricePaidUsd;
 
   var loan = {
@@ -586,6 +588,7 @@ function saveAaveLoan(payload) {
     debtUsd: debtUsd,
     rate: rate,
     btcBought: btcBought,
+    btcOff: btcOff,
     ltvMax: ltvMax,
     liqThreshold: liqThreshold,
     openedAt: openedAt,
