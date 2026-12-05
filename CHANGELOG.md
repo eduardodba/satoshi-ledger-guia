@@ -7,6 +7,28 @@ Formato: `versão · data`
 
 ---
 
+## 2.39 · 05/12/2026 — Empréstimo Aave: movimentações e aviso de risco
+
+- **Cadastro por movimentações**: cada compra de BTC tem **data**, **quantidade**,
+  **preço pago** e um checkbox **colateral**. O app calcula sozinho a garantia, o
+  que ficou fora do colateral, o custo total e o preço médio.
+- **Quanto você colocou × quanto foi emprestado**: o card do resultado separa o
+  dinheiro que saiu do seu bolso do que veio do empréstimo e mostra os juros
+  corridos (dívida de hoje − total emprestado).
+- **Health factor e LTV calculados** a partir da garantia e da dívida. O LTV
+  máximo (81%) e o limiar de liquidação (85%) são parâmetros do mercado e
+  saíram do formulário.
+- **Liquidar dívida registra o BTC líquido**: total de BTC − (dívida ÷ cotação
+  atual). O modal mostra a conta antes de confirmar e o aporte entra com a
+  opção de reportar à Receita.
+- **Aviso de risco no Telegram**: de hora em hora, avisa quando falta menos de
+  **40% de queda** para a liquidação — no máximo 1 por dia, mas repete na hora
+  se a margem piorar 5 p.p.
+- **Barra de preço** no padrão da régua de bases de custo, com os marcadores de
+  **hoje**, **pago** e **liquidação**; no celular vira lista.
+- **Layout**: as ações (editar/liquidar) foram para o cabeçalho da seção e, no
+  celular, os seis indicadores ficam em 2×3.
+
 ## 2.38 · 04/12/2026 — Empréstimo Aave e ajustes de leitura
 
 - **Nova seção “Empréstimo Aave”**, logo abaixo do DCA: garantia (em lotes),
