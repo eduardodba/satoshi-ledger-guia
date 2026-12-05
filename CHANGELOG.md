@@ -7,6 +7,14 @@ Formato: `versão · data`
 
 ---
 
+## 2.50 · 05/12/2026 — Ajuste no efeito da tela de carregamento
+
+- **Prejuízo**: saiu a gota/risco vermelho embaixo do logo. Ficou só o **B
+  vermelho** com o **halo vermelho** em volta e o fundo em tom de sangue.
+- **Lucro**: refeito. O logo ganhou **aro dourado claro**, **aura forte que
+  respira** (cresce e encolhe com o brilho) e um **reflexo que passa** de canto a
+  canto, como metal polido.
+
 ## 2.49 · 05/12/2026 — Tela de carregamento com o sinal da carteira
 
 - **No lucro**: o "B" ganha um **brilho dourado forte** (halo pulsando) e o fundo
