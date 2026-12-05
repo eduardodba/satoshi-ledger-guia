@@ -664,20 +664,13 @@
     .av-railhead .l{font-size:8.5px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);font-weight:800;display:flex;align-items:center;gap:6px}
     .av-railhead .r{font-size:9.5px;color:var(--soft)}
     .av-railhead .r b{color:var(--muted);font-weight:700}
-    .av-track{position:relative;height:8px;border-radius:99px;background:var(--surface-3)}
-    .av-track i{position:absolute;top:0;bottom:0}
-    .av-track .danger{left:0;border-radius:99px 2px 2px 99px;background:linear-gradient(90deg,rgba(251,100,118,.55),rgba(251,100,118,.18))}
-    .av-track .safe{background:linear-gradient(90deg,rgba(32,201,151,.3),rgba(32,201,151,.1))}
-    .av-track .mk{position:absolute;top:-5px;bottom:-5px;width:2.5px;border-radius:2px}
-    .av-track .mk.liq{background:var(--red)}
-    .av-track .mk.now{background:var(--text);box-shadow:0 0 0 4px rgba(127,127,127,.2)}
-    .av-track .mk.paid{background:var(--violet)}
-    .av-labels{position:relative;height:32px;margin-top:12px;font-size:9px;color:var(--soft)}
-    .av-labels span{position:absolute;white-space:nowrap}
-    .av-labels b{display:block;font-size:10px;font-weight:750;color:var(--text)}
-    .av-labels .liq{color:var(--red)}.av-labels .liq b{color:var(--red)}
-    .av-labels .rgt{right:0;text-align:right}
-    .av-labels .rgt i{font-style:normal;color:var(--violet);font-weight:750}
+    .av-rstage{position:relative;height:142px;margin-top:2px}
+    .av-rtrk{position:absolute;left:0;right:0;top:60px;height:12px;border-radius:99px;overflow:hidden;background:var(--surface-3);
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.07),inset 0 -1px 0 rgba(0,0,0,.35)}
+    .av-rtrk:after{content:"";position:absolute;left:0;right:0;top:0;height:1px;border-radius:99px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.10),transparent)}
+    .av-rtrk .dz{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,rgba(251,100,118,.60),rgba(251,100,118,.22))}
+    .av-rtrk .sz{position:absolute;top:0;bottom:0;right:0;background:linear-gradient(90deg,rgba(32,201,151,.22),rgba(32,201,151,.07))}
+    .av-rlist{display:none;margin-top:6px}
     .av-lots-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:8px;flex-wrap:wrap}
     .av-lots-head label{font-size:10px;color:var(--muted);font-weight:750}
     .av-lots-sum{font-size:9px;color:var(--soft)}
@@ -734,10 +727,8 @@
       .av-rail{margin-top:10px;padding:13px 14px 10px;border-top:0;background:var(--surface);
         border:1px solid var(--border);border-radius:16px;box-shadow:var(--shadow)}
       .av-railhead .r{font-size:9px}
-      .av-labels{height:44px;font-size:8px}
-      .av-labels b{font-size:9px}
-      .av-labels .l0{display:none}
-      .av-labels .rgt{max-width:58%}
+      .av-rstage{display:none}
+      .av-rlist{display:block}
     }
   </style>
 </head>
@@ -1793,13 +1784,19 @@
           '<div class="av-slot"><div class="av-sub">BTC pode cair <b>'+c.drop.toFixed(1).replace('.',',')+'%</b></div></div></div>'+
       '</div>'+
       '<div class="av-rail">'+
-        '<div class="av-railhead"><span class="l">Preço do BTC '+q('Onde o BTC está agora, o seu preço de compra e o preço que aciona a liquidação da garantia.')+'</span>'+
-          '<span class="r">garantia <b>'+aaveQty_(c.col,8)+' BTC</b></span></div>'+
-        '<div class="av-track"><i class="danger" style="width:'+liqPct+'%"></i><i class="safe" style="left:'+liqPct+'%;width:'+(100-liqPct)+'%"></i>'+
-          '<span class="mk liq" style="left:'+liqPct+'%"></span><span class="mk now" style="left:'+nowPct+'%"></span><span class="mk paid" style="left:'+paidPct+'%"></span></div>'+
-        '<div class="av-labels"><span class="l0" style="left:0"><b>'+aavePrice_(0)+'</b>zona de liquidação</span>'+
-          (c.liqPrice>0?'<span class="liq" style="left:'+liqPct+'%;transform:translateX(-50%)"><b>'+aavePrice_(c.liqPrice)+'</b>liquida aqui</span>':'')+
-          '<span class="rgt"><b>hoje '+aavePrice_(price)+'</b><i>pago '+aavePrice_(paid)+'</i></span></div>'+
+        '<div class="cr-top"><span class="k">Preço do BTC '+q('Onde o BTC está agora, o seu preço de compra e o preço que aciona a liquidação da garantia.')+'</span>'+
+          '<span class="d">garantia <b>'+aaveQty_(c.col,8)+' BTC</b></span></div>'+
+        '<div class="av-rstage">'+
+          '<div class="av-rtrk"><span class="dz" style="width:'+liqPct+'%"></span><span class="sz" style="left:'+liqPct+'%"></span></div>'+
+          (c.liqPrice>0?'<div class="cr-mk" style="left:'+liqPct+'%"><span class="dot" style="background:var(--red);border-color:var(--red)"></span><span class="stem"></span><span class="lbl"><span class="val">'+aavePrice_(c.liqPrice)+'</span><span class="lab" style="color:var(--red)">liquida</span></span></div>':'')+
+          '<div class="cr-mk now" style="left:'+nowPct+'%"><span class="dot"></span><span class="stem"></span><span class="lbl"><span class="val">'+aavePrice_(price)+'</span><span class="lab">hoje</span></span></div>'+
+          '<div class="cr-mk up" style="left:'+paidPct+'%"><span class="dot" style="background:var(--violet);border-color:var(--violet)"></span><span class="stem"></span><span class="lbl"><span class="val">'+aavePrice_(paid)+'</span><span class="lab" style="color:var(--violet)">pago</span></span></div>'+
+        '</div>'+
+        '<div class="av-rlist">'+
+          (c.liqPrice>0?'<div class="cr-row"><i style="background:var(--red)"></i><span class="k">Liquidação</span><b>'+aavePrice_(c.liqPrice)+'</b><span class="d">−'+c.drop.toFixed(1).replace('.',',')+'%</span></div>':'')+
+          '<div class="cr-row now"><i style="background:var(--text)"></i><span class="k">Hoje</span><b>'+aavePrice_(price)+'</b><span class="d"></span></div>'+
+          '<div class="cr-row"><i style="background:var(--violet)"></i><span class="k">Pago</span><b>'+aavePrice_(paid)+'</b><span class="d"></span></div>'+
+        '</div>'+
       '</div></article>';
   }
 
