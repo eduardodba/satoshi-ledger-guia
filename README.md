@@ -308,20 +308,32 @@ médio do que foi declarado.
 
 ---
 
+## Já tem instalado? Atualizar
+
+Não precisa refazer a instalação para subir uma versão nova: só trocar os
+arquivos que mudaram. O passo a passo (com a lista de arquivos por versão)
+está em **[ATUALIZAR.md](ATUALIZAR.md)**.
+
 ## Novidades
 
 Veja o histórico completo em **[CHANGELOG.md](CHANGELOG.md)**.
 
-**Últimas atualizações (nov/2026):**
+**Últimas atualizações (dez/2026):**
 
 | Versão | O que entrou |
 |---|---|
-| **2.26** | quanto falta para a meta também em R$ / US$ |
-| **2.25** | modo bandido em faixa: BTC declarado, total pago, total atual e PM |
-| **2.24** | planilha padronizada (fonte, cores, espaçamento) e coluna Dólar em Movimentações |
-| **2.23** | coluna `Dólar R$` nos Aportes, preenchida automaticamente |
-| **2.22** | painel de notificações e alerta de DCA só quando falta aportar |
-| **2.21** | régua de medição nos gráficos ampliados |
+| **2.50** | efeito da tela de carregamento: brilho no lucro, vermelho no prejuízo |
+| **2.49** | tela de carregamento mostra o sinal da carteira |
+| **2.48** | filtros recolhidos no celular (patrimônio sobe) |
+| **2.47** | planilha padronizada: IRPF com 9 colunas e Histórico Mensal formatado |
+| **2.46** | investidor no empréstimo e colateral editável no extrato |
+| **2.45** | tooltip nas bolinhas do gráfico (quantidade e PM pago) |
+| **2.44** | ajustes deixam de virar bolinha perdida no gráfico |
+| **2.43** | linha do preço médio recalculada do ledger (sem degraus) |
+| **2.42** | uma bolinha por dia no gráfico, no preço médio do dia |
+| **2.41** | colateral do empréstimo no gráfico de preço |
+| **2.40** | colateral no extrato e liquidação como compra + venda |
+| **2.39** | empréstimo Aave: cadastro por movimentações e aviso de risco |
 
 ## Telas do dashboard
 
@@ -428,6 +440,8 @@ docs/08-dca.md             → como o DCA é calculado
 docs/09-modo-fiscal.md     → controle para a Receita
 docs/10-problemas.md       → erros e soluções
 docs/11-historico-inicial.md → preencher o histórico do primeiro aporte até hoje
+ATUALIZAR.md                → subir uma versão nova sem reinstalar
+CHANGELOG.md                → o que entrou em cada versão
 images/                    → capturas com dados fictícios
 ```
 
