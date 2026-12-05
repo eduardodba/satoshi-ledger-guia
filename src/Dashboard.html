@@ -719,9 +719,16 @@
     .av-opt strong{display:block;font-size:10.5px}
     .av-opt small{display:block;font-size:9px;color:var(--soft);margin-top:2px;line-height:1.5}
     .privacy .av-v,.privacy .av-sub,.privacy .av-row b,.privacy .av-labels b,.privacy .av-labels .rgt i,.privacy .av-railhead .r{filter:blur(8px);-webkit-filter:blur(8px);pointer-events:none;user-select:none}
-    .av-empty{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px;flex-wrap:wrap}
-    .av-empty strong{font-size:12px}
-    .av-empty p{font-size:10px;color:var(--muted);margin:4px 0 0;line-height:1.5;max-width:520px}
+    .av-empty{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:13px 16px;flex-wrap:wrap}
+    .av-empty strong{font-size:11.5px;letter-spacing:-.1px}
+    .av-empty p{font-size:9.5px;color:var(--muted);margin:3px 0 0;line-height:1.45;max-width:560px}
+    .av-empty-tx{display:flex;align-items:baseline;gap:9px;flex-wrap:wrap;flex:1;min-width:0;text-align:left}
+    .av-empty-tx strong{white-space:nowrap}
+    .av-empty-tx span{font-size:9.5px;color:var(--muted);line-height:1.45}
+    .av-empty .soft-btn{flex:none;margin-left:auto}
+    #aave.empty{margin-bottom:18px}
+    #aave.empty .section-head{display:none}
+    #aave.empty .av-empty .soft-btn{font-size:10px;padding:7px 12px}
     @media(max-width:520px){
       .av-lot{grid-template-columns:1fr 1fr 28px;gap:6px}
       .av-lot input[type=date]{grid-column:1/-1}
@@ -1777,10 +1784,11 @@
     if(sec)sec.classList.remove('hidden');
     const c=aaveCalc_();
     const cur=aaveCur_();
+    if(sec)sec.classList.toggle('empty',!c);
     const act=$('aaveActions');
     if(act)act.style.display=c?'flex':'none';
     if(!c){
-      el.innerHTML='<article class="card av-empty"><div><strong>Nenhum empréstimo cadastrado</strong><p>Cadastre o que você tomou na Aave para acompanhar custo, risco de liquidação e resultado — sem mexer no preço médio do seu BTC.</p></div><button class="primary-btn" onclick="openAaveModal()">Cadastrar empréstimo</button></article>';
+      el.innerHTML='<article class="card av-empty"><div class="av-empty-tx"><strong>Empréstimo Aave</strong><span>Usa crédito colateralizado? Acompanhe garantia, dívida e risco de liquidação — sem mexer no preço médio do seu BTC.</span></div><button class="soft-btn" onclick="openAaveModal()">Cadastrar</button></article>';
       return;
     }
     const q=t=>'<span class="av-q" data-tip="'+t+'" onclick="aaveTip(event,this)">?</span>';
