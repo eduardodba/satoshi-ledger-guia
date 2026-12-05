@@ -7,6 +7,18 @@ Formato: `versão · data`
 
 ---
 
+## 2.44 · 05/12/2026 — Bolinhas perdidas no gráfico
+
+- **Ajustes** (de caixa e de BTC) apareciam no **BTC × preço médio** como se
+  fossem compra/venda, e como não têm preço, caíam no **chão do gráfico** —
+  aquelas bolinhas soltas embaixo. Agora ajuste não é plotado: ele não é
+  compra nem venda.
+- Registro com **valor mas sem quantidade** (linha antiga sem Qtd) também caía
+  no chão; agora usa o preço gravado na própria linha.
+- O agrupamento por dia continua valendo para **compra, venda e colateral** —
+  cada tipo tem a sua bolinha. Compra e venda no mesmo dia aparecem como duas
+  bolinhas (cores diferentes), porque são operações distintas.
+
 ## 2.43 · 05/12/2026 — Linha do preço médio recalculada do ledger
 
 - A linha **Preço médio** do gráfico vinha da aba **Histórico diário** (um retrato
