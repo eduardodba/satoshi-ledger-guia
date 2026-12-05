@@ -187,49 +187,54 @@ function sendAaveLoanAlert() {
 
   var colUsd = col * price;
   var hf = (colUsd * thr / 100) / debt;
-  if (hf >= AAVE_ALERT_HF) return { ok: true, skipped: true, message: 'Health factor ' + hf.toFixed(2) + ' acima do limite.' };
+  var liqPrice = (debt / (thr / 100)) / col;
+  var queda = liqPrice > 0 ? (1 - liqPrice / price) * 100 : 0;   // % de queda até liquidar
 
+  if (queda > AAVE_ALERT_MARGIN) {
+    return { ok: true, skipped: true, message: 'Margem de ' + queda.toFixed(1) + '% (aviso abaixo de ' + AAVE_ALERT_MARGIN + '%).' };
+  }
+
+  // Anti-spam: no máximo 1 por dia; repete antes se a margem piorar 5 p.p.
   var props = PropertiesService.getScriptProperties();
   var hoje = toIsoDate_(new Date());
   var ultimoDia = props.getProperty('AAVE_ALERT_LAST') || '';
-  var ultimoHf = cleanNumber_(props.getProperty('AAVE_ALERT_HF'));
-
-  if (ultimoDia === hoje) return { ok: true, skipped: true, message: 'Já avisado hoje.' };
-  if (ultimoHf > 0 && hf >= ultimoHf) {
-    var desde = ultimoDia ? (new Date(hoje) - new Date(ultimoDia)) / 86400000 : 99;
-    if (desde < 7) return { ok: true, skipped: true, message: 'Health factor não piorou desde o último aviso.' };
+  var ultimaQueda = cleanNumber_(props.getProperty('AAVE_ALERT_QUEDA'));
+  var piorou = ultimaQueda > 0 && (ultimaQueda - queda) >= 5;
+  if (!piorou) {
+    if (ultimoDia === hoje) return { ok: true, skipped: true, message: 'Já avisado hoje.' };
+    if (ultimoDia) {
+      var dias = (new Date(hoje) - new Date(ultimoDia)) / 86400000;
+      if (dias < 7) return { ok: true, skipped: true, message: 'Margem não piorou desde o último aviso.' };
+    }
   }
 
-  var liqPrice = (debt / (thr / 100)) / col;
-  var queda = price > 0 ? Math.max(0, (1 - liqPrice / price) * 100) : 0;
-  var texto = '⚠️ Empréstimo Aave sob pressão\n' +
-    'Health factor: ' + hf.toFixed(2) + ' (aviso abaixo de ' + AAVE_ALERT_HF.toFixed(2) + ')\n' +
+  var texto = '⚠️ Empréstimo Aave: margem de liquidação apertada\n' +
+    'Falta ' + queda.toFixed(1) + '% de queda para liquidar (aviso abaixo de ' + AAVE_ALERT_MARGIN + '%)\n' +
+    'BTC agora: ' + formatMoney_(price, 'USD') + ' · liquida em ' + formatMoney_(liqPrice, 'USD') + '\n' +
+    'Health factor: ' + hf.toFixed(2) + '\n' +
     'Dívida: ' + formatMoney_(debt, 'USD') + ' · ' + formatMoney_(debt * fx, 'BRL') + '\n' +
-    'Garantia: ' + col.toFixed(8) + ' BTC · ' + formatMoney_(colUsd, 'USD') + '\n' +
-    'Liquidação se o BTC cair para ' + formatMoney_(liqPrice, 'USD') + ' (−' + queda.toFixed(1) + '%)';
+    'Garantia: ' + col.toFixed(8) + ' BTC · ' + formatMoney_(colUsd, 'USD');
 
   telegramSendMessage_(texto);
   props.setProperty('AAVE_ALERT_LAST', hoje);
-  props.setProperty('AAVE_ALERT_HF', String(hf));
-  return { ok: true, sent: true, health: hf };
+  props.setProperty('AAVE_ALERT_QUEDA', String(queda));
+  return { ok: true, sent: true, queda: queda, health: hf };
 }
 
-/** Garante o gatilho diário do aviso (uma verificação por dia, sem duplicar). */
+/** Garante o gatilho de hora em hora (uma verificação, migrando o diário antigo). */
 function ensureAaveTrigger_() {
   try {
     var props = PropertiesService.getScriptProperties();
-    var hoje = toIsoDate_(new Date());
-    if (props.getProperty('AAVE_TRIGGER_CHECK') === hoje) return;
-    props.setProperty('AAVE_TRIGGER_CHECK', hoje);
-    if (!notifLigada_('aave')) return;
-    var existe = false;
+    if (props.getProperty('AAVE_TRIGGER_HOURLY') === '1') return;
     ScriptApp.getProjectTriggers().forEach(function (t) {
-      if (t.getHandlerFunction() === 'sendAaveLoanAlert') existe = true;
+      if (t.getHandlerFunction() === 'sendAaveLoanAlert') {
+        try { ScriptApp.deleteTrigger(t); } catch (e) {}
+      }
     });
-    if (existe) return;
-    ScriptApp.newTrigger('sendAaveLoanAlert').timeBased().everyDays(1).atHour(12).create();
+    ScriptApp.newTrigger('sendAaveLoanAlert').timeBased().everyHours(1).create();
+    props.setProperty('AAVE_TRIGGER_HOURLY', '1');
   } catch (e) {
-    console.warn('Gatilho do aviso Aave não criado: ' + e.message);
+    console.warn('Gatilho do aviso Aave: ' + e.message);
   }
 }
 
@@ -267,7 +272,7 @@ function installTriggers_() {
     ScriptApp.newTrigger('sendWeeklyDcaAlert').timeBased().onWeekDay(ScriptApp.WeekDay.WEDNESDAY).atHour(13).create();
   });
   ensureTrigger_('sendAaveLoanAlert', function () {
-    ScriptApp.newTrigger('sendAaveLoanAlert').timeBased().everyDays(1).atHour(12).create();
+    ScriptApp.newTrigger('sendAaveLoanAlert').timeBased().everyHours(1).create();
   });
   ensureTrigger_('sendWeeklySummary', function () {
     ScriptApp.newTrigger('sendWeeklySummary').timeBased().onWeekDay(ScriptApp.WeekDay.SUNDAY).atHour(20).create();
@@ -483,8 +488,10 @@ function formatSheets_(ss) {
 
 var NOTIF_DEFAULTS = { telegram: true, email: true, dca: true, weekly: false, monthly: true, aportes: false, aave: false };
 
-// Aviso do empréstimo: dispara quando o health factor cai abaixo disto.
-var AAVE_ALERT_HF = 1.6;
+// Aviso do empréstimo: dispara quando a queda até a liquidação fica abaixo
+// desta margem (em %). 40% = avisa quando o BTC está a 40% de distância do
+// preço que liquida a garantia.
+var AAVE_ALERT_MARGIN = 40;
 
 function notifBool_(prop, padrao) {
   var raw = PropertiesService.getScriptProperties().getProperty(prop);
