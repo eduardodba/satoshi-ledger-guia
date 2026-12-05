@@ -929,7 +929,7 @@
     </div>
     <div class="modal-actions"><button class="soft-btn" id="irpfEditRemove" onclick="removeIrpfItem()">Voltar ao ledger</button><button class="primary-btn" id="irpfEditSave" onclick="saveIrpfItem()">Salvar ajuste fiscal</button></div></div></div>
 
-  <div class="modal" id="aaveModal" onclick="modalBackdrop(event,'aaveModal')"><div class="modal-box" style="max-width:520px"><div class="modal-head"><h3 id="aaveModalTitle">Empréstimo Aave</h3><button class="close-btn" onclick="closeModal('aaveModal')">×</button></div><div class="av-lots-head"><label>Garantia na Aave · um lote por compra</label><span class="av-lots-sum" id="aaveLotsSum">—</span></div><div id="aaveLots"></div><button type="button" class="soft-btn av-add" onclick="addAaveLot()">+ Adicionar lote</button><div class="form-grid" style="margin-top:14px"><div class="field"><label>Total emprestado (US$)</label><input type="number" step="0.01" id="aaveBorrowed" placeholder="250"></div><div class="field"><label>Dívida hoje (USDT)</label><input type="number" step="0.01" id="aaveDebt" placeholder="250.00"></div><div class="field"><label>BTC comprado com o empréstimo</label><input type="number" step="0.00000001" id="aaveBought" placeholder="vazio = emprestado ÷ preço"><div class="form-help">Opcional: o que os empréstimos compraram.</div></div><div class="field"><label>Taxa da dívida (% a.a.)</label><input type="number" step="0.01" id="aaveRate" placeholder="4.23"></div><div class="field"><label>LTV máximo (%)</label><input type="number" step="0.1" id="aaveLtv" placeholder="81"></div><div class="field"><label>Limiar de liquidação (%)</label><input type="number" step="0.1" id="aaveLiq" placeholder="85"></div><div class="field full"><label>Data de abertura (opcional)</label><input type="date" id="aaveOpened"></div></div><div class="modal-actions"><button class="soft-btn danger-btn" id="aaveRemoveBtn" style="margin-right:auto" onclick="removeAaveLoan()">Remover</button><button class="soft-btn" onclick="closeModal('aaveModal')">Cancelar</button><button class="primary-btn" id="aaveSaveBtn" onclick="saveAave()">Salvar</button></div></div></div>
+  <div class="modal" id="aaveModal" onclick="modalBackdrop(event,'aaveModal')"><div class="modal-box" style="max-width:520px"><div class="modal-head"><h3 id="aaveModalTitle">Empréstimo Aave</h3><button class="close-btn" onclick="closeModal('aaveModal')">×</button></div><div class="av-lots-head"><label>Garantia na Aave · um lote por compra</label><span class="av-lots-sum" id="aaveLotsSum">—</span></div><div id="aaveLots"></div><button type="button" class="soft-btn av-add" onclick="addAaveLot()">+ Adicionar lote</button><div class="form-grid" style="margin-top:14px"><div class="field"><label>Total emprestado (US$)</label><input type="number" step="0.01" id="aaveBorrowed" placeholder="250"></div><div class="field"><label>Dívida hoje (USDT)</label><input type="number" step="0.01" id="aaveDebt" placeholder="250.00"></div><div class="field"><label>BTC comprado com o empréstimo</label><input type="number" step="0.00000001" id="aaveBought" placeholder="vazio = emprestado ÷ preço"><div class="form-help">Opcional: o que os empréstimos compraram.</div></div><div class="field"><label>BTC fora do colateral</label><input type="number" step="0.00000001" id="aaveOff" placeholder="0"><div class="form-help">Comprado com o empréstimo e mantido na carteira.</div></div><div class="field"><label>Taxa da dívida (% a.a.)</label><input type="number" step="0.01" id="aaveRate" placeholder="4.23"></div><div class="field"><label>LTV máximo (%)</label><input type="number" step="0.1" id="aaveLtv" placeholder="81"></div><div class="field"><label>Limiar de liquidação (%)</label><input type="number" step="0.1" id="aaveLiq" placeholder="85"></div><div class="field full"><label>Data de abertura (opcional)</label><input type="date" id="aaveOpened"></div></div><div class="modal-actions"><button class="soft-btn danger-btn" id="aaveRemoveBtn" style="margin-right:auto" onclick="removeAaveLoan()">Remover</button><button class="soft-btn" onclick="closeModal('aaveModal')">Cancelar</button><button class="primary-btn" id="aaveSaveBtn" onclick="saveAave()">Salvar</button></div></div></div>
 <div class="modal" id="aavePayModal" onclick="modalBackdrop(event,'aavePayModal')"><div class="modal-box" style="max-width:470px"><div class="modal-head"><h3>Liquidar dívida</h3><button class="close-btn" onclick="closeModal('aavePayModal')">×</button></div><p class="form-help" style="margin:0 0 12px">Quita a Aave, libera o BTC da garantia e registra a compra no ledger.</p><div class="av-line"><span class="k">Você paga</span><span class="v" id="aavePayDebt">—</span></div><div class="av-line"><span class="k">BTC liberado</span><span class="v" id="aavePayBtc">—</span></div><div class="form-grid" style="margin-top:12px"><div class="field"><label>Preço pago no BTC (US$)</label><input type="number" step="0.01" id="aavePayPrice" oninput="updateAavePayPreview()"></div><div class="field"><label>Data</label><input type="date" id="aavePayDate"></div></div><label class="av-opt"><input type="checkbox" id="aavePayRegister" checked onchange="updateAavePayPreview()"><span><strong>Registrar como compra no ledger</strong><small id="aavePayRegHint">—</small></span></label><label class="av-opt"><input type="checkbox" id="aavePayIrpf"><span><strong>Reportar à Receita (IRPF)</strong><small>Marca a compra no modo fiscal. Sem isso, ela fica só no seu controle.</small></span></label><div class="modal-actions"><button class="soft-btn" onclick="closeModal('aavePayModal')">Cancelar</button><button class="primary-btn" id="aavePayBtn" onclick="confirmAavePay()">Liquidar e registrar</button></div></div></div>
 <div class="modal" id="confirmModal"><div class="modal-box" style="max-width:390px"><div class="modal-head"><h3 id="confirmTitle">Excluir movimentação?</h3><button class="close-btn" onclick="closeModal('confirmModal')">×</button></div><p class="form-help" id="confirmText">O histórico será recalculado. Essa ação não pode ser desfeita.</p><div class="modal-actions"><button class="soft-btn" onclick="closeModal('confirmModal')">Cancelar</button><button class="soft-btn danger-btn" id="confirmDeleteBtn">Excluir</button></div></div></div>
   <div class="modal" id="specialModal" onclick="modalBackdrop(event,'specialModal')"><div class="modal-box" style="max-width:420px"><div class="modal-head"><h3>Definir caixa especial</h3><button class="close-btn" onclick="closeModal('specialModal')">×</button></div>
@@ -1720,9 +1720,12 @@
     const liqPrice=(col>0&&debt>0)?(debt/(thr/100))/col:0;
     const drop=(price>0&&liqPrice>0)?Math.max(0,(1-liqPrice/price)*100):0;
     const borrowed=n(loan.borrowedUsd);
-    const costUsd=col*paid, juros=Math.max(0,debt-borrowed), varCol=colUsd-costUsd;
-    const buyPrice=bought>0&&borrowed>0?borrowed/bought:0;
-    return {loan,price,fx,col,debt,rate,paid,thr,bought,colUsd,boughtUsd,borrowed,costUsd,juros,varCol,buyPrice,
+    const off=Math.max(0,n(loan.btcOff));
+    const buyPrice=bought>0&&borrowed>0?borrowed/bought:paid;
+    const totalBtc=col+off, totalUsd=totalBtc*price;
+    const costUsd=col*paid+off*buyPrice;
+    const juros=Math.max(0,debt-borrowed), varCol=totalUsd-costUsd;
+    return {loan,price,fx,col,off,totalBtc,totalUsd,debt,rate,paid,thr,bought,colUsd,boughtUsd,borrowed,costUsd,juros,varCol,buyPrice,
       resultUsd:varCol-juros,ltv:colUsd>0?(debt/colUsd)*100:0,liqPrice,drop,jurosMes:debt*rate/100/12};
   }
   function aaveCur_(){return state.currency}
@@ -1741,7 +1744,7 @@
     const hf=c.debt>0&&c.thr>0?(c.colUsd*(c.thr/100))/c.debt:0;
     const hfTxt=hf>0?hf.toFixed(2).replace('.',','):'—';
     const hfPct=Math.max(1.5,Math.min(100,(hf/3)*100));
-    const seuBtc=Math.max(0,c.col-c.bought);
+    const seuBtc=Math.max(0,c.totalBtc-c.bought);
     const axis=(Math.max(price,paid)*1.15)||1;
     const P=v=>Math.max(1.5,Math.min(100,(n(v)/axis)*100));
     const liqPct=P(c.liqPrice),nowPct=P(price),paidPct=P(paid);
@@ -1755,11 +1758,12 @@
           '<div class="av-v big '+(c.resultUsd>=0?'pos':'neg')+'">'+money(c.resultUsd,cur)+'</div>'+
           '<div class="av-slot"><div class="av-sub">BTC '+(c.varCol>=0?'subiu ':'caiu ')+'<b>'+money(Math.abs(c.varCol),cur)+'</b> · juros <b>'+money(c.juros,cur)+'</b></div></div></div>'+
         '<div class="av-c"><div class="av-lb">BTC na operação '+q('Total travado na Aave: o que você já tinha mais o que foi comprado com o empréstimo.')+'</div>'+
-          '<div class="av-v">'+aaveQty_(c.col,8)+'<span class="u">BTC</span></div>'+
-          '<div class="av-slot"><div class="av-sub">PM <b>'+aavePrice_(paid)+'</b></div>'+
+          '<div class="av-v">'+aaveQty_(c.totalBtc,8)+'<span class="u">BTC</span></div>'+
+          '<div class="av-slot"><div class="av-sub">PM <b>'+aavePrice_(c.totalBtc>0?c.costUsd/c.totalBtc:paid)+'</b></div>'+
             '<div class="av-split">'+
               '<div class="av-row"><i style="background:var(--blue)"></i><span>seu</span><b>'+aaveQty_(seuBtc,8)+'</b></div>'+
               '<div class="av-row"><i style="background:var(--violet)"></i><span>empréstimo</span><b>'+aaveQty_(c.bought,8)+'</b></div>'+
+              (c.off>0?'<div class="av-row"><i style="background:var(--btc)"></i><span>↳ fora do colateral</span><b>'+aaveQty_(c.off,8)+'</b></div>':'')+
             '</div></div></div>'+
         '<div class="av-c"><div class="av-lb">Health factor '+q('Colateral vezes o limiar de liquidação dividido pela dívida. Abaixo de 1,00 a Aave pode liquidar.')+'</div>'+
           '<div class="av-v '+(hf>=1.5?'pos':(hf>=1?'amber':'neg'))+'">'+hfTxt+'</div>'+
@@ -1816,6 +1820,7 @@
     $('aaveBorrowed').value=loan.borrowedUsd||'';
     $('aaveDebt').value=loan.debtUsd||'';
     $('aaveBought').value=loan.btcBought||'';
+    $('aaveOff').value=loan.btcOff||'';
     $('aaveRate').value=loan.rate!==undefined?loan.rate:'';
     $('aaveLtv').value=loan.ltvMax||81;
     $('aaveLiq').value=loan.liqThreshold||85;
@@ -1832,7 +1837,7 @@
       return {btc:n(i[0].value),price:n(i[1].value)};
     }).filter(function(l){return l.btc>0&&l.price>0});
     const payload={lots:lots,borrowedUsd:n($('aaveBorrowed').value),debtUsd:n($('aaveDebt').value),
-      rate:n($('aaveRate').value),btcBought:n($('aaveBought').value),ltvMax:n($('aaveLtv').value),
+      rate:n($('aaveRate').value),btcBought:n($('aaveBought').value),btcOff:n($('aaveOff').value),ltvMax:n($('aaveLtv').value),
       liqThreshold:n($('aaveLiq').value),openedAt:$('aaveOpened').value};
     btn.disabled=true;const old=btn.textContent;btn.textContent='Salvando…';
     try{const res=await gas('saveAaveLoan',payload);toast(res.message||'Empréstimo salvo.');closeModal('aaveModal');await refreshData(false)}
@@ -1850,7 +1855,7 @@
   function openAavePayModal(){
     const c=aaveCalc_();if(!c){toast('Cadastre o empréstimo primeiro.','error');return}
     $('aavePayDebt').textContent=money(c.debt,aaveCur_());
-    $('aavePayBtc').textContent=aaveQty_(c.col,8)+' BTC';
+    $('aavePayBtc').textContent=aaveQty_(c.totalBtc,8)+' BTC'+(c.off>0?' ('+aaveQty_(c.col,8)+' da garantia + '+aaveQty_(c.off,8)+' fora)':'');
     $('aavePayPrice').value=c.paid;
     $('aavePayDate').value=todayIso();
     $('aavePayRegister').checked=true;
@@ -1866,7 +1871,7 @@
     const hint=$('aavePayRegHint');
     if(!reg){hint.textContent='Só quita a dívida — nenhum aporte é criado.';return}
     if(!(price>0)){hint.textContent='Informe o preço pago para ver o aporte que será criado.';return}
-    hint.textContent='Cria um aporte de '+aaveQty_(c.col,8)+' BTC por '+aavePriceUsd_(price)+' ('+money(price*c.col,aaveCur_())+') — entra no preço médio e no patrimônio.';
+    hint.textContent='Cria um aporte de '+aaveQty_(c.totalBtc,8)+' BTC por '+aavePriceUsd_(price)+' ('+money(price*c.totalBtc,aaveCur_())+') — entra no preço médio e no patrimônio.';
   }
 
   async function confirmAavePay(){
@@ -1880,7 +1885,7 @@
     try{
       if(reg){
         const investor=state.investor!=='all'?state.investor:((state.data.contributions[0]||{}).investor||'Principal');
-        await gas('addContribution',{date:date,type:'buy',currency:'USD',price:price,amount:price*c.col,investor:investor,origin:'Novo',irpf:irpf});
+        await gas('addContribution',{date:date,type:'buy',currency:'USD',price:price,amount:price*c.totalBtc,investor:investor,origin:'Novo',irpf:irpf});
       }
       await gas('clearAaveLoan');
       toast(reg?'Dívida quitada e compra registrada.':'Dívida quitada.');
