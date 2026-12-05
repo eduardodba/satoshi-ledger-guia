@@ -32,7 +32,20 @@ npx clasp push
 Pronto: o `clasp` envia todos os arquivos de uma vez. Depois recarregue o
 dashboard com **cache limpo** (`Cmd/Ctrl + Shift + R`).
 
-### Caminho B — você colou os arquivos à mão no editor do Apps Script
+### Caminho B — pacote pronto da versão (o mais simples)
+
+Cada versão tem um pacote completo para download, já com tudo dentro:
+
+```
+https://github.com/eduardodba/satoshi-ledger-guia/archive/refs/tags/v2.50.0.zip
+```
+
+(ou: **Code → Download ZIP** na página da release/tag que você quer)
+
+Baixe, descompacte e use os arquivos de dentro de `src/`. É a forma mais direta
+de "aplicar tudo de uma vez" sem montar arquivo por arquivo.
+
+### Caminho C — você colou os arquivos à mão no editor do Apps Script
 
 Não precisa recriar o projeto nem reautorizar nada. **Substitua apenas os
 arquivos que mudaram** na versão que você quer (tabela do passo 3):
