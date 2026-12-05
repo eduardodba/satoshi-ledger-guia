@@ -576,8 +576,9 @@ function saveAaveLoan(payload) {
   var debtUsd = cleanNumber_(payload.debtUsd);
   var rate = cleanNumber_(payload.rate);
   var btcBought = cleanNumber_(payload.btcBought);
-  var ltvMax = cleanNumber_(payload.ltvMax);
-  var liqThreshold = cleanNumber_(payload.liqThreshold);
+  // Parâmetros do mercado (WBTC na Aave): fixos, não vêm do formulário.
+  var ltvMax = cleanNumber_(payload.ltvMax) || 81;
+  var liqThreshold = cleanNumber_(payload.liqThreshold) || 85;
   var openedAt = String(payload.openedAt || '').slice(0, 10);
 
   if (!(collateralBtc > 0) || collateralBtc > AAVE_LIMITS.MAX_BTC) throw new Error('Informe o BTC na garantia.');
@@ -588,7 +589,6 @@ function saveAaveLoan(payload) {
   if (!(rate >= 0) || rate > AAVE_LIMITS.MAX_RATE) throw new Error('Taxa da dívida inválida.');
   if (!(ltvMax > 0) || ltvMax > 100) throw new Error('LTV máximo inválido.');
   if (!(liqThreshold > 0) || liqThreshold > 100) throw new Error('Limiar de liquidação inválido.');
-  if (openedAt && !/^\d{4}-\d{2}-\d{2}$/.test(openedAt)) throw new Error('Data de abertura inválida.');
   if (offBtc < 0 || offBtc > collateralBtc + btcBought + 1) throw new Error('BTC fora do colateral inválido.');
   if (!(btcBought > 0)) btcBought = borrowedUsd > 0 ? borrowedUsd / pricePaidUsd : debtUsd / pricePaidUsd;
 
