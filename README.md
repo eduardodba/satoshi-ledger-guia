@@ -310,9 +310,9 @@ médio do que foi declarado.
 
 ## Já tem instalado? Atualizar
 
-Não precisa refazer a instalação para subir uma versão nova: só trocar os
-arquivos que mudaram. O passo a passo (com a lista de arquivos por versão)
-está em **[ATUALIZAR.md](ATUALIZAR.md)**.
+Vale para **qualquer versão**, da mais antiga à penúltima: atualizar é trocar o
+código — seus dados não são tocados. A receita de 5 passos, a lista de arquivos
+por versão e o que fazer se der erro estão em **[ATUALIZAR.md](ATUALIZAR.md)**.
 
 ## Novidades
 

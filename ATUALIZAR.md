@@ -1,156 +1,177 @@
-# Atualizar o Satoshi Ledger
+# Atualizar o Satoshi Ledger — de qualquer versão para a mais recente
 
-Guia para quem **já tem o projeto rodando** e quer subir a versão mais recente
-sem refazer a instalação do zero.
+Este guia serve para **qualquer pessoa que já tenha o projeto rodando**, esteja
+ela na versão de ontem ou na de seis meses atrás.
 
-> **Regra de ouro:** atualizar não mexe nos seus dados. A planilha (Aportes,
-> Histórico, IRPF, Caixa) e as Propriedades do script continuam intactas. O que
-> muda são só os três arquivos de código.
+> **Regra de ouro:** atualizar é **trocar o código**. Seus dados — a planilha
+> (Aportes, Histórico, IRPF, Caixa, Moedas) e as Propriedades do script — **não
+> são tocados** em nenhum dos caminhos abaixo. Não existe "recomeçar do zero".
+
+---
+
+## Receita rápida (funciona de qualquer versão)
+
+1. **Backup:** na planilha, `Arquivo → Fazer uma cópia`. Leva 10 segundos.
+2. **Baixe o pacote mais recente** em
+   [Releases](https://github.com/eduardodba/satoshi-ledger-guia/releases) —
+   ou direto: `https://github.com/eduardodba/satoshi-ledger-guia/archive/refs/tags/v2.50.0.zip`
+3. No editor do Apps Script, **substitua o conteúdo dos arquivos** de código
+   (lista no [passo 2](#2-o-que-substituir)).
+4. No menu **₿ Satoshi Ledger → Configurar / atualizar projeto**.
+5. **Implante uma nova versão** do web app (o passo a passo está em
+   [docs/04-publicar.md](docs/04-publicar.md)) e recarregue com cache limpo.
+
+Pronto. O selo no topo do dashboard passa a mostrar a versão nova.
 
 ---
 
 ## 1. Descubra a sua versão
 
-Abra o dashboard: no topo, ao lado da marca, aparece um selo com a versão —
-**`v2.50.0`**, por exemplo.
+Abra o dashboard: no topo, ao lado da marca, há um **selo com a versão**
+(ex.: `v2.50.0`).
 
-Se estiver com a versão que quer, não precisa fazer nada. Se estiver atrás,
-siga para o passo 2.
-
----
-
-## 2. Escolha o caminho conforme a sua instalação
-
-### Caminho A — você instalou com `clasp` (linha de comando)
-
-```bash
-# na pasta do seu projeto
-git pull          # ou baixe o ZIP da versão nova e substitua os arquivos
-npx clasp push
-```
-
-Pronto: o `clasp` envia todos os arquivos de uma vez. Depois recarregue o
-dashboard com **cache limpo** (`Cmd/Ctrl + Shift + R`).
-
-### Caminho B — pacote pronto da versão (o mais simples)
-
-Cada versão tem um pacote completo para download, já com tudo dentro:
-
-```
-https://github.com/eduardodba/satoshi-ledger-guia/archive/refs/tags/v2.50.0.zip
-```
-
-(ou: **Code → Download ZIP** na página da release/tag que você quer)
-
-Baixe, descompacte e use os arquivos de dentro de `src/`. É a forma mais direta
-de "aplicar tudo de uma vez" sem montar arquivo por arquivo.
-
-### Caminho C — você colou os arquivos à mão no editor do Apps Script
-
-Não precisa recriar o projeto nem reautorizar nada. **Substitua apenas os
-arquivos que mudaram** na versão que você quer (tabela do passo 3):
-
-1. No GitHub, abra o arquivo (ex.: `src/Code.gs`) na versão desejada.
-2. Clique em **Raw** → selecione tudo → copie.
-3. No editor do Apps Script, abra o **mesmo** arquivo no projeto e cole por
-   cima (Ctrl/Cmd + A, depois Ctrl/Cmd + V).
-4. Salve (Ctrl/Cmd + S).
-5. Repita para os outros arquivos da versão.
-6. Recarregue o dashboard com cache limpo.
-
-> **Dica:** se você vem de uma versão bem antiga (antes da 2.39), o mais seguro é
-> baixar o ZIP da versão nova (**Code → Download ZIP**) e substituir os três
-> arquivos base: `Code.gs`, `Dashboard.html` e `Email.gs`.
+| O que você vê | O que significa |
+|---|---|
+| `v2.50.0` (ou a mais recente) | já está atualizado |
+| `v2.39` até `v2.49` | está nas últimas: pode usar a **atualização cirúrgica** (passo 4) |
+| Versão anterior à `2.39` | **substitua todos os arquivos** (passo 2) |
+| **Nenhum selo** | versão bem antiga: **substitua todos os arquivos** (passo 2) |
 
 ---
 
-## 3. Arquivos que mudaram em cada versão
+## 2. O que substituir
 
-Substitua somente o que está listado. Arquivo que não aparece na linha **não
-mudou** — deixe como está.
+Substituir **todos** é o caminho mais seguro para quem vem de qualquer versão.
 
-| Versão | Arquivos a substituir | O que entrou |
+| Arquivo | Obrigatório | Para que serve |
+|---|---|---|
+| `src/Code.gs` | ✅ sim | servidor: cálculos, planilha, gatilhos |
+| `src/Dashboard.html` | ✅ sim | interface (é o que você vê) |
+| `src/Email.gs` | ✅ sim | relatório mensal por e-mail |
+| `src/ResumoMensal.gs` | recomendado | resumo mensal no Telegram |
+| `src/GravaHistoricoDario.gs` | opcional | gravar o histórico do dia à mão |
+| `src/GravaHistoricoMensal.gs` | opcional | gravar o histórico do mês à mão |
+| `src/Cotacao.gs` | opcional | testar a cotação |
+| `src/appsscript.json` | opcional | manifesto (versão do runtime, fuso) |
+
+**Se você não usa um dos opcionais, não precisa criá-lo agora** — só mantenha os
+que já tem. Não apague nada: apagar `Email.gs`, por exemplo, quebra o envio do
+relatório.
+
+### Como colar no editor
+
+1. No GitHub, abra o arquivo (ex.: `src/Code.gs`), clique em **Raw** e copie tudo.
+2. No editor do Apps Script, abra o **arquivo de mesmo nome** do seu projeto.
+3. `Ctrl/Cmd + A` → `Ctrl/Cmd + V` → `Ctrl/Cmd + S`.
+4. Repita para os outros arquivos.
+
+> **arquivo novo?** Se a versão trouxe um arquivo que você não tem (ou você
+> apagou algum no passado), crie com **+ → Script** (para `.gs`) ou **+ → HTML**
+> (para `Dashboard.html`) e cole o conteúdo.
+
+---
+
+## 3. Depois de colar: os três comandos de menu
+
+Recarregue a planilha (para o menu **₿ Satoshi Ledger** aparecer) e rode, nesta
+ordem:
+
+| Comando | Quando rodar | O que faz |
+|---|---|---|
+| **Configurar / atualizar projeto** | **sempre**, depois de atualizar | garante abas, cabeçalhos (inclusive `Dólar R$`), formatos e gatilhos |
+| **Padronizar abas (formato)** | se a versão mexeu em formato | reaplica fonte, cores, bordas e formatos de número |
+| **Reconstruir históricos** | só se os gráficos parecerem errados | recalcula Histórico Diário e Mensal a partir dos Aportes |
+
+Depois disso, **publique a versão nova do web app**: `Implantar → Gerenciar
+implantações → editar (lápis) → Versão: Nova versão → Implantar`. A URL continua
+a mesma. Sem esse passo, a URL `/exec` pode continuar servindo o código antigo —
+é o erro mais comum de "atualizei mas não mudou nada".
+
+---
+
+## 4. Atualização cirúrgica (só o que mudou)
+
+Use se você já está nas últimas versões e quer trocar o mínimo. Para cada
+versão, substitua **somente** os arquivos listados:
+
+| Versão | Arquivos | O que entrou |
 |---|---|---|
 | **2.50** | `Code.gs` · `Dashboard.html` | efeito da tela de carregamento (brilho no lucro, vermelho no prejuízo) |
 | **2.49** | `Code.gs` · `Dashboard.html` | tela de carregamento com o sinal da carteira |
 | **2.48** | `Code.gs` · `Dashboard.html` | filtros recolhidos no celular |
-| **2.47** | `Code.gs` | planilha padronizada (IRPF com 9 colunas, Histórico Mensal) + menu "Padronizar abas" |
+| **2.47** | `Code.gs` | planilha padronizada (IRPF com 9 colunas) + menu "Padronizar abas" |
 | **2.46** | `Code.gs` · `Dashboard.html` | investidor no empréstimo e colateral editável no extrato |
-| **2.45** | `Code.gs` · `Dashboard.html` | tooltip nas bolinhas do gráfico (quantidade e PM pago) |
-| **2.44** | `Code.gs` · `Dashboard.html` | bolinhas perdidas no gráfico (ajustes fora) |
+| **2.45** | `Code.gs` · `Dashboard.html` | tooltip nas bolinhas do gráfico |
+| **2.44** | `Code.gs` · `Dashboard.html` | ajustes deixam de virar bolinha perdida |
 | **2.43** | `Code.gs` · `Dashboard.html` | linha do preço médio recalculada do ledger |
 | **2.42** | `Code.gs` · `Dashboard.html` | uma bolinha por dia no gráfico |
 | **2.41** | `Code.gs` · `Dashboard.html` | colateral no gráfico de preço |
 | **2.40** | `Code.gs` · `Dashboard.html` | colateral no extrato e liquidação como compra + venda |
 | **2.39** | `Code.gs` · `Dashboard.html` | empréstimo Aave: movimentações e aviso de risco |
 
-Histórico completo, com detalhes de cada item: **[CHANGELOG.md](CHANGELOG.md)**.
+**Pulando várias versões?** Some os arquivos de todas as versões do intervalo —
+ou, mais simples, substitua todos (passo 2). O resultado é o mesmo.
+
+Detalhes de cada item: **[CHANGELOG.md](CHANGELOG.md)**.
 
 ---
 
-## 4. Depois de atualizar
+## 5. Quem usa `clasp` ou Git
 
-Nem toda versão pede isso, mas vale conferir:
-
-| Situação | O que fazer |
-|---|---|
-| A versão criou **abas ou colunas** novas | Menu **₿ Satoshi Ledger → Configurar / atualizar projeto** |
-| A versão mudou **formato de células** | Menu **₿ Satoshi Ledger → Padronizar abas (formato)** |
-| A versão mudou **automação** (snapshots, e-mails) | Menu → **Configurar / atualizar projeto** (recria os gatilhos) |
-| O dashboard parece "velho" depois de atualizar | Recarregue com **cache limpo** |
-
-**Nunca** rode "Configurar / atualizar projeto" pensando que ele apaga dados: ele
-só garante abas, cabeçalhos, formatos e gatilhos. Mas faça **backup** antes de
-qualquer atualização grande — é barato e evita susto.
-
----
-
-## 5. Se algo der errado
-
-Voltar para a versão anterior é só baixar o arquivo da tag antiga:
-
-1. No GitHub, abra **Releases** (ou a aba **Tags**) e escolha a versão anterior.
-2. Baixe o `Code.gs` / `Dashboard.html` daquela versão e cole de volta no editor.
-3. Recarregue o dashboard.
-
-Seus dados nunca são tocados por esse processo — o código é que volta.
-
----
-
-## 6. Mantendo o seu próprio repositório (Git)
-
-Se você clonou o projeto e mantém a sua versão num repositório seu:
+### Com `clasp`
 
 ```bash
-# 1. aponte o repositório oficial como "upstream" (só na primeira vez)
-git remote add upstream https://github.com/eduardodba/satoshi-ledger-guia.git
+git pull                 # ou baixe o ZIP e substitua os arquivos
+npx clasp push
+```
 
-# 2. traga as tags e o código novo
+### Com repositório próprio (Git)
+
+```bash
+git remote add upstream https://github.com/eduardodba/satoshi-ledger-guia.git   # 1ª vez
 git fetch upstream --tags
-
-# 3. veja o que mudou na versão nova
-git diff --stat v2.49.0 v2.50.0
-
-# 4. aplique só o que mudou (o resto da sua árvore fica como está)
-git checkout v2.50.0 -- src/Code.gs src/Dashboard.html
-
-# 5. revise, teste e commite no SEU repositório
-git add src/Code.gs src/Dashboard.html
-git commit -m "chore: atualiza para v2.50.0"
+git diff --stat v2.49.0 v2.50.0                       # veja o que mudou
+git checkout v2.50.0 -- src/Code.gs src/Dashboard.html # aplique só o que mudou
+git add -A && git commit -m "chore: atualiza para v2.50.0"
 git push
 ```
 
-Com isso o histórico do seu repositório mostra exatamente o que entrou em cada
-atualização — e você continua livre para ter personalizações suas.
+---
+
+## 6. O que nunca se perde
+
+| Item | Onde vive | Atualização mexe? |
+|---|---|---|
+| Movimentações, histórico, IRPF, caixa | sua planilha | **não** |
+| Empréstimo Aave, notificações, IRPF marcado | Propriedades do script | **não** |
+| Token e chat do Telegram | Propriedades do script | **não** |
+| Gatilhos (snapshots, e-mails) | projeto Apps Script | recriados pelo "Configurar / atualizar projeto" |
+| Código | arquivos `.gs` / `.html` | **sim** — é o que você troca |
 
 ---
 
-## 7. Checklist rápido
+## 7. Se algo der errado
 
-- [ ] Vi minha versão no selo do topo do dashboard
-- [ ] Substituí exatamente os arquivos da tabela do passo 3
-- [ ] Salvei cada arquivo no editor do Apps Script
-- [ ] Rodei "Configurar / atualizar projeto" se a versão pedia
-- [ ] Rodei "Padronizar abas (formato)" se a versão mexia em formato
+| Sintoma | Causa provável | Solução |
+|---|---|---|
+| O menu **₿** não aparece | a planilha não recarregou | feche e abra a planilha |
+| `... is not a function` | faltou substituir um arquivo | confira a lista do passo 2 |
+| A aba "IRPF" tem menos colunas | versão antiga do `Code.gs` | atualize o `Code.gs` e rode **Padronizar abas** |
+| Dashboard continua igual | implantação antiga | `Gerenciar implantações → Nova versão` + cache limpo |
+| "Aba X não encontrada" | a versão criou aba nova | rode **Configurar / atualizar projeto** |
+| Pediu autorização de novo | normal ao trocar código | aceite; é o mesmo projeto |
+| Quero voltar atrás | — | baixe o arquivo da tag anterior em [Releases](https://github.com/eduardodba/satoshi-ledger-guia/releases) e cole de volta |
+
+---
+
+## 8. Checklist
+
+- [ ] Fiz backup da planilha
+- [ ] Conferi minha versão no selo do topo
+- [ ] Substituí os arquivos (todos no passo 2, ou os da tabela do passo 4)
+- [ ] Salvei cada arquivo no editor
+- [ ] Rodei **Configurar / atualizar projeto**
+- [ ] Rodei **Padronizar abas (formato)** se a versão mexia em formato
+- [ ] Publiquei **Nova versão** do web app
 - [ ] Recarreguei o dashboard com cache limpo
-- [ ] O selo do topo mostra a versão nova
+- [ ] O selo mostra a versão nova e os gráficos abrem normalmente
