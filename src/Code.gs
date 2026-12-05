@@ -208,12 +208,13 @@ function sendAaveLoanAlert() {
     }
   }
 
+  var pt = function (v, d) { return v.toFixed(d).replace('.', ','); };
   var texto = '⚠️ Empréstimo Aave: margem de liquidação apertada\n' +
-    'Falta ' + queda.toFixed(1) + '% de queda para liquidar (aviso abaixo de ' + AAVE_ALERT_MARGIN + '%)\n' +
+    'Falta ' + pt(queda, 1) + '% de queda para liquidar (aviso abaixo de ' + AAVE_ALERT_MARGIN + '%)\n' +
     'BTC agora: ' + formatMoney_(price, 'USD') + ' · liquida em ' + formatMoney_(liqPrice, 'USD') + '\n' +
-    'Health factor: ' + hf.toFixed(2) + '\n' +
+    'Health factor: ' + pt(hf, 2) + '\n' +
     'Dívida: ' + formatMoney_(debt, 'USD') + ' · ' + formatMoney_(debt * fx, 'BRL') + '\n' +
-    'Garantia: ' + col.toFixed(8) + ' BTC · ' + formatMoney_(colUsd, 'USD');
+    'Garantia: ' + pt(col, 8) + ' BTC · ' + formatMoney_(colUsd, 'USD');
 
   telegramSendMessage_(texto);
   props.setProperty('AAVE_ALERT_LAST', hoje);
