@@ -657,7 +657,7 @@
     .av-hfleg .r{right:0;transform:none}
     .av-q{width:13px;height:13px;border-radius:50%;border:1px solid var(--border-strong);color:var(--muted);font-size:7.5px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;line-height:1;flex:none}
     .av-q:hover{color:var(--text);border-color:var(--btc)}
-    .av-tip{position:fixed;z-index:200;width:290px;background:var(--surface-2);border:1px solid var(--border-strong);border-radius:11px;padding:10px 12px;font-size:10px;line-height:1.55;color:var(--muted);box-shadow:0 16px 40px rgba(0,0,0,.35);display:none}
+    .av-tip{position:fixed;z-index:200;width:300px;background:var(--surface-2);border:1px solid var(--border-strong);border-radius:11px;padding:10px 12px;font-size:10px;line-height:1.6;color:var(--muted);box-shadow:0 16px 40px rgba(0,0,0,.35);display:none;white-space:pre-line}
     .av-tip.open{display:block}
     .av-rail{margin-top:15px;padding-top:14px;border-top:1px solid var(--border)}
     .av-railhead{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:14px;gap:12px;flex-wrap:wrap}
@@ -1762,9 +1762,9 @@
         '<button class="soft-btn" onclick="openAaveModal()">✎ Editar dados</button>'+
         '<button class="primary-btn" onclick="openAavePayModal()">Liquidar dívida</button></div>'+
       '<div class="av-kpis">'+
-        '<div class="av-c"><div class="av-lb">Se você quitar hoje '+q('Quanto vale o BTC comprado com o empréstimo menos a dívida de hoje. Positivo quando o BTC subiu mais do que os juros.')+'</div>'+
+        '<div class="av-c"><div class="av-lb">Se você quitar hoje '+q('Como sai a conta\n\nBTC hoje: '+money(c.totalUsd,cur)+'\nCusto pago: '+money(c.costUsd,cur)+'\nVariação do BTC: '+money(c.varCol,cur)+'\n\nJuros: dívida de hoje '+money(c.debt,cur)+' menos o que você tomou '+money(c.borrowed,cur)+' = '+money(c.juros,cur)+'\n\nResultado: '+money(c.varCol,cur)+' − '+money(c.juros,cur)+' = '+money(c.resultUsd,cur))+'</div>'+
           '<div class="av-v big '+(c.resultUsd>=0?'pos':'neg')+'">'+money(c.resultUsd,cur)+'</div>'+
-          '<div class="av-slot"><div class="av-sub">BTC '+(c.varCol>=0?'subiu ':'caiu ')+'<b>'+money(Math.abs(c.varCol),cur)+'</b> · juros <b>'+money(c.juros,cur)+'</b></div>'+
+          '<div class="av-slot"><div class="av-sub">'+(c.costUsd>0?((c.resultUsd/c.costUsd*100)>=0?'+':'')+(c.resultUsd/c.costUsd*100).toFixed(1).replace('.',',')+'% sobre o custo':'—')+'</div>'+
             '<div class="av-split">'+
               '<div class="av-row"><i style="background:var(--blue)"></i><span>colocado</span><b>'+money(Math.max(0,c.costUsd-c.borrowed),cur)+'</b></div>'+
               '<div class="av-row"><i style="background:var(--violet)"></i><span>emprestado</span><b>'+money(c.borrowed,cur)+'</b></div>'+
