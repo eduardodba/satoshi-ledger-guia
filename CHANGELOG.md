@@ -7,6 +7,16 @@ Formato: `versão · data`
 
 ---
 
+## 2.42 · 05/12/2026 — Uma bolinha por dia no gráfico
+
+- No gráfico **BTC × preço médio**, compras (ou vendas) do **mesmo dia** agora
+  viram **uma única bolha**: os valores são somados e a bolha fica no
+  **preço médio do dia** (valor total ÷ BTC total).
+- O colateral segue a mesma regra: vários lotes no mesmo dia = uma bolha, no
+  preço médio ponderado.
+- O tooltip avisa quando o dia tem mais de um registro ("3 registros no dia") e
+  passa a dizer "preço médio do dia".
+
 ## 2.41 · 05/12/2026 — Colateral no gráfico de preço
 
 - O gráfico **BTC × preço médio** passou a mostrar o **colateral do empréstimo**
