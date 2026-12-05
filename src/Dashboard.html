@@ -3037,6 +3037,7 @@
         linha('ntWeekly', 'Resumo semanal', 'Domingo à noite · patrimônio e aportes da semana', 'Telegram', !!tp.weekly) +
         linha('ntMonthly', 'Relatório mensal', 'Dia 1º · fechamento do mês por e-mail', 'E-mail', tp.monthly !== false) +
         linha('ntAportes', 'Confirmação de aporte', 'Aviso a cada movimentação registrada', 'Telegram', !!tp.aportes) +
+        linha('ntAave', 'Empréstimo Aave', 'Diário · avisa se o health factor cair abaixo de 1,60', 'Telegram', !!tp.aave) +
       '</div>';
   }
 
@@ -3049,6 +3050,7 @@
       weekly: $('ntWeekly').checked,
       monthly: $('ntMonthly').checked,
       aportes: $('ntAportes').checked,
+      aave: $('ntAave').checked,
       emailTo: ($('ntEmailTo').value || '').trim()
     };
     const tk = ($('ntTgToken').value || '').trim();

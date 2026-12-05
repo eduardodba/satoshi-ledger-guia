@@ -48,6 +48,7 @@ var APP = Object.freeze({
     NOTIFY_WEEKLY: 'NOTIFY_WEEKLY',
     NOTIFY_MONTHLY: 'NOTIFY_MONTHLY',
     NOTIFY_APORTES: 'NOTIFY_APORTES',
+    NOTIFY_AAVE: 'NOTIFY_AAVE',
     AAVE_LOAN: 'AAVE_LOAN',
     AAVE_LOAN_SEED_REV: 'AAVE_LOAN_SEED_REV',
     SELL_TARGET_BTC: 'SELL_TARGET_BTC',
@@ -162,6 +163,76 @@ function setupProject() {
   return { success: true, message: 'Projeto configurado com sucesso.' };
 }
 
+// -----------------------------------------------------------------------------
+// AVISO DO EMPRÉSTIMO (AAVE)
+// -----------------------------------------------------------------------------
+// Roda 1x por dia. Só avisa quando o health factor cai abaixo de AAVE_ALERT_HF,
+// no máximo uma vez por dia e quando piora em relação ao último aviso (ou se o
+// último foi há mais de 7 dias).
+function sendAaveLoanAlert() {
+  if (!notifLigada_('aave')) return { ok: true, skipped: true, message: 'Aviso do empréstimo desligado.' };
+  var config = getTelegramConfig_();
+  if (!config.token || !config.chatId) return { ok: true, skipped: true, message: 'Telegram não configurado.' };
+
+  var loan = getAaveLoan_();
+  if (!loan) return { ok: true, skipped: true, message: 'Sem empréstimo cadastrado.' };
+
+  var market = getMarketSnapshot_();
+  var price = cleanNumber_(market.btcUsd);
+  var fx = cleanNumber_(market.usdBrl) || 1;
+  var col = cleanNumber_(loan.collateralBtc);
+  var debt = cleanNumber_(loan.debtUsd);
+  var thr = cleanNumber_(loan.liqThreshold) || 85;
+  if (!(price > 0) || !(col > 0) || !(debt > 0)) return { ok: true, skipped: true, message: 'Dados do empréstimo incompletos.' };
+
+  var colUsd = col * price;
+  var hf = (colUsd * thr / 100) / debt;
+  if (hf >= AAVE_ALERT_HF) return { ok: true, skipped: true, message: 'Health factor ' + hf.toFixed(2) + ' acima do limite.' };
+
+  var props = PropertiesService.getScriptProperties();
+  var hoje = toIsoDate_(new Date());
+  var ultimoDia = props.getProperty('AAVE_ALERT_LAST') || '';
+  var ultimoHf = cleanNumber_(props.getProperty('AAVE_ALERT_HF'));
+
+  if (ultimoDia === hoje) return { ok: true, skipped: true, message: 'Já avisado hoje.' };
+  if (ultimoHf > 0 && hf >= ultimoHf) {
+    var desde = ultimoDia ? (new Date(hoje) - new Date(ultimoDia)) / 86400000 : 99;
+    if (desde < 7) return { ok: true, skipped: true, message: 'Health factor não piorou desde o último aviso.' };
+  }
+
+  var liqPrice = (debt / (thr / 100)) / col;
+  var queda = price > 0 ? Math.max(0, (1 - liqPrice / price) * 100) : 0;
+  var texto = '⚠️ Empréstimo Aave sob pressão\n' +
+    'Health factor: ' + hf.toFixed(2) + ' (aviso abaixo de ' + AAVE_ALERT_HF.toFixed(2) + ')\n' +
+    'Dívida: ' + formatMoney_(debt, 'USD') + ' · ' + formatMoney_(debt * fx, 'BRL') + '\n' +
+    'Garantia: ' + col.toFixed(8) + ' BTC · ' + formatMoney_(colUsd, 'USD') + '\n' +
+    'Liquidação se o BTC cair para ' + formatMoney_(liqPrice, 'USD') + ' (−' + queda.toFixed(1) + '%)';
+
+  telegramSendMessage_(texto);
+  props.setProperty('AAVE_ALERT_LAST', hoje);
+  props.setProperty('AAVE_ALERT_HF', String(hf));
+  return { ok: true, sent: true, health: hf };
+}
+
+/** Garante o gatilho diário do aviso (uma verificação por dia, sem duplicar). */
+function ensureAaveTrigger_() {
+  try {
+    var props = PropertiesService.getScriptProperties();
+    var hoje = toIsoDate_(new Date());
+    if (props.getProperty('AAVE_TRIGGER_CHECK') === hoje) return;
+    props.setProperty('AAVE_TRIGGER_CHECK', hoje);
+    if (!notifLigada_('aave')) return;
+    var existe = false;
+    ScriptApp.getProjectTriggers().forEach(function (t) {
+      if (t.getHandlerFunction() === 'sendAaveLoanAlert') existe = true;
+    });
+    if (existe) return;
+    ScriptApp.newTrigger('sendAaveLoanAlert').timeBased().everyDays(1).atHour(12).create();
+  } catch (e) {
+    console.warn('Gatilho do aviso Aave não criado: ' + e.message);
+  }
+}
+
 function installTriggers_() {
   // Handlers OBSOLETOS a remover sempre (não devem ter trigger).
   var obsolete = ['checkDcaIntensityHourly', 'rebalanceSpecialCashIfDue'];
@@ -194,6 +265,9 @@ function installTriggers_() {
   // DCA fixo: aporte da semana toda quarta às 13h.
   ensureTrigger_('sendWeeklyDcaAlert', function () {
     ScriptApp.newTrigger('sendWeeklyDcaAlert').timeBased().onWeekDay(ScriptApp.WeekDay.WEDNESDAY).atHour(13).create();
+  });
+  ensureTrigger_('sendAaveLoanAlert', function () {
+    ScriptApp.newTrigger('sendAaveLoanAlert').timeBased().everyDays(1).atHour(12).create();
   });
   ensureTrigger_('sendWeeklySummary', function () {
     ScriptApp.newTrigger('sendWeeklySummary').timeBased().onWeekDay(ScriptApp.WeekDay.SUNDAY).atHour(20).create();
@@ -407,7 +481,10 @@ function formatSheets_(ss) {
 // também. Padrão: Telegram e email ligados; DCA e mensal ligados; resumo semanal
 // e confirmação de aporte desligados (para não encher a caixa de entrada).
 
-var NOTIF_DEFAULTS = { telegram: true, email: true, dca: true, weekly: false, monthly: true, aportes: false };
+var NOTIF_DEFAULTS = { telegram: true, email: true, dca: true, weekly: false, monthly: true, aportes: false, aave: false };
+
+// Aviso do empréstimo: dispara quando o health factor cai abaixo disto.
+var AAVE_ALERT_HF = 1.6;
 
 function notifBool_(prop, padrao) {
   var raw = PropertiesService.getScriptProperties().getProperty(prop);
@@ -420,6 +497,7 @@ function notifLigada_(tipo) {
   if (tipo === 'weekly' && !notifBool_(P.NOTIFY_WEEKLY, d.weekly)) return false;
   if (tipo === 'monthly' && !notifBool_(P.NOTIFY_MONTHLY, d.monthly)) return false;
   if (tipo === 'aportes' && !notifBool_(P.NOTIFY_APORTES, d.aportes)) return false;
+  if (tipo === 'aave' && !notifBool_(P.NOTIFY_AAVE, d.aave)) return false;
   if (tipo === 'monthly') return notifBool_(P.NOTIFY_EMAIL, d.email);
   return notifBool_(P.NOTIFY_TELEGRAM, d.telegram);
 }
@@ -444,7 +522,8 @@ function getNotificationSettings() {
       dca: notifBool_(P.NOTIFY_DCA, d.dca),
       weekly: notifBool_(P.NOTIFY_WEEKLY, d.weekly),
       monthly: notifBool_(P.NOTIFY_MONTHLY, d.monthly),
-      aportes: notifBool_(P.NOTIFY_APORTES, d.aportes)
+      aportes: notifBool_(P.NOTIFY_APORTES, d.aportes),
+      aave: notifBool_(P.NOTIFY_AAVE, d.aave)
     }
   };
 }
@@ -462,6 +541,7 @@ function saveNotificationSettings(payload) {
   if (payload.weekly !== undefined) liga(P.NOTIFY_WEEKLY, !!payload.weekly);
   if (payload.monthly !== undefined) liga(P.NOTIFY_MONTHLY, !!payload.monthly);
   if (payload.aportes !== undefined) liga(P.NOTIFY_APORTES, !!payload.aportes);
+  if (payload.aave !== undefined) liga(P.NOTIFY_AAVE, !!payload.aave);
 
   if (payload.telegramToken) {
     var token = String(payload.telegramToken).trim();
@@ -669,6 +749,8 @@ function getDashboardData() {
     console.warn('Plano de acúmulo indisponível: ' + planError.message);
     plan = { active: false, reason: 'error' };
   }
+
+  try { ensureAaveTrigger_(); } catch (eTrigger) {}
 
   return {
     version: APP.VERSION,
