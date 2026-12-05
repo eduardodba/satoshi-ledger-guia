@@ -547,23 +547,35 @@ function saveAaveLoan(payload) {
     payload.lots.slice(0, AAVE_LIMITS.MAX_LOTS).forEach(function (item) {
       var btc = cleanNumber_(item && item.btc);
       var price = cleanNumber_(item && item.price);
-      if (btc > 0 && price > 0) lots.push({ btc: btc, price: price });
+      if (!(btc > 0) || !(price > 0)) return;
+      var date = String((item && item.date) || '').slice(0, 10);
+      if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) date = '';
+      lots.push({ btc: btc, price: price, date: date, collateral: !(item && item.collateral === false) });
     });
   }
   var collateralBtc = cleanNumber_(payload.collateralBtc);
   var pricePaidUsd = cleanNumber_(payload.pricePaidUsd);
+  var offBtc = cleanNumber_(payload.btcOff);
+  var costUsd = 0;
   if (lots.length) {
-    var somaBtc = 0, somaUsd = 0;
-    lots.forEach(function (l) { somaBtc += l.btc; somaUsd += l.btc * l.price; });
-    collateralBtc = somaBtc;
+    var somaBtc = 0, somaUsd = 0, somaCol = 0;
+    lots.forEach(function (l) {
+      somaBtc += l.btc;
+      somaUsd += l.btc * l.price;
+      if (l.collateral) somaCol += l.btc;
+    });
+    collateralBtc = somaCol;
+    offBtc = somaBtc - somaCol;
     pricePaidUsd = somaBtc > 0 ? somaUsd / somaBtc : 0;
+    costUsd = somaUsd;
+  } else {
+    costUsd = (collateralBtc + offBtc) * pricePaidUsd;
   }
 
   var borrowedUsd = cleanNumber_(payload.borrowedUsd);
   var debtUsd = cleanNumber_(payload.debtUsd);
   var rate = cleanNumber_(payload.rate);
   var btcBought = cleanNumber_(payload.btcBought);
-  var btcOff = cleanNumber_(payload.btcOff);
   var ltvMax = cleanNumber_(payload.ltvMax);
   var liqThreshold = cleanNumber_(payload.liqThreshold);
   var openedAt = String(payload.openedAt || '').slice(0, 10);
@@ -577,7 +589,7 @@ function saveAaveLoan(payload) {
   if (!(ltvMax > 0) || ltvMax > 100) throw new Error('LTV máximo inválido.');
   if (!(liqThreshold > 0) || liqThreshold > 100) throw new Error('Limiar de liquidação inválido.');
   if (openedAt && !/^\d{4}-\d{2}-\d{2}$/.test(openedAt)) throw new Error('Data de abertura inválida.');
-  if (!(btcOff >= 0) || btcOff > collateralBtc + btcBought) throw new Error('BTC fora do colateral inválido.');
+  if (offBtc < 0 || offBtc > collateralBtc + btcBought + 1) throw new Error('BTC fora do colateral inválido.');
   if (!(btcBought > 0)) btcBought = borrowedUsd > 0 ? borrowedUsd / pricePaidUsd : debtUsd / pricePaidUsd;
 
   var loan = {
@@ -588,7 +600,8 @@ function saveAaveLoan(payload) {
     debtUsd: debtUsd,
     rate: rate,
     btcBought: btcBought,
-    btcOff: btcOff,
+    btcOff: offBtc,
+    costUsd: costUsd,
     ltvMax: ltvMax,
     liqThreshold: liqThreshold,
     openedAt: openedAt,
