@@ -7,6 +7,17 @@ Formato: `versão · data`
 
 ---
 
+## 2.43 · 05/12/2026 — Linha do preço médio recalculada do ledger
+
+- A linha **Preço médio** do gráfico vinha da aba **Histórico diário** (um retrato
+  gravado 1x por dia). Se você cadastrava compras com data passada, o retrato
+  daquele dia não era refeito — e a linha dava **degraus** onde o PM não mudou.
+- Agora a linha é **recalculada a partir do ledger**, dia a dia, com a mesma
+  regra do card: compras somam custo e quantidade, vendas abatem pelo preço
+  médio, ajustes de moeda só mexem na quantidade.
+- Resultado: a linha sobe e desce junto com as compras reais e termina
+  exatamente no **preço médio do card**.
+
 ## 2.42 · 05/12/2026 — Uma bolinha por dia no gráfico
 
 - No gráfico **BTC × preço médio**, compras (ou vendas) do **mesmo dia** agora
