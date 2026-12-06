@@ -19,6 +19,13 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 2.66.2 · 06/12/2026 — Regra da versão com desenho próprio
+
+- O bloco que explica a numeração deixou de ser um parágrafo e virou uma peça
+  visual: o número **2.66.1** com cada parte na sua cor e uma legenda embaixo
+  (geração · recurso novo · acabamento).
+- No celular a legenda empilha bem — nada de texto corrido apertado.
+
 ## 2.66.1 · 06/12/2026 — Novidades no celular e a regra da versão
 
 - **Novidades** ganhou uma tarja explicando a numeração: `2.REC.PATCH` — REC sobe

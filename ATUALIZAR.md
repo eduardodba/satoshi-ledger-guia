@@ -96,6 +96,7 @@ versão, substitua **somente** os arquivos listados:
 
 | Versão | Arquivos | O que entrou |
 |---|---|---|
+| **2.66.2** | `Code.gs` · `Dashboard.html` | bloco visual da regra de versão |
 | **2.66.1** | `Code.gs` · `Dashboard.html` | novidades no celular + regra da versão |
 | **2.66** | `Code.gs` · `Dashboard.html` | token sem o texto "(já salvo)" |
 | **2.65** | `Code.gs` · `Dashboard.html` | privacidade na régua e nas barras do Aave |
