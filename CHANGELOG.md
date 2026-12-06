@@ -7,6 +7,13 @@ Formato: `versão · data`
 
 ---
 
+## 2.53 · 06/12/2026 — Meta de BTC editável
+
+- Um **lápis discreto** ao lado de "Faltam X ₿" abre o ajuste da meta.
+- No modal: digite a meta em BTC (com prévia de quanto você já tem, o % e o que
+  falta) ou volte para a **automática** (a cada 0,01 BTC).
+- A meta é salva nas Propriedades do script — vale para todos os dispositivos.
+
 ## 2.52 · 06/12/2026 — Ajuste de BTC não mexe mais no preço médio
 
 - **"Ajuste BTC"** (correção de quantidade por taxas, poeira, sats perdidos) não é
