@@ -19,6 +19,14 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 2.69.4 · 06/12/2026 — Backup do código com plano B e motivo do erro
+
+- O backup do código **não falha mais em silêncio**: quando a API do Apps Script
+  recusa, o motivo real aparece na janela *Verificar backup*.
+- **Plano B**: se a API não responder, o código é baixado do **repositório
+  público** (`raw.githubusercontent.com`) e salvo igual, em zip.
+- O `Verificar backup` mostra também **de onde veio** o código (API ou GitHub).
+
 ## 2.69.3 · 06/12/2026 — Escopo da janela do menu
 
 - **Erro corrigido**: *"As permissões especificadas não são suficientes para

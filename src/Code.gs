@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '2.69.3',
+  VERSION: '2.69.4',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -3597,32 +3597,83 @@ function backupPropriedades_(pasta, dia) {
  * Precisa do escopo script.projects; sem ele, o Drive fica só com planilha e
  * propriedades — o código continua versionado no GitHub.
  */
-function backupCodigo_(pasta, dia) {
-  var nome = BACKUP.PREFIXO_CODIGO + dia + '.zip';
+var BACKUP_REPO = 'eduardodba/satoshi-ledger-guia';
+
+/** Lista de arquivos do projeto (para o fallback via GitHub). */
+var BACKUP_ARQUIVOS = ['Code.gs', 'Cotacao.gs', 'Dashboard.html', 'Email.gs',
+  'GravaHistoricoDario.gs', 'GravaHistoricoMensal.gs', 'ResumoMensal.gs', 'appsscript.json'];
+
+/** Tenta ler o código pelo Apps Script API. Devolve {ok, blobs|erro}. */
+function lerCodigoPelaApi_() {
   try {
     var id = ScriptApp.getScriptId();
     var resp = UrlFetchApp.fetch('https://script.googleapis.com/v1/projects/' + id + '/content', {
       headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() },
       muteHttpExceptions: true
     });
-    if (resp.getResponseCode() !== 200) return null;
-
+    var codigo = resp.getResponseCode();
+    if (codigo !== 200) {
+      return { ok: false, erro: 'API ' + codigo + ': ' + String(resp.getContentText()).slice(0, 160) };
+    }
     var arquivos = (JSON.parse(resp.getContentText()).files || []).filter(function (f) {
       return f.source !== undefined;
     });
-    if (!arquivos.length) return null;
-
-    var blobs = arquivos.map(function (f) {
-      var ext = f.type === 'HTML' ? '.html' : f.type === 'JSON' ? '.json' : '.js';
-      return Utilities.newBlob(String(f.source || ''), 'text/plain', f.name + ext);
-    });
-
-    limparHoje_(pasta, nome);
-    var zip = Utilities.zip(blobs, 'Satoshi Ledger · ' + dia);
-    pasta.createFile(zip.setName(nome));
-    return nome;
+    if (!arquivos.length) return { ok: false, erro: 'API respondeu sem arquivos' };
+    return {
+      ok: true,
+      blobs: arquivos.map(function (f) {
+        var ext = f.type === 'HTML' ? '.html' : f.type === 'JSON' ? '.json' : '.js';
+        return Utilities.newBlob(String(f.source || ''), 'text/plain', f.name + ext);
+      })
+    };
   } catch (e) {
-    return null;
+    return { ok: false, erro: 'API: ' + e.message };
+  }
+}
+
+/** Plano B: baixa o código do repositório público no GitHub. */
+function lerCodigoPeloGitHub_() {
+  try {
+    var blobs = [];
+    for (var i = 0; i < BACKUP_ARQUIVOS.length; i++) {
+      var nome = BACKUP_ARQUIVOS[i];
+      var url = 'https://raw.githubusercontent.com/' + BACKUP_REPO + '/main/src/' + nome;
+      var resp = UrlFetchApp.fetch(url, { muteHttpExceptions: true });
+      if (resp.getResponseCode() !== 200) return { ok: false, erro: 'GitHub ' + resp.getResponseCode() + ' em ' + nome };
+      blobs.push(Utilities.newBlob(resp.getContentText(), 'text/plain', nome));
+    }
+    return { ok: true, blobs: blobs, fonte: 'GitHub' };
+  } catch (e) {
+    return { ok: false, erro: 'GitHub: ' + e.message };
+  }
+}
+
+function backupCodigo_(pasta, dia) {
+  var nome = BACKUP.PREFIXO_CODIGO + dia + '.zip';
+  var tentativas = [];
+
+  var r = lerCodigoPelaApi_();
+  if (!r.ok) {
+    tentativas.push(r.erro);
+    r = lerCodigoPeloGitHub_();
+    if (!r.ok) tentativas.push(r.erro);
+  }
+  if (!r.ok) {
+    try { PropertiesService.getScriptProperties().setProperty('BACKUP_ERRO_CODIGO', tentativas.join(' | ')); } catch (e) {}
+    return { ok: false, erro: tentativas.join(' | ') };
+  }
+
+  try {
+    limparHoje_(pasta, nome);
+    var zip = Utilities.zip(r.blobs, 'Satoshi Ledger · ' + dia);
+    pasta.createFile(zip.setName(nome));
+    try {
+      PropertiesService.getScriptProperties().setProperty('BACKUP_FONTE_CODIGO', r.fonte || 'Apps Script API');
+      PropertiesService.getScriptProperties().deleteProperty('BACKUP_ERRO_CODIGO');
+    } catch (e) {}
+    return { ok: true, nome: nome, fonte: r.fonte || 'Apps Script API' };
+  } catch (e) {
+    return { ok: false, erro: 'Zip: ' + e.message };
   }
 }
 
@@ -3726,7 +3777,11 @@ function verificarBackup() {
   var resumo = [];
   if (!dias[hoje]) resumo.push('Nenhum backup de hoje.');
   if (dias[hoje] && !hojeInfo.propriedades) resumo.push('As propriedades não foram salvas hoje.');
-  if (dias[hoje] && !hojeInfo.codigo) resumo.push('O código não foi salvo (escopo do Apps Script não autorizado) — ele segue versionado no GitHub.');
+  if (dias[hoje] && !hojeInfo.codigo) {
+    var erroCodigo = '';
+    try { erroCodigo = PropertiesService.getScriptProperties().getProperty('BACKUP_ERRO_CODIGO') || ''; } catch (e) {}
+    resumo.push('O código não foi salvo.' + (erroCodigo ? ' Motivo: ' + erroCodigo : ''));
+  }
 
   var html = '<div style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;font-size:12px;color:#0f1720;padding:4px">'
     + '<div style="font-size:14px;font-weight:800;margin-bottom:2px">Verificação do backup</div>'
