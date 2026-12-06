@@ -96,6 +96,7 @@ versão, substitua **somente** os arquivos listados:
 
 | Versão | Arquivos | O que entrou |
 |---|---|---|
+| **2.67.0** | `Code.gs` · `Dashboard.html` | instalar como app no celular |
 | **2.66.4** | `Code.gs` · `Dashboard.html` | primeiro número na tabela de versão |
 | **2.66.3** | `Code.gs` · `Dashboard.html` | regra da versão em tabela |
 | **2.66.2** | `Code.gs` · `Dashboard.html` | bloco visual da regra de versão |

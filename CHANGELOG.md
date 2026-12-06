@@ -19,6 +19,17 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 2.67.0 · 06/12/2026 — Instalar como app no celular
+
+- **Aviso discreto** no celular, na primeira visita: "Usar como app — adicione à
+  tela de início". Tem botão **Instalar** e um **×** para dispensar (não volta).
+- **Como fazer**, detectado pelo aparelho:
+  - **iPhone**: Safari → **Compartilhar** → **Adicionar à Tela de Início**;
+  - **Android**: Chrome → menu **⋮** → **Instalar app**;
+  - **computador**: ícone de instalação na barra de endereço.
+- **Ícone próprio** (₿ no fundo escuro) e nome **Satoshi Ledger** na tela de início.
+- Ao abrir pelo ícone, o painel ocupa a **tela inteira**, sem a barra do navegador.
+
 ## 2.66.4 · 06/12/2026 — Primeiro número explicado na tabela
 
 - A tabela da numeração ganhou a linha que faltava:
