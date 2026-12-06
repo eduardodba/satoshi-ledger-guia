@@ -19,6 +19,13 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 2.67.1 · 06/12/2026 — Erro no "×" do aviso de instalação
+
+- O botão **×** do aviso de instalação chamava `fecharInstalar()`, mas a função
+  havia sido criada com o nome `fecharInstalar_`. Resultado: `Uncaught
+  ReferenceError: fecharInstalar is not defined` ao tocar no ×.
+- Renomeada — o aviso volta a fechar e a dispensa fica salva.
+
 ## 2.67.0 · 06/12/2026 — Instalar como app no celular
 
 - **Aviso discreto** no celular, na primeira visita: "Usar como app — adicione à

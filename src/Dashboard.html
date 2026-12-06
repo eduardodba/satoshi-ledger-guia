@@ -3391,7 +3391,7 @@
   function instalarDispensado_(){
     try { return localStorage.getItem('satoshi-instalar') === 'off'; } catch(e){ return false; }
   }
-  function fecharInstalar_(){
+  function fecharInstalar(){
     try { localStorage.setItem('satoshi-instalar','off'); } catch(e){}
     const b=$('instBanner'); if(b) b.classList.remove('show');
   }
