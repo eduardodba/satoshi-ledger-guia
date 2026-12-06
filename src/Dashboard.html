@@ -834,7 +834,7 @@
           </div>
           <aside class="hero-side">
             <div class="goal-block">
-              <div class="goal-head"><div class="eyebrow">Próxima meta</div><span class="section-kicker private" id="goalPct">0%</span></div>
+              <div class="goal-head"><div class="eyebrow">Próxima meta<button type="button" class="goal-edit" onclick="openGoalModal()" title="Editar a meta" aria-label="Editar a meta de BTC"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg></button></div><span class="section-kicker private" id="goalPct">0%</span></div>
               <div class="gauge">
                 <svg class="gauge-svg" viewBox="0 0 200 118" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
                   <defs>
@@ -855,7 +855,7 @@
                 <span class="gauge-tick gauge-tick-start">0</span>
                 <span class="gauge-tick gauge-tick-end private" id="goalTitle">1</span>
               </div>
-              <div class="goal-meta"><span class="private" id="goalRemaining">Faltam —</span><button type="button" class="goal-edit" onclick="openGoalModal()" title="Editar a meta" aria-label="Editar a meta de BTC"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg></button></div>
+              <div class="goal-meta"><span class="private" id="goalRemaining">Faltam —</span></div>
             </div>
             <div><div class="side-divider"></div><div class="quote-row"><div><div class="eyebrow">Bitcoin agora</div><div class="price" id="btcQuote">—</div></div><small id="marketSource">Calculando halving…</small></div></div>
           </aside>
@@ -1201,7 +1201,20 @@
     const pausado=daysSinceLast>DCA_PAUSE_DAYS;
 
     // Aportes do ciclo corrente (todos os contínuos, não só as últimas semanas).
-    const cycleBuys=buys.slice(cycleStartIdx);
+    let cycleBuys=buys.slice(cycleStartIdx);
+    // O ciclo de COMPRA só termina quando existe a primeira VENDA depois do seu
+    // início. Até lá, compras (inclusive depois da janela de aportes) continuam
+    // entrando no PM, no valor aportado e no gráfico do ciclo.
+    let cicloEncerradoEm='';
+    const vendas=(view.transactions||[])
+      .filter(t=>!isAdjustment(t)&&!isCoinAdjustment(t)&&n(t.amountUsd)<0&&n(t.quantity)<0)
+      .map(t=>String(t.date).slice(0,10)).sort();
+    const primeiraVenda=vendas.filter(d=>parseDate(d)>=cycleBuys[0].date)[0];
+    if(primeiraVenda){
+      cicloEncerradoEm=primeiraVenda;
+      cycleBuys=cycleBuys.filter(b=>b.date<parseDate(primeiraVenda));
+      if(!cycleBuys.length)return{active:false,reason:'closed-by-sale',closedBySaleIso:primeiraVenda};
+    }
 
     // Condição de início: o ciclo só é válido se tiver 2 SEMANAS SEGUIDAS de
     // aportes (semana seg–dom). Sem isso, é aporte esparso, não um DCA — não aparece.
@@ -1210,7 +1223,7 @@
     for(let i=1;i<cycleWeeks.length;i++){
       if(Math.round((cycleWeeks[i]-cycleWeeks[i-1])/(7*DCA_MS_DAY))===1){hasTwoInARow=true;break}
     }
-    if(!hasTwoInARow)return{active:false,reason:'not-started'};
+    if(!hasTwoInARow)return{active:false,reason:'not-started',closedBySaleIso:cicloEncerradoEm};
 
     const startDate=new Date(cycleBuys[0].date.getFullYear(),cycleBuys[0].date.getMonth(),cycleBuys[0].date.getDate());
     const cycleStartIso=cycleBuys[0].iso;
@@ -2457,6 +2470,8 @@
             <div class="db-row plain"><span class="db-lbl">BTC no ciclo</span><span class="db-val">${btcCiclo>0?btcCiclo.toFixed(8).replace('.',',')+' BTC':'—'}</span></div>
             <div class="db-row plain"><span class="db-lbl">PM do ciclo</span><span class="db-val">${pmCiclo>0?money(pmCiclo,cur):'—'}</span></div>
           </div>
+          ${(somenteCiclo&&n(plan.afterWindowCount)>0)?`<div class="dca-a-hint">Depois da janela: <b>${n(plan.afterWindowCount)}</b> aporte${n(plan.afterWindowCount)===1?'':'s'} · ${money(n(plan.afterWindowUsd),cur)}${plan.afterWindowLastIso?' · último em '+fmtDate(plan.afterWindowLastIso):''}</div>`:''}
+          ${(dcaV&&dcaV.closedBySaleIso)?`<div class="dca-a-hint">Ciclo encerrado pela 1ª venda em ${fmtDate(dcaV.closedBySaleIso)}</div>`:''}
           ${somenteCiclo?'':`<div class="dca-a-esp">
             <div class="dca-a-line">
               <span class="star">★</span><b>Caixa especial</b><strong>${money(n(plan.specialUsd),cur)}</strong>

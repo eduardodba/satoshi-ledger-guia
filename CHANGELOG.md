@@ -7,6 +7,18 @@ Formato: `versão · data`
 
 ---
 
+## 2.54 · 06/12/2026 — Ciclo de compra acompanha quem segue aportando
+
+- **Aportes depois da janela continuam contando** no ciclo (PM do ciclo, valor
+  aportado, gráfico). O card passa a mostrar: *"Depois da janela: N aportes ·
+  US$ X · último em dd/mm"*.
+- **O ciclo de compra só termina na primeira venda** depois do seu início. Até
+  ali, tudo o que você compra entra no ciclo — mesmo passados os 500 dias.
+- A **janela de aportes não mudou**: o caixa tem prazo até 500 dias antes do
+  próximo halving. O que mudou é que o acompanhamento não congela nessa data.
+- O **lápis da meta** saiu de perto do "Faltam" e foi para o topo da caixa, ao
+  lado de "Próxima meta".
+
 ## 2.53 · 06/12/2026 — Meta de BTC editável
 
 - Um **lápis discreto** ao lado de "Faltam X ₿" abre o ajuste da meta.
