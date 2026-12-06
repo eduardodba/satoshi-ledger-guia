@@ -19,6 +19,12 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 2.67.2 · 06/12/2026 — Recurso de instalação removido
+
+- O aviso "Usar como app", as instruções de instalação, o ícone de tela de
+  início e as meta tags de app foram **removidos** a pedido.
+- A página volta a abrir como antes, sem nada extra no rodapé do celular.
+
 ## 2.67.1 · 06/12/2026 — Erro no "×" do aviso de instalação
 
 - O botão **×** do aviso de instalação chamava `fecharInstalar()`, mas a função
