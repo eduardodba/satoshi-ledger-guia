@@ -19,6 +19,15 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 2.69.3 · 06/12/2026 — Escopo da janela do menu
+
+- **Erro corrigido**: *"As permissões especificadas não são suficientes para
+  chamar Ui.showModalDialog"*. Faltava o escopo
+  **`script.container.ui`**, usado pelas janelas do menu da planilha
+  (backup, verificar backup, cotação).
+- Como o manifesto passou a listar os escopos explicitamente, cada escopo usado
+  precisa estar lá — este tinha ficado de fora.
+
 ## 2.69.2 · 06/12/2026 — Backup do código autorizado
 
 - Declarado o escopo **`script.projects`** no `appsscript.json`, que permite ler o
