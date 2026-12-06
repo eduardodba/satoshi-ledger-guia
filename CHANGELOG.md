@@ -7,6 +7,14 @@ Formato: `versão · data`
 
 ---
 
+## 2.64 · 06/12/2026 — Canais de aviso como interruptores
+
+- Em **Tipos de aviso**, as caixinhas de marcar viraram **interruptores** iguais
+  aos do topo do painel: verdes quando ligados, com animação do botão.
+- Cada aviso tem dois: **Telegram** e **E-mail**.
+- No celular eles viram botõezinhos maiores, empilhados abaixo da descrição,
+  para acertar com o dedo.
+
 ## 2.63 · 06/12/2026 — Privacidade cobrindo o DCA
 
 - O **modo privacidade** não escondia os valores do **DCA**: aporte da semana,

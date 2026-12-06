@@ -133,14 +133,19 @@
     .nt-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border);cursor:pointer;position:relative}
     .nt-row2{cursor:default;gap:8px}
     @media(max-width:820px){
-      .nt-row2{flex-wrap:wrap;row-gap:7px;padding:11px 0}
+      .nt-row2{flex-wrap:wrap;row-gap:9px;padding:12px 0}
       .nt-row2 .nt-info{flex:1 1 100%}
-      .nt-ch{font-size:9.5px;gap:6px;padding:4px 9px;border:1px solid var(--border);border-radius:8px;background:var(--surface-2)}
-      .nt-ch input{width:15px;height:15px}
+      .nt-ch2{font-size:10px;gap:7px;padding:5px 10px;border:1px solid var(--border);border-radius:9px;background:var(--surface-2)}
+      .nt-track.mini{width:30px;height:17px}
+      .nt-track.mini::after{width:13px;height:13px;top:2px;left:2px}
+      .nt-sw:checked + .nt-track.mini::after{transform:translateX(13px)}
     }
-    .nt-ch{display:inline-flex;align-items:center;gap:4px;font-size:8.5px;color:var(--muted);white-space:nowrap;cursor:pointer;user-select:none}
-    .nt-ch input{width:13px;height:13px;accent-color:var(--btc);margin:0;cursor:pointer}
-    .nt-ch i{font-style:normal;letter-spacing:.2px}
+    .nt-ch2{position:relative;display:inline-flex;align-items:center;gap:6px;font-size:9px;color:var(--muted);white-space:nowrap;cursor:pointer;user-select:none}
+    .nt-ch2 i{font-style:normal;letter-spacing:.2px}
+    .nt-track.mini{width:26px;height:15px}
+    .nt-track.mini::after{width:11px;height:11px;top:2px;left:2px}
+    .nt-sw:checked + .nt-track.mini::after{transform:translateX(11px)}
+    .nt-ch2:hover{color:var(--text)}
     .nt-row:last-of-type{border-bottom:0}
     .nt-info{flex:1;min-width:0}
     .nt-info b{display:block;font-size:11.5px;font-weight:800;color:var(--text)}
@@ -3389,8 +3394,10 @@
     const linhaCanais = (id, titulo, desc, c) =>
       '<div class="nt-row nt-row2">' +
         '<span class="nt-info"><b>' + titulo + '</b><em>' + desc + '</em></span>' +
-        '<span class="nt-ch"><input type="checkbox" id="' + id + 'Tg"' + (c && c.tg ? ' checked' : '') + '><i>Telegram</i></span>' +
-        '<span class="nt-ch"><input type="checkbox" id="' + id + 'Email"' + (c && c.email ? ' checked' : '') + '><i>E-mail</i></span>' +
+        '<label class="nt-ch2"><input type="checkbox" class="nt-sw" id="' + id + 'Tg"' + (c && c.tg ? ' checked' : '') + '>' +
+          '<span class="nt-track mini"></span><i>Telegram</i></label>' +
+        '<label class="nt-ch2"><input type="checkbox" class="nt-sw" id="' + id + 'Email"' + (c && c.email ? ' checked' : '') + '>' +
+          '<span class="nt-track mini"></span><i>E-mail</i></label>' +
       '</div>';
 
     $('notifBody').innerHTML =
