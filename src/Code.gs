@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '2.69.4',
+  VERSION: '2.69.5',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -3783,6 +3783,13 @@ function verificarBackup() {
     resumo.push('O código não foi salvo.' + (erroCodigo ? ' Motivo: ' + erroCodigo : ''));
   }
 
+  var fonteCodigo = '';
+  try { fonteCodigo = PropertiesService.getScriptProperties().getProperty('BACKUP_FONTE_CODIGO') || ''; } catch (e) {}
+  var partesOk_ = [];
+  if (hojeInfo.planilha) partesOk_.push('planilha');
+  if (hojeInfo.propriedades) partesOk_.push('propriedades');
+  if (hojeInfo.codigo) partesOk_.push('código' + (fonteCodigo ? ' (via ' + fonteCodigo + ')' : ''));
+
   var html = '<div style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;font-size:12px;color:#0f1720;padding:4px">'
     + '<div style="font-size:14px;font-weight:800;margin-bottom:2px">Verificação do backup</div>'
     + '<div style="font-size:10px;color:#6b7280;margin-bottom:12px">Pasta: <b>' + pasta.getName() + '</b> · guarda ' + BACKUP.DIAS + ' dias · corte em ' + limiteIso + '</div>'
@@ -3796,7 +3803,7 @@ function verificarBackup() {
         : '<div style="padding:14px;background:#fef2f2;border:1px solid #fbd5d5;border-radius:10px;color:#b42318">Nenhum backup encontrado na pasta.</div>')
     + (resumo.length
         ? '<div style="margin-top:12px;padding:10px 12px;background:#fffbeb;border:1px solid #fde68a;border-radius:10px;color:#92400e;line-height:1.55">' + resumo.join('<br>') + '</div>'
-        : '<div style="margin-top:12px;padding:10px 12px;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:10px;color:#065f46;line-height:1.55">Backup de hoje completo: planilha e propriedades.</div>')
+        : '<div style="margin-top:12px;padding:10px 12px;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:10px;color:#065f46;line-height:1.55">Backup de hoje completo: ' + partesOk_.join(', ') + '.</div>')
     + '<div style="margin-top:12px"><a href="' + pasta.getUrl() + '" target="_blank" style="color:#b45309">Abrir a pasta no Drive →</a></div>'
     + '</div>';
 

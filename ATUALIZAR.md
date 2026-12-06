@@ -96,6 +96,7 @@ versão, substitua **somente** os arquivos listados:
 
 | Versão | Arquivos | O que entrou |
 |---|---|---|
+| **2.69.5** | `Code.gs` | mensagem do verificador de backup |
 | **2.69.4** | `Code.gs` | backup do código: plano B e motivo do erro |
 | **2.69.3** | `Code.gs` · `appsscript.json` | escopo da janela do menu |
 | **2.69.2** | `Code.gs` · `appsscript.json` | backup do código em zip + escopo novo |

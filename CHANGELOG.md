@@ -19,6 +19,12 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 2.69.5 · 06/12/2026 — Mensagem do verificador de backup
+
+- Com as três colunas ✅, a mensagem ainda dizia "planilha e propriedades".
+  Agora lista **o que foi salvo de fato** e de onde veio o código
+  (*"planilha, propriedades, código (via GitHub)"*).
+
 ## 2.69.4 · 06/12/2026 — Backup do código com plano B e motivo do erro
 
 - O backup do código **não falha mais em silêncio**: quando a API do Apps Script
