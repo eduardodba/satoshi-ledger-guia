@@ -126,7 +126,7 @@ Regras práticas:
 
 Como a rotina só **adiciona**, desfazer é apagar as linhas extras na aba
 `Histórico Diário` — ou restaurar pelo menu
-**₿ Satoshi Ledger → Backup + reconstruir históricos** (que faz uma cópia antes).
+**₿ Satoshi Ledger → Backup e restauração → Fazer backup agora** (ou o zip automático das 3h).
 
 ---
 

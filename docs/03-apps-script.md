@@ -90,6 +90,8 @@ Depois do `setupProject`, aparece o menu **₿ Satoshi Ledger**:
 | Registrar snapshot agora | grava o dia no `Histórico Diário` | `recordDailySnapshot()` |
 | Reconstruir históricos | recalcula as abas automáticas | `rebuildHistories()` |
 | Backup + reconstruir históricos | copia a planilha antes de recalcular | `backupAndRebuildHistories()` |
+| Fazer backup agora | cria o zip do dia e arma o gatilho das 3h | `backupDiario()` |
+| Ver backups / restaurar | lista os dias, valida e restaura | `abrirBackup()` · `validarBackup()` · `restaurarBackup()` |
 | Enviar relatório mensal por email | testa o envio do resumo | `enviarEmailRelatorioMensalTeste()` |
 
 > ⚠️ O item **Carregar histórico** só faz sentido **uma vez**, no começo. Rodar de

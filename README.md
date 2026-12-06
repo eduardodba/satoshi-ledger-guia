@@ -46,7 +46,11 @@ assinatura, nenhum servidor, nenhum cartão de crédito — só uma conta Google
 | **Movimentações** | histórico completo com edição e exclusão |
 | **Análise detalhada** | insights da carteira, do DCA e projeção de cenários |
 | **Modo fiscal** | controle separado do que você declara à Receita |
-| **Notificações** | liga/desliga canais (Telegram, e-mail) e tipos de aviso |
+| **Notificações** | cada aviso escolhe o canal: Telegram, e-mail ou os dois |
+| **Backup automático** | todo dia às 3h, zip único na pasta `Backup`, retenção de 7 dias |
+| **Restauração** | valida e restaura qualquer dia, com backup do estado atual antes |
+| **Privacidade** | borra valores, gráficos, DCA, régua e empréstimo com um clique |
+| **Novidades** | o que entrou em cada versão, direto no painel |
 
 ---
 
@@ -366,7 +370,7 @@ Todas as capturas abaixo usam o **tema escuro** e **dados fictícios**.
 
 ![Análise](images/pc-analise.jpg)
 
-**Notificações** (ícone de sino no topo)
+**Notificações** (ícone de sino no topo) — cada aviso escolhe o canal
 
 ![Notificações](images/pc-notificacoes.jpg)
 
@@ -400,17 +404,36 @@ Todas as capturas abaixo usam o **tema escuro** e **dados fictícios**.
 
 ## Backup e recuperação
 
-O menu **₿ Satoshi Ledger** da planilha tem:
+O backup é **automático**: todo dia às **3h** (horário de Brasília), o projeto salva
+um zip na pasta **`Backup`**, criada **dentro da pasta onde a planilha está
+hospedada**.
 
-- **Backup + reconstruir históricos** — copia a planilha e recalcula tudo
-- **Reconstruir históricos** — recalcula `Histórico Diário` e `Mensal` a partir
-  da aba `Aportes`
-- **Registrar snapshot agora** — força a gravação do dia
+| Item | Como funciona |
+|---|---|
+| Frequência | diária, às 3h — roda no servidor do Google, sem depender do computador |
+| Formato | **um zip por dia**: `Backup · AAAA-MM-DD.zip` |
+| Conteúdo | `planilha.xlsx`, `dados.json`, `propriedades.json` e o código do projeto |
+| Retenção | **7 dias** — o que passa disso é apagado sozinho |
 
-Faça backup antes de qualquer mudança grande. O dashboard também permite editar
-e excluir movimentações.
+### Menu ₿ Satoshi Ledger
 
----
+| Categoria | Itens |
+|---|---|
+| **Backup e restauração** | Fazer backup agora · Ver backups / restaurar… · Abrir pasta de Backup |
+| **Histórico e preços** | Registrar snapshot · Carregar histórico · Cotação do dólar · Reconstruir históricos |
+| **Planilha** | Padronizar abas (formato) |
+| **Relatórios** | Enviar relatório mensal por e-mail |
+
+### Validar e restaurar
+
+Na janela **Ver backups / restaurar…** cada dia tem dois botões:
+
+- **Validar** — abre o zip e confere o conteúdo (planilha, dados, propriedades,
+  código) sem tocar em nada. Diz se está íntegro ou o que está faltando.
+- **Restaurar** — aplica o dia escolhido. **Antes**, salva um zip do estado atual
+  (`… (antes de restaurar).zip`), então dá para voltar atrás.
+
+![Backup e restauração](images/pc-backup.jpg)
 
 ## Problemas comuns
 

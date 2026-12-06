@@ -135,4 +135,4 @@ permite corrigir pela edição.
 | a cada operação | registrar |
 | semanal | conferir o card do DCA |
 | mensal | olhar o mapa de calor e o resumo |
-| trimestral | **Backup + reconstruir históricos** |
+| trimestral | **Backup e restauração → Fazer backup agora** |

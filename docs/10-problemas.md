@@ -58,7 +58,7 @@
 
 ## Como recomeçar do zero (sem perder dados)
 
-1. **Backup + reconstruir históricos** (menu da planilha).
+1. **Backup e restauração → Fazer backup agora** (menu da planilha).
 2. Se algo continuar errado, edite a linha problemática na aba `Aportes`.
 3. Rode **Reconstruir históricos**.
 4. Recarregue o dashboard.

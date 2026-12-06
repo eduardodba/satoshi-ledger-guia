@@ -110,7 +110,14 @@ Sintomas: o gráfico fica “parado” no último dia.
 
 ## Backup automático
 
-Não existe gatilho de backup embutido. O menu
-**Backup + reconstruir históricos** cria uma cópia antes de recalcular. Para
-backup periódico, use **Arquivo → Fazer uma cópia** ou o histórico de versões do
-Sheets.
+Existe, e vem ligado. `setupProject` cria o gatilho `backupDiario`, que roda
+**todo dia às 3h** e salva um zip na pasta **`Backup`**, dentro da pasta da
+planilha.
+
+- **Conteúdo do zip**: `planilha.xlsx`, `dados.json`, `propriedades.json` e o
+  código do projeto.
+- **Retenção**: 7 dias; o que passa disso é apagado automaticamente.
+- **Sem o gatilho?** Menu **Backup e restauração → Fazer backup agora** cria o
+  gatilho na primeira execução.
+
+Para conferir e restaurar: menu **Backup e restauração → Ver backups / restaurar…**.
