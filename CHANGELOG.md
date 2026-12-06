@@ -7,6 +7,13 @@ Formato: `versão · data`
 
 ---
 
+## 2.58 · 06/12/2026 — "?" redondo, igual ao do "Meu DCA"
+
+- O **"?"** do *Empréstimo Aave* estava com cantos arredondados de 7 px (quadrado).
+  Agora é **redondo**, com as mesmas medidas do "?" do título **Meu DCA**:
+  círculo de 20 px, borda forte, fundo `surface-2`, `?` em 11 px negrito, e
+  dourado no hover.
+
 ## 2.57 · 06/12/2026 — "?" do empréstimo no formato do DCA
 
 - O **"?"** ao lado do título *Empréstimo Aave* agora usa o **mesmo botão do DCA**
