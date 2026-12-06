@@ -5,6 +5,18 @@ mais antiga. Cada item diz **o que mudou** e **onde você vê isso** na prática
 
 Formato: `versão · data`
 
+**Como o número da versão é montado** — `2.REC.PATCH`:
+
+| Casa | Muda quando | Exemplo |
+|---|---|---|
+| **2** | nova geração do projeto | 1.x → 2.x |
+| **REC** (meio) | **recurso novo**: seção, funcionalidade, regra de cálculo | 2.59 → 2.**60**.0 |
+| **PATCH** (fim) | **acabamento**: cor, botão, espaçamento, texto, privacidade | 2.66.0 → 2.66.**1** |
+
+Recurso novo sobe o do meio e **zera** o último. Acabamento sobe só o último.
+As versões 2.60 a 2.66 foram numeradas no formato antigo (tudo no do meio);
+a regra vale de 2.67 em diante.
+
 ---
 
 ## 2.66 · 06/12/2026 — Campo do token sem o texto "(já salvo)"

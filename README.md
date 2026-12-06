@@ -308,6 +308,15 @@ médio do que foi declarado.
 
 ---
 
+## Como a versão é numerada
+
+O selo no topo mostra `2.REC.PATCH`:
+
+- **REC** sobe quando entra **recurso novo** (seção, funcionalidade, regra de cálculo) — e o PATCH volta a 0;
+- **PATCH** sobe quando é **acabamento** (cor, botão, espaçamento, texto, privacidade).
+
+Exemplo: `2.59.0` → `2.60.0` (recurso) → `2.60.1` (acabamento) → `2.60.2` (outro acabamento).
+
 ## Já tem instalado? Atualizar
 
 Vale para **qualquer versão**, da mais antiga à penúltima: atualizar é trocar o
