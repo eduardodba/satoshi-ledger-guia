@@ -19,6 +19,16 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 2.69.2 · 06/12/2026 — Backup do código autorizado
+
+- Declarado o escopo **`script.projects`** no `appsscript.json`, que permite ler o
+  código do próprio projeto e salvá-lo no Drive.
+- O código agora sai em **`Código · AAAA-MM-DD.zip`** — um arquivo por fonte
+  (`.js`, `.html`, `appsscript.json`) — em vez de um JSON único, bem mais fácil de
+  restaurar.
+- **Ao atualizar, o Google pede uma autorização nova** (uma vez só), porque mudou
+  a lista de permissões do projeto.
+
 ## 2.69.1 · 06/12/2026 — Conferir o backup pelo menu
 
 - Menu novo: **Verificar backup** — abre um quadro com uma linha por dia,

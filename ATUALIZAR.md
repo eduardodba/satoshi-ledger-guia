@@ -96,6 +96,7 @@ versão, substitua **somente** os arquivos listados:
 
 | Versão | Arquivos | O que entrou |
 |---|---|---|
+| **2.69.2** | `Code.gs` · `appsscript.json` | backup do código em zip + escopo novo |
 | **2.69.1** | `Code.gs` | verificar backup + gatilho automático |
 | **2.69.0** | `Code.gs` | backup automático diário (7 dias) |
 | **2.68.1** | `Code.gs` | removeu a semente real do repo público |

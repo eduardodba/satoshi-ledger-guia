@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '2.69.1',
+  VERSION: '2.69.2',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -3598,7 +3598,7 @@ function backupPropriedades_(pasta, dia) {
  * propriedades — o código continua versionado no GitHub.
  */
 function backupCodigo_(pasta, dia) {
-  var nome = BACKUP.PREFIXO_CODIGO + dia + '.json';
+  var nome = BACKUP.PREFIXO_CODIGO + dia + '.zip';
   try {
     var id = ScriptApp.getScriptId();
     var resp = UrlFetchApp.fetch('https://script.googleapis.com/v1/projects/' + id + '/content', {
@@ -3606,8 +3606,20 @@ function backupCodigo_(pasta, dia) {
       muteHttpExceptions: true
     });
     if (resp.getResponseCode() !== 200) return null;
+
+    var arquivos = (JSON.parse(resp.getContentText()).files || []).filter(function (f) {
+      return f.source !== undefined;
+    });
+    if (!arquivos.length) return null;
+
+    var blobs = arquivos.map(function (f) {
+      var ext = f.type === 'HTML' ? '.html' : f.type === 'JSON' ? '.json' : '.js';
+      return Utilities.newBlob(String(f.source || ''), 'text/plain', f.name + ext);
+    });
+
     limparHoje_(pasta, nome);
-    pasta.createFile(nome, resp.getContentText(), MimeType.PLAIN_TEXT);
+    var zip = Utilities.zip(blobs, 'Satoshi Ledger · ' + dia);
+    pasta.createFile(zip.setName(nome));
     return nome;
   } catch (e) {
     return null;
