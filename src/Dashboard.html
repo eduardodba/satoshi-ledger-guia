@@ -132,6 +132,12 @@
     .nt-h{font-size:8.5px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
     .nt-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border);cursor:pointer;position:relative}
     .nt-row2{cursor:default;gap:8px}
+    @media(max-width:820px){
+      .nt-row2{flex-wrap:wrap;row-gap:7px;padding:11px 0}
+      .nt-row2 .nt-info{flex:1 1 100%}
+      .nt-ch{font-size:9.5px;gap:6px;padding:4px 9px;border:1px solid var(--border);border-radius:8px;background:var(--surface-2)}
+      .nt-ch input{width:15px;height:15px}
+    }
     .nt-ch{display:inline-flex;align-items:center;gap:4px;font-size:8.5px;color:var(--muted);white-space:nowrap;cursor:pointer;user-select:none}
     .nt-ch input{width:13px;height:13px;accent-color:var(--btc);margin:0;cursor:pointer}
     .nt-ch i{font-style:normal;letter-spacing:.2px}

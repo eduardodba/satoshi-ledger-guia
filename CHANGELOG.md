@@ -7,6 +7,16 @@ Formato: `versão · data`
 
 ---
 
+## 2.60 · 06/12/2026 — Ajustes de celular e guia de atualização
+
+- **Notificações no celular**: cada aviso agora empilha — título e descrição em
+  cima, e os dois canais (Telegram / E-mail) embaixo, como botõezinhos maiores
+  para o dedo. Antes as caixinhas ficavam espremidas à direita.
+- **Novidades** com rolagem própria e versões recentes primeiro.
+- **ATUALIZAR.md** reescrito para valer de **qualquer versão** para a mais
+  recente, com a receita de 5 passos, a tabela de arquivos por versão e o que
+  fazer quando algo dá errado.
+
 ## 2.59 · 06/12/2026 — Notificações por canal e novidades no topo
 
 - **Cada aviso escolhe o canal**: Telegram, e-mail ou os dois. No painel de
