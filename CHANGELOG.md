@@ -19,6 +19,20 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 2.69.0 · 06/12/2026 — Backup automático diário (7 dias)
+
+- **Todo dia às 3h**, o projeto copia para a pasta **"Satoshi Ledger · Backup"**
+  no seu Drive:
+  - a **planilha inteira** (`Planilha · AAAA-MM-DD`);
+  - as **propriedades do script** (`Propriedades · AAAA-MM-DD.json`) — empréstimo,
+    metas, notificações, integrações (o token do Telegram fica de fora);
+  - o **código do projeto** (`Código · AAAA-MM-DD.json`), quando o escopo do
+    Apps Script está autorizado.
+- **Retenção de 7 dias**: tudo que passa disso é apagado sozinho.
+- Menu novo: **Fazer backup agora** e **Abrir pasta de backup**.
+- O gatilho é criado ao rodar *Configurar / atualizar projeto* (ou o próprio menu
+  de backup, na primeira vez).
+
 ## 2.68.1 · 06/12/2026 — Auditoria de segurança: semente do empréstimo no repo público
 
 - **Falha encontrada na vistoria**: o repositório público ainda tinha a

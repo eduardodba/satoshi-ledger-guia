@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '2.68.1',
+  VERSION: '2.69.0',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -163,6 +163,8 @@ function onOpen() {
     .addItem('Carregar histórico de preços (1º uso)', 'preencherHistoricoDiario')
     .addItem('Preencher cotação do dólar (Aportes)', 'preencherDolarAportes')
     .addItem('Padronizar abas (formato)', 'padronizarPlanilha')
+    .addItem('Fazer backup agora', 'backupDiario')
+    .addItem('Abrir pasta de backup', 'abrirPastaBackup')
     .addItem('Reconstruir históricos', 'rebuildHistories')
     .addItem('Backup + reconstruir históricos', 'backupAndRebuildHistories')
     .addSeparator()
@@ -182,6 +184,7 @@ function setupProject() {
   ensureDolarColumn_(ss);
   formatSheets_(ss);
   installTriggers_();
+  garantirTriggerBackup_();
   rebuildHistories();
   ss.toast('Projeto configurado. Publique novamente o web app para aplicar alterações.', 'Satoshi Ledger', 8);
   return { success: true, message: 'Projeto configurado com sucesso.' };
@@ -3524,4 +3527,142 @@ function formatMonthPt_(month) {
   var months = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
   var parts = month.split('-');
   return months[Number(parts[1]) - 1] + ' de ' + parts[0];
+}
+
+// -----------------------------------------------------------------------------
+// BACKUP AUTOMÁTICO (diário, retenção de 7 dias)
+// -----------------------------------------------------------------------------
+
+var BACKUP = Object.freeze({
+  PASTA: 'Satoshi Ledger · Backup',
+  DIAS: 7,
+  PREFIXO_PLANILHA: 'Planilha · ',
+  PREFIXO_PROPRIEDADES: 'Propriedades · ',
+  PREFIXO_CODIGO: 'Código · '
+});
+
+function pastaBackup_() {
+  var it = DriveApp.getFoldersByName(BACKUP.PASTA);
+  if (it.hasNext()) return it.next();
+  var pasta = DriveApp.createFolder(BACKUP.PASTA);
+  try {
+    pasta.createFile('LEIA-ME.txt',
+      'Backup automático do Satoshi Ledger.\n\n' +
+      'Guarda, todo dia: a planilha inteira, as propriedades do script (empréstimo, ' +
+      'metas, notificações) e — quando o escopo do Apps Script está autorizado — o ' +
+      'código do projeto.\n\n' +
+      'Retenção: 7 dias. O que passa disso é apagado automaticamente.\n\n' +
+      'O código-fonte também está versionado em:\n' +
+      'https://github.com/eduardodba/satoshi-ledger\n');
+  } catch (e) {}
+  return pasta;
+}
+
+function hojeBackup_() {
+  return Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
+}
+
+/** Apaga o arquivo de hoje para não duplicar quando roda duas vezes no dia. */
+function limparHoje_(pasta, nome) {
+  var it = pasta.getFilesByName(nome);
+  while (it.hasNext()) { try { it.next().setTrashed(true); } catch (e) {} }
+}
+
+/** Copia a planilha. */
+function backupPlanilha_(pasta, dia) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var nome = BACKUP.PREFIXO_PLANILHA + dia;
+  limparHoje_(pasta, nome);
+  DriveApp.getFileById(ss.getId()).makeCopy(nome, pasta);
+  return nome;
+}
+
+/** Grava as propriedades do script (sem o token do Telegram). */
+function backupPropriedades_(pasta, dia) {
+  var todas = PropertiesService.getScriptProperties().getProperties();
+  var limpo = {};
+  Object.keys(todas).forEach(function (k) {
+    if (/TOKEN|SECRET|SENHA/i.test(k)) return;      // nunca exporta credencial
+    limpo[k] = todas[k];
+  });
+  var nome = BACKUP.PREFIXO_PROPRIEDADES + dia + '.json';
+  limparHoje_(pasta, nome);
+  pasta.createFile(nome, JSON.stringify(limpo, null, 2), MimeType.PLAIN_TEXT);
+  return nome;
+}
+
+/**
+ * Exporta o código pelo Apps Script API.
+ * Precisa do escopo script.projects; sem ele, o Drive fica só com planilha e
+ * propriedades — o código continua versionado no GitHub.
+ */
+function backupCodigo_(pasta, dia) {
+  var nome = BACKUP.PREFIXO_CODIGO + dia + '.json';
+  try {
+    var id = ScriptApp.getScriptId();
+    var resp = UrlFetchApp.fetch('https://script.googleapis.com/v1/projects/' + id + '/content', {
+      headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() },
+      muteHttpExceptions: true
+    });
+    if (resp.getResponseCode() !== 200) return null;
+    limparHoje_(pasta, nome);
+    pasta.createFile(nome, resp.getContentText(), MimeType.PLAIN_TEXT);
+    return nome;
+  } catch (e) {
+    return null;
+  }
+}
+
+/** Apaga backups com mais de 7 dias. */
+function limparBackupsAntigos_(pasta) {
+  var limite = new Date();
+  limite.setDate(limite.getDate() - BACKUP.DIAS);
+  var limiteIso = Utilities.formatDate(limite, Session.getScriptTimeZone(), 'yyyy-MM-dd');
+  var apagados = 0;
+  var it = pasta.getFiles();
+  while (it.hasNext()) {
+    var f = it.next();
+    var nome = f.getName();
+    var m = nome.match(/(\d{4}-\d{2}-\d{2})/);
+    var dia = m ? m[1] : Utilities.formatDate(f.getDateCreated(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
+    if (dia < limiteIso) {
+      try { f.setTrashed(true); apagados++; } catch (e) {}
+    }
+  }
+  return apagados;
+}
+
+/** Backup completo. Roda no gatilho diário. */
+function backupDiario() {
+  var pasta = pastaBackup_();
+  var dia = hojeBackup_();
+  var feito = { dia: dia, pasta: pasta.getName() };
+
+  try { feito.planilha = backupPlanilha_(pasta, dia); } catch (e) { feito.erroPlanilha = e.message; }
+  try { feito.propriedades = backupPropriedades_(pasta, dia); } catch (e) { feito.erroPropriedades = e.message; }
+  try { feito.codigo = backupCodigo_(pasta, dia); } catch (e) { feito.erroCodigo = e.message; }
+  try { feito.apagados = limparBackupsAntigos_(pasta); } catch (e) { feito.erroLimpeza = e.message; }
+
+  Logger.log(JSON.stringify(feito));
+  return feito;
+}
+
+/** Abre a pasta de backup no Drive. */
+function abrirPastaBackup() {
+  var url = pastaBackup_().getUrl();
+  var html = HtmlService.createHtmlOutput(
+    '<div style="font-family:system-ui;padding:24px">' +
+    '<a href="' + url + '" target="_blank" style="font-size:16px">Abrir pasta de backup</a>' +
+    '</div>').setWidth(360).setHeight(110);
+  SpreadsheetApp.getUi().showModalDialog(html, 'Backup');
+}
+
+/** Garante o gatilho diário (03h). */
+function garantirTriggerBackup_() {
+  var triggers = ScriptApp.getProjectTriggers();
+  for (var i = 0; i < triggers.length; i++) {
+    if (triggers[i].getHandlerFunction() === 'backupDiario') return false;
+  }
+  ScriptApp.newTrigger('backupDiario').timeBased().atHour(3).everyDays(1).create();
+  return true;
 }
