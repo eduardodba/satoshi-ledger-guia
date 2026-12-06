@@ -662,8 +662,12 @@
     .av-help a{color:var(--btc);text-decoration:none}
     .av-help a:hover{text-decoration:underline}
     .av-help .warn{color:var(--red)}
-    .section-title .av-q{width:16px;height:16px;font-size:9px;vertical-align:middle;margin-top:-6px;opacity:.75;transition:opacity .15s,color .15s}
-    .section-title .av-q:hover{opacity:1;color:var(--btc);border-color:var(--btc)}
+    .section-title{display:flex;align-items:center;gap:7px}
+    .section-title .mini-btn{flex:none;margin:0}
+    .aave-help-btn{width:22px;height:22px;font-size:11px;line-height:1;border:1px solid var(--border);background:var(--surface-2);border-radius:7px;color:var(--muted);display:grid;place-items:center;cursor:pointer;opacity:.65;transition:opacity .15s,color .15s,border-color .15s}
+    .av-empty-tx .mini-btn{display:inline-grid;vertical-align:middle;margin-left:5px;align-self:center}
+    .aave-help-btn:hover{opacity:1;color:var(--text);border-color:var(--border-strong);background:var(--surface-3)}
+    .av-empty-tx .aave-help-btn{margin-left:4px;vertical-align:-3px}
     .hd-actions{display:flex;gap:8px;align-items:center}
     .hd-actions button{font-size:10px;padding:8px 12px}
     .av-card{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:15px 20px 16px}
@@ -902,7 +906,7 @@
       </section>
 
       <section id="aave" class="hidden">
-        <div class="section-head"><div><div class="section-kicker">Crédito colateralizado</div><h2 class="section-title">Empréstimo Aave <button type="button" class="av-q" onclick="openAaveHelp()" title="Como funciona o empréstimo" aria-label="Como funciona o empréstimo" style="margin-left:2px">?</button></h2></div><div class="hd-actions" id="aaveActions" style="display:none"><button class="soft-btn" onclick="openAaveModal()">✎ Editar dados</button><button class="primary-btn" onclick="openAavePayModal()">Liquidar dívida</button></div></div>
+        <div class="section-head"><div><div class="section-kicker">Crédito colateralizado</div><h2 class="section-title">Empréstimo Aave <button type="button" class="mini-btn aave-help-btn" onclick="openAaveHelp()" title="Como funciona o empréstimo" aria-label="Como funciona o empréstimo">?</button></h2></div><div class="hd-actions" id="aaveActions" style="display:none"><button class="soft-btn" onclick="openAaveModal()">✎ Editar dados</button><button class="primary-btn" onclick="openAavePayModal()">Liquidar dívida</button></div></div>
         <div id="aaveBody"></div>
       </section>
 
@@ -1886,7 +1890,7 @@
     const act=$('aaveActions');
     if(act)act.style.display=c?'flex':'none';
     if(!c){
-      el.innerHTML='<article class="card av-empty"><div class="av-empty-tx"><strong>Empréstimo Aave <button type="button" class="av-q" onclick="openAaveHelp()" title="Como funciona o empréstimo" aria-label="Como funciona o empréstimo">?</button></strong><span>Usa crédito colateralizado? Acompanhe garantia, dívida e risco de liquidação — sem mexer no preço médio do seu BTC.</span></div><button class="soft-btn" onclick="openAaveModal()">Cadastrar</button></article>';
+      el.innerHTML='<article class="card av-empty"><div class="av-empty-tx"><strong>Empréstimo Aave <button type="button" class="mini-btn aave-help-btn" onclick="openAaveHelp()" title="Como funciona o empréstimo" aria-label="Como funciona o empréstimo">?</button></strong><span>Usa crédito colateralizado? Acompanhe garantia, dívida e risco de liquidação — sem mexer no preço médio do seu BTC.</span></div><button class="soft-btn" onclick="openAaveModal()">Cadastrar</button></article>';
       return;
     }
     const q=t=>'<span class="av-q" data-tip="'+t+'" onclick="aaveTip(event,this)">?</span>';
