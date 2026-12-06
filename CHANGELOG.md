@@ -19,6 +19,15 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 2.66.3 · 06/12/2026 — Regra da versão em tabela
+
+- O bloco colorido da numeração saiu. Entrou uma **tabela discreta**:
+
+  | O que muda | Onde | Exemplo |
+  |---|---|---|
+  | Recurso novo | 2.**REC**.0 | 2.59.0 → 2.60.0 |
+  | Acabamento | 2.66.**PATCH** | 2.66.0 → 2.66.1 |
+
 ## 2.66.2 · 06/12/2026 — Regra da versão com desenho próprio
 
 - O bloco que explica a numeração deixou de ser um parágrafo e virou uma peça

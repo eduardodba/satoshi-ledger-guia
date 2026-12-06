@@ -688,15 +688,16 @@
     .rel-body strong{display:block;font-size:11px;color:var(--text);font-weight:700;margin-bottom:3px;line-height:1.35}
     .rel-body ul{margin:0;padding-left:14px}
     .rel-body li{font-size:9.5px;line-height:1.5;color:var(--muted);margin-bottom:1px}
-    .rel-conv{background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:11px 13px;margin:0 0 12px}
-    .rel-num{display:flex;align-items:baseline;gap:1px;font-size:21px;font-weight:800;letter-spacing:-.6px;font-variant-numeric:tabular-nums;margin-bottom:9px;line-height:1}
-    .rel-num .d{font-size:15px;color:var(--soft);padding:0 1px}
-    .rel-num .a{color:var(--text)}.rel-num .b{color:var(--btc)}.rel-num .c{color:var(--violet)}
-    .rel-leg{display:grid;gap:5px;font-size:9px;color:var(--muted);line-height:1.4}
-    .rel-leg span{display:flex;align-items:baseline;gap:7px}
-    .rel-leg b{flex:none;width:38px;font-weight:800;font-size:9px;letter-spacing:.3px}
-    .rel-leg .a{color:var(--text)}.rel-leg .b{color:var(--btc)}.rel-leg .c{color:var(--violet)}
-    .rel-leg i{font-style:normal;color:var(--soft)}
+    .rel-conv{background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:11px 13px 9px;margin:0 0 12px}
+    .rel-conv-h{font-size:8.5px;letter-spacing:.9px;text-transform:uppercase;color:var(--soft);font-weight:800;margin-bottom:7px}
+    .rel-tb{width:100%;border-collapse:collapse;table-layout:fixed}
+    .rel-tb th{text-align:left;font-size:8px;letter-spacing:.7px;text-transform:uppercase;color:var(--soft);font-weight:800;padding:0 0 5px;border-bottom:1px solid var(--border)}
+    .rel-tb td{font-size:9.5px;color:var(--muted);padding:6px 0;border-bottom:1px solid var(--border)}
+    .rel-tb tr:last-child td{border-bottom:0;padding-bottom:1px}
+    .rel-tb td:first-child{color:var(--text);font-weight:700;width:36%}
+    .rel-tb td:nth-child(2){width:28%;color:var(--soft);font-variant-numeric:tabular-nums}
+    .rel-tb td:nth-child(3){text-align:right;font-variant-numeric:tabular-nums}
+    .rel-tb b{color:var(--btc);font-weight:800}
     @media(max-width:520px){
       .rel-item{flex-direction:column;gap:5px;padding:12px 0}
       .rel-ver{width:auto;text-align:left;display:flex;align-items:baseline;gap:7px}
@@ -1020,7 +1021,7 @@
 
   <div class="modal" id="relModal" onclick="modalBackdrop(event,'relModal')"><div class="modal-box" style="max-width:540px">
     <div class="modal-head"><h3>Novidades</h3><button class="close-btn" onclick="closeModal('relModal')">×</button></div>
-    <p class="form-help" style="margin:0 0 10px">Só o que muda o uso: recurso novo, funcionalidade e regra de cálculo. Ajustes visuais ficam no changelog do repositório.</p><div class="rel-conv"><div class="rel-num"><span class="a">2</span><span class="d">.</span><span class="b">66</span><span class="d">.</span><span class="c">1</span></div><div class="rel-leg"><span><b class="a">2</b>geração do projeto</span><span><b class="b">REC</b>recurso novo <i>· sobe e zera o fim</i></span><span><b class="c">PATCH</b>acabamento <i>· cor, botão, texto</i></span></div></div>
+    <p class="form-help" style="margin:0 0 10px">Só o que muda o uso: recurso novo, funcionalidade e regra de cálculo. Ajustes visuais ficam no changelog do repositório.</p><div class="rel-conv"><div class="rel-conv-h">Como o número da versão sobe</div><table class="rel-tb"><tr><th>O que muda</th><th>Onde</th><th>Exemplo</th></tr><tr><td>Recurso novo</td><td>2.<b>REC</b>.0</td><td>2.59.0 → 2.60.0</td></tr><tr><td>Acabamento</td><td>2.66.<b>PATCH</b></td><td>2.66.0 → 2.66.1</td></tr></table></div>
     <div class="rel-list" id="relList"></div>
     <div class="modal-actions"><button class="soft-btn" onclick="closeModal('relModal')">Fechar</button></div></div></div>
 
