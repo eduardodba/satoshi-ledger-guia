@@ -96,6 +96,7 @@ versão, substitua **somente** os arquivos listados:
 
 | Versão | Arquivos | O que entrou |
 |---|---|---|
+| **2.68.1** | `Code.gs` | removeu a semente real do repo público |
 | **2.68.0** | `Code.gs` | guarda de acesso nas funções de escrita |
 | **2.67.3** | `Code.gs` · `Dashboard.html` | análise detalhada: resultado em faixa |
 | **2.67.2** | `Code.gs` · `Dashboard.html` | removido o recurso de instalar app |

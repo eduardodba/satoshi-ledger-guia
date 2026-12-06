@@ -19,6 +19,17 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 2.68.1 · 06/12/2026 — Auditoria de segurança: semente do empréstimo no repo público
+
+- **Falha encontrada na vistoria**: o repositório público ainda tinha a
+  `AAVE_LOAN_SEED` com os **lotes reais** do empréstimo (BTC, preço pago, dívida,
+  total emprestado). Removida — no público, `AAVE_SEED_REV` fica vazio e a
+  semente nula.
+- **Causa**: o espelho copiava o `Code.js` inteiro por cima do `Code.gs`, e a
+  limpeza era feita à mão.
+- **Correção definitiva**: `scripts/espelhar.sh` — copia, limpa a semente,
+  **verifica PII** (nome, e-mail, valores reais) e falha se encontrar algo.
+
 ## 2.68.0 · 06/12/2026 — Guarda de acesso nas funções que escrevem
 
 - Nova verificação `exigirDono_()`: **15 funções** que alteram dados passaram a
