@@ -19,6 +19,15 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 2.66.1 · 06/12/2026 — Novidades no celular e a regra da versão
+
+- **Novidades** ganhou uma tarja explicando a numeração: `2.REC.PATCH` — REC sobe
+  com **recurso novo** (e zera o fim), PATCH sobe com **acabamento**.
+- **No celular**, cada item da lista empilha: versão e data na primeira linha,
+  título na segunda, itens abaixo — em vez de espremer a coluna de versão.
+- Conferido no celular: interruptores de canal, privacidade do DCA/régua/Aave,
+  campo do token e o rodapé.
+
 ## 2.66 · 06/12/2026 — Campo do token sem o texto "(já salvo)"
 
 - O campo **Token do bot** mostrava `•••••• (já salvo)`. Ficou só `••••••`.
