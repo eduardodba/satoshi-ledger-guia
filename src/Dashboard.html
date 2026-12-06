@@ -3408,7 +3408,7 @@
         linha('ntTg', 'Telegram', 'Alertas rápidos no celular', 'Telegram', tg.enabled !== false) +
         '<div class="nt-fields">' +
           '<label for="ntTgToken">Token do bot</label>' +
-          '<input id="ntTgToken" type="password" autocomplete="off" placeholder="' + (tg.hasToken ? '•••••• (já salvo)' : '1234567890:AAH...') + '">' +
+          '<input id="ntTgToken" type="password" autocomplete="off" placeholder="' + (tg.hasToken ? '••••••' : '1234567890:AAH...') + '">' +
           '<label for="ntTgChat">Chat ID</label>' +
           '<input id="ntTgChat" type="text" inputmode="numeric" placeholder="' + (tg.chatMasked || 'ex.: 123456789') + '">' +
           '<div class="nt-status ' + (tg.configured ? 'ok' : '') + '">' + (tg.configured ? 'Configurado ✓ ' + (tg.chatMasked || '') : 'Ainda não configurado') + '</div>' +

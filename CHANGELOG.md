@@ -7,6 +7,13 @@ Formato: `versão · data`
 
 ---
 
+## 2.66 · 06/12/2026 — Campo do token sem o texto "(já salvo)"
+
+- O campo **Token do bot** mostrava `•••••• (já salvo)`. Ficou só `••••••`.
+- O **Chat ID** continua com a máscara mostrando os **4 últimos dígitos**
+  (`••••3230`) — é identificador, não segredo, então dá para conferir qual chat
+  está configurado. O token, por ser credencial, fica só com os pontos.
+
 ## 2.65 · 06/12/2026 — Privacidade na régua de custo e nas barras do empréstimo
 
 - **Onde o preço está nas bases de custo**: os valores e os nomes dos marcadores
