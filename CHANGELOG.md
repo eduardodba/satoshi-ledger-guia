@@ -19,6 +19,17 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 2.68.0 · 06/12/2026 — Guarda de acesso nas funções que escrevem
+
+- Nova verificação `exigirDono_()`: **15 funções** que alteram dados passaram a
+  conferir quem está chamando — aportes, ajustes, empréstimo, caixa especial,
+  notificações, integrações e IRPF.
+- A checagem **não bloqueia gatilhos** (quando não há usuário na sessão) e aceita
+  tanto o e-mail de destino quanto a conta que executa o script.
+- `doGet` também confere antes de montar a página.
+- Defesa em profundidade: a web app já está como **"Somente eu"**; agora, mesmo
+  que isso mude por engano, as funções de escrita continuam fechadas.
+
 ## 2.67.3 · 06/12/2026 — "Análise detalhada": resultado em faixa
 
 - O bloco "Sua carteira" tinha **5 cartões em uma grade de 4**, então o

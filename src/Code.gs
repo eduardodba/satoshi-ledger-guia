@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '2.67.3',
+  VERSION: '2.68.0',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -127,7 +127,29 @@ var HALVING_BLOCK_MINUTES = 10;
 // WEB APP E MENU
 // -----------------------------------------------------------------------------
 
+/** E-mail da sessão atual (vazio quando não há usuário, ex.: gatilho). */
+function emailDaSessao_() {
+  try { return String(Session.getActiveUser().getEmail() || '').trim().toLowerCase(); } catch (e) { return ''; }
+}
+
+/**
+ * Guarda de acesso: bloqueia quem não é o dono da conta.
+ * Não bloqueia quando não há usuário na sessão (gatilhos do Apps Script).
+ */
+function exigirDono_() {
+  var props = PropertiesService.getScriptProperties();
+  var dono = String(props.getProperty('EMAIL_DESTINO') || '').trim().toLowerCase();
+  var executor = '';
+  try { executor = String(Session.getEffectiveUser().getEmail() || '').trim().toLowerCase(); } catch (e) {}
+  var quem = emailDaSessao_();
+  if (!quem) return true;                       // gatilho/sem sessão: não bloqueia
+  if (!dono && !executor) return true;          // nada configurado: não bloqueia
+  if (quem === dono || quem === executor) return true;
+  throw new Error('Acesso restrito.');
+}
+
 function doGet() {
+  exigirDono_();
   return HtmlService.createHtmlOutputFromFile('Dashboard')
     .setTitle('Satoshi Ledger')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1, viewport-fit=cover');
@@ -140,6 +162,7 @@ function onOpen() {
     .addItem('Registrar snapshot agora', 'recordDailySnapshot')
     .addItem('Carregar histórico de preços (1º uso)', 'preencherHistoricoDiario')
     .addItem('Preencher cotação do dólar (Aportes)', 'preencherDolarAportes')
+    .addItem('Padronizar abas (formato)', 'padronizarPlanilha')
     .addItem('Reconstruir históricos', 'rebuildHistories')
     .addItem('Backup + reconstruir históricos', 'backupAndRebuildHistories')
     .addSeparator()
@@ -149,6 +172,7 @@ function onOpen() {
 
 /** Cria/ajusta abas, formatos e gatilhos sem apagar os dados existentes. */
 function setupProject() {
+  exigirDono_();
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   ensureSheet_(ss, APP.SHEETS.CONTRIBUTIONS, APP.HEADERS.CONTRIBUTIONS);
   ensureSheet_(ss, APP.SHEETS.DAILY, APP.HEADERS.DAILY);
@@ -163,6 +187,22 @@ function setupProject() {
   return { success: true, message: 'Projeto configurado com sucesso.' };
 }
 
+/** Envia um aviso nos canais escolhidos (Telegram e/ou e-mail). */
+function enviarAviso_(canais, textoTelegram, emailOpts) {
+  var enviados = [];
+  if (canais && canais.tg && textoTelegram) {
+    try { telegramSendMessage_(textoTelegram); enviados.push('telegram'); } catch (e) {}
+  }
+  if (canais && canais.email && emailOpts) {
+    try {
+      var carta = montarEmailCurto_(emailOpts);
+      enviarEmailAviso_(carta.assunto, carta.html);
+      enviados.push('email');
+    } catch (e) {}
+  }
+  return enviados;
+}
+
 // -----------------------------------------------------------------------------
 // AVISO DO EMPRÉSTIMO (AAVE)
 // -----------------------------------------------------------------------------
@@ -170,9 +210,11 @@ function setupProject() {
 // no máximo uma vez por dia e quando piora em relação ao último aviso (ou se o
 // último foi há mais de 7 dias).
 function sendAaveLoanAlert() {
-  if (!notifLigada_('aave')) return { ok: true, skipped: true, message: 'Aviso do empréstimo desligado.' };
+  var canais = avisoCanais_('aave');
+  if (!canais.algum) return { ok: true, skipped: true, message: 'Aviso do empréstimo desligado.' };
   var config = getTelegramConfig_();
-  if (!config.token || !config.chatId) return { ok: true, skipped: true, message: 'Telegram não configurado.' };
+  if (canais.tg && (!config.token || !config.chatId)) canais.tg = false;
+  if (!canais.tg && !canais.email) return { ok: true, skipped: true, message: 'Nenhum canal disponível.' };
 
   var loan = getAaveLoan_();
   if (!loan) return { ok: true, skipped: true, message: 'Sem empréstimo cadastrado.' };
@@ -209,14 +251,32 @@ function sendAaveLoanAlert() {
   }
 
   var pt = function (v, d) { return v.toFixed(d).replace('.', ','); };
-  var texto = '⚠️ Empréstimo Aave: margem de liquidação apertada\n' +
-    'Falta ' + pt(queda, 1) + '% de queda para liquidar (aviso abaixo de ' + AAVE_ALERT_MARGIN + '%)\n' +
-    'BTC agora: ' + formatMoney_(price, 'USD') + ' · liquida em ' + formatMoney_(liqPrice, 'USD') + '\n' +
-    'Health factor: ' + pt(hf, 2) + '\n' +
-    'Dívida: ' + formatMoney_(debt, 'USD') + ' · ' + formatMoney_(debt * fx, 'BRL') + '\n' +
-    'Garantia: ' + pt(col, 8) + ' BTC · ' + formatMoney_(colUsd, 'USD');
-
-  telegramSendMessage_(texto);
+  var texto = '⚠️ <b>RISCO DE LIQUIDAÇÃO · AAVE</b>\n' +
+    '\n' +
+    'Falta <b>' + pt(queda, 1) + '%</b> de queda para a garantia ser liquidada\n' +
+    '(aviso abaixo de ' + AAVE_ALERT_MARGIN + '%)\n' +
+    '\n' +
+    'BTC agora <code>' + formatMoney_(price, 'USD') + '</code> · liquida <code>' + formatMoney_(liqPrice, 'USD') + '</code>\n' +
+    'Health <b>' + pt(hf, 2) + '</b> · LTV <b>' + pt(colUsd > 0 ? (debt / colUsd) * 100 : 0, 1) + '%</b>\n' +
+    'Dívida <code>' + formatMoney_(debt, 'USD') + '</code> · ' + formatMoney_(debt * fx, 'BRL');
+  enviarAviso_(canais, texto, {
+    assunto: 'Margem de liquidação em ' + pt(queda, 1) + '%',
+    kicker: 'Empréstimo Aave · margem de segurança',
+    titulo: 'Risco de liquidação',
+    valor: pt(queda, 1) + '%',
+    sub: 'de queda até a garantia ser liquidada · aviso abaixo de ' + AAVE_ALERT_MARGIN + '%',
+    fundo: '#7f1d1d',
+    corKicker: '#fecaca',
+    linhas: [
+      ['BTC agora', formatMoney_(price, 'USD')],
+      ['Liquida em', formatMoney_(liqPrice, 'USD')],
+      ['Health factor', pt(hf, 2), 0, hf >= 2 ? '#0f9d6e' : '#d92d20'],
+      ['LTV', pt(colUsd > 0 ? (debt / colUsd) * 100 : 0, 1) + '% · limite ' + pt(Number(loan.ltvMax) || 81, 0) + '%'],
+      ['Dívida', formatMoney_(debt, 'USD') + ' · ' + formatMoney_(debt * fx, 'BRL')]
+    ],
+    nota: 'Dá para reduzir o risco reforçando a garantia (mais WBTC) ou quitando parte da dívida. O aviso se repete de hora em hora se a margem piorar.',
+    cta: 'Abrir o dashboard'
+  });
   props.setProperty('AAVE_ALERT_LAST', hoje);
   props.setProperty('AAVE_ALERT_QUEDA', String(queda));
   return { ok: true, sent: true, queda: queda, health: hf };
@@ -431,18 +491,7 @@ function formatSheets_(ss) {
   });
 
   var monthly = ss.getSheetByName(APP.SHEETS.MONTHLY);
-  applySheetStandard_(monthly, {
-    columns: 6,
-    formats: [
-      { col: 1, fmt: 'M/yy' },
-      { col: 2, fmt: '$#,##0.00;-$#,##0.00' },
-      { col: 3, fmt: '$#,##0.00;-$#,##0.00' },
-      { col: 4, fmt: '"R$" #,##0.00;-"R$" #,##0.00' },
-      { col: 5, fmt: '"R$" #,##0.00;-"R$" #,##0.00' },
-      { col: 6, fmt: '$#,##0.00;-$#,##0.00' }
-    ],
-    widths: [78, 128, 128, 136, 136, 128]
-  });
+  applySheetStandard_(monthly, MONTHLY_FORMAT);
 
   var currencies = ss.getSheetByName(APP.SHEETS.CURRENCIES);
   applySheetStandard_(currencies, { columns: Math.max(3, currencies ? currencies.getLastColumn() : 3) });
@@ -462,15 +511,16 @@ function formatSheets_(ss) {
 
   var irpf = ss.getSheetByName('IRPF');
   applySheetStandard_(irpf, {
-    columns: 8,
+    columns: FX_COLUMN,
     formats: [
       { col: 1, fmt: 'dd/MM/yyyy' },
       { col: 3, fmt: '$#,##0.00;-$#,##0.00' },
       { col: 4, fmt: '$#,##0.00' },
       { col: 5, fmt: '"R$" #,##0.00' },
-      { col: 6, fmt: '0.00000000' }
+      { col: 6, fmt: '0.00000000' },
+      { col: FX_COLUMN, fmt: '"R$" #,##0.0000' }
     ],
-    widths: [96, 62, 118, 112, 122, 122, 112, 96]
+    widths: [96, 62, 118, 112, 122, 122, 112, 96, 104]
   });
 }
 
@@ -499,6 +549,36 @@ function notifBool_(prop, padrao) {
   if (raw === null || raw === undefined || raw === '') return padrao;
   return String(raw) === 'on';
 }
+// Canais por tipo de aviso: { dca:{tg,email}, weekly:{...}, monthly:{...}, aportes:{...}, aave:{...} }
+// Fica numa única propriedade JSON (NOTIFY_CHANNELS). Sem ela, vale o padrão histórico.
+var AVISO_PADRAO = {
+  dca:     { tg: true,  email: false },
+  weekly:  { tg: true,  email: false },
+  monthly: { tg: false, email: true  },
+  aportes: { tg: true,  email: false },
+  aave:    { tg: true,  email: false }
+};
+
+function lerCanaisAviso_() {
+  var raw = PropertiesService.getScriptProperties().getProperty('NOTIFY_CHANNELS');
+  var map = {};
+  if (raw) { try { map = JSON.parse(raw) || {}; } catch (e) { map = {}; } }
+  return map;
+}
+
+function avisoCanais_(tipo) {
+  var map = lerCanaisAviso_();
+  var d = AVISO_PADRAO[tipo] || { tg: true, email: false };
+  var item = map[tipo] || {};
+  var tg = item.tg === undefined ? d.tg : !!item.tg;
+  var email = item.email === undefined ? d.email : !!item.email;
+  // Chaves mestras de canal continuam valendo.
+  var props = PropertiesService.getScriptProperties();
+  if (!notifBool_(APP.PROPERTIES.NOTIFY_TELEGRAM, NOTIF_DEFAULTS.telegram)) tg = false;
+  if (!notifBool_(APP.PROPERTIES.NOTIFY_EMAIL, NOTIF_DEFAULTS.email)) email = false;
+  return { tg: tg, email: email, algum: tg || email };
+}
+
 function notifLigada_(tipo) {
   var P = APP.PROPERTIES, d = NOTIF_DEFAULTS;
   if (tipo === 'dca' && !notifBool_(P.NOTIFY_DCA, d.dca)) return false;
@@ -526,6 +606,13 @@ function getNotificationSettings() {
       hasToken: Boolean(token)
     },
     email: { enabled: notifBool_(P.NOTIFY_EMAIL, d.email), to: emailTo },
+    channels: {
+      dca: avisoCanais_('dca'),
+      weekly: avisoCanais_('weekly'),
+      monthly: avisoCanais_('monthly'),
+      aportes: avisoCanais_('aportes'),
+      aave: avisoCanais_('aave')
+    },
     types: {
       dca: notifBool_(P.NOTIFY_DCA, d.dca),
       weekly: notifBool_(P.NOTIFY_WEEKLY, d.weekly),
@@ -538,6 +625,7 @@ function getNotificationSettings() {
 
 /** Salva as preferências vindas do painel. */
 function saveNotificationSettings(payload) {
+  exigirDono_();
   payload = payload || {};
   var P = APP.PROPERTIES;
   var props = PropertiesService.getScriptProperties();
@@ -550,6 +638,17 @@ function saveNotificationSettings(payload) {
   if (payload.monthly !== undefined) liga(P.NOTIFY_MONTHLY, !!payload.monthly);
   if (payload.aportes !== undefined) liga(P.NOTIFY_APORTES, !!payload.aportes);
   if (payload.aave !== undefined) liga(P.NOTIFY_AAVE, !!payload.aave);
+
+  // Canais por aviso (Telegram / e-mail / ambos). Guarda a escolha crua —
+  // as chaves mestras de canal são aplicadas na hora do envio.
+  var atual = lerCanaisAviso_();
+  var alvo = {};
+  Object.keys(AVISO_PADRAO).forEach(function (k) {
+    var base = atual[k] || AVISO_PADRAO[k];
+    var c = payload.channels && payload.channels[k];
+    alvo[k] = { tg: c ? !!c.tg : !!base.tg, email: c ? !!c.email : !!base.email };
+  });
+  props.setProperty('NOTIFY_CHANNELS', JSON.stringify(alvo));
 
   if (payload.telegramToken) {
     var token = String(payload.telegramToken).trim();
@@ -598,8 +697,9 @@ function getGoalBtc_() {
 // (dívida de hoje − total emprestado).
 var AAVE_LIMITS = Object.freeze({ MAX_BTC: 20999999, MAX_USD: 1e12, MAX_RATE: 100, MAX_LOTS: 12 });
 
-// Semente opcional: preencha para cadastrar um empréstimo na primeira leitura
-// do dashboard. Deixe null para não cadastrar nada automaticamente.
+// Semente do empréstimo: aplicada sempre que AAVE_SEED_REV muda. Serve para
+// cadastrar o que o dono informou sem pedir que ele digite tudo na mão; depois
+// disso a Script Property manda e nenhuma edição do dashboard é sobrescrita.
 var AAVE_SEED_REV = '';
 var AAVE_LOAN_SEED = null;
 
@@ -627,6 +727,7 @@ function getAaveLoan_() {
 
 /** Cria/atualiza o empréstimo acompanhado. */
 function saveAaveLoan(payload) {
+  exigirDono_();
   payload = payload || {};
 
   // Garantia por lotes: quando vem, o total e o preço médio são calculados aqui.
@@ -668,6 +769,7 @@ function saveAaveLoan(payload) {
   var ltvMax = cleanNumber_(payload.ltvMax) || 81;
   var liqThreshold = cleanNumber_(payload.liqThreshold) || 85;
   var openedAt = String(payload.openedAt || '').slice(0, 10);
+  var investor = String(payload.investor || '').slice(0, 50).trim();
 
   if (!(collateralBtc > 0) || collateralBtc > AAVE_LIMITS.MAX_BTC) throw new Error('Informe o BTC na garantia.');
   if (!(pricePaidUsd > 0) || pricePaidUsd > AAVE_LIMITS.MAX_USD) throw new Error('Informe o preço pago no BTC.');
@@ -693,6 +795,7 @@ function saveAaveLoan(payload) {
     ltvMax: ltvMax,
     liqThreshold: liqThreshold,
     openedAt: openedAt,
+    investor: investor || 'Principal',
     updatedAt: new Date().toISOString()
   };
   PropertiesService.getScriptProperties().setProperty(APP.PROPERTIES.AAVE_LOAN, JSON.stringify(loan));
@@ -701,12 +804,14 @@ function saveAaveLoan(payload) {
 
 /** Remove o acompanhamento (não mexe em aportes já registrados). */
 function clearAaveLoan() {
+  exigirDono_();
   PropertiesService.getScriptProperties().deleteProperty(APP.PROPERTIES.AAVE_LOAN);
   return { success: true, message: 'Empréstimo removido.', aaveLoan: null };
 }
 
 /** Recebe segredos pelo painel e os armazena em Script Properties; nunca os devolve ao navegador. */
 function saveIntegrationSettings(settings) {
+  exigirDono_();
   settings = settings || {};
   var props = PropertiesService.getScriptProperties();
 
@@ -1288,6 +1393,7 @@ function recomputeWeeklyFromRemaining_() {
  * Recalcula o aporte semanal fixo (caixa normal ÷ semanas restantes).
  */
 function reserveSpecialCash(payload) {
+  exigirDono_();
   payload = payload || {};
   var lock = LockService.getScriptLock();
   lock.waitLock(30000);
@@ -1374,6 +1480,22 @@ function buildAccumulationPlan_(market, cash, halving, contributions) {
     plan.suggestedUsd = 0;
     plan.suggestedBtc = 0;
     plan.weekComplete = false;
+    // Compras feitas DEPOIS da janela: continuam contando para o ciclo (PM, valor
+    // aportado...). O caixa tem prazo, mas quem segue aportando quer acompanhar.
+    var afterUsd = 0, afterBtc = 0, afterCount = 0, afterLast = '';
+    (contributions || []).forEach(function (c) {
+      if (c.isAdjustment || c.isCoinAdjustment) return;
+      if (!(c.quantity > 0 && c.amountUsd > 0)) return;
+      if (!plan.windowEndIso || !(c.date > plan.windowEndIso)) return;
+      afterUsd += Number(c.amountUsd) || 0;
+      afterBtc += Number(c.quantity) || 0;
+      afterCount++;
+      if (c.date > afterLast) afterLast = c.date;
+    });
+    plan.afterWindowUsd = round2_(afterUsd);
+    plan.afterWindowBtc = afterBtc;
+    plan.afterWindowCount = afterCount;
+    plan.afterWindowLastIso = afterLast;
     return plan;
   }
 
@@ -1567,10 +1689,15 @@ function calculatePosition_(contributions, currentPrice) {
     if (item.isAdjustment || item.origin === CONTRIBUTION_ORIGIN.ADJUSTMENT) return;
 
     // Ajuste de MOEDA: corrige a quantidade (sats perdidos em taxas, poeira...).
-    // O custo investido não muda — só a quantidade, e portanto o preço médio.
+    // NÃO é compra nem venda: o preço médio é preservado e o custo acompanha a
+    // quantidade na mesma proporção (senão o ajuste distorceria o PM).
     if (item.isCoinAdjustment || item.origin === CONTRIBUTION_ORIGIN.COIN_ADJUSTMENT) {
       var deltaMoeda = Number(item.quantity) || 0;
+      var pmAntes = quantity > 0 ? costBasis / quantity : 0;
+      var pmAntesBrl = quantity > 0 ? costBasisBrl / quantity : 0;
       quantity = Math.max(0, quantity + deltaMoeda);
+      costBasis = pmAntes * quantity;
+      costBasisBrl = pmAntesBrl * quantity;
       return;
     }
     var qty = Number(item.quantity) || 0;
@@ -2023,7 +2150,9 @@ function preencherHistoricoDiario_(dryRun) {
         var q = Number(c.quantity) || 0;
         var v = Number(c.amountUsd) || 0;
         if (c.isCoinAdjustment) {
+          var pmAjuste = qtd > 0 ? custo / qtd : 0;
           qtd = Math.max(0, qtd + q);
+          custo = pmAjuste * qtd;
         } else if (q > 0 && v > 0) {
           qtd += q; custo += v;
         } else if (q < 0 || v < 0) {
@@ -2139,6 +2268,37 @@ function rebuildMonthlyHistory_(ss) {
 
   if (monthlySheet.getLastRow() > 1) monthlySheet.getRange(2, 1, monthlySheet.getLastRow() - 1, 6).clearContent();
   if (rows.length) monthlySheet.getRange(2, 1, rows.length, 6).setValues(rows);
+  // Sem isso a aba ficava com a última linha "crua" (sem moeda/negrito/zebra).
+  applySheetStandard_(monthlySheet, MONTHLY_FORMAT);
+}
+
+var MONTHLY_FORMAT = {
+  columns: 6,
+  formats: [
+    { col: 1, fmt: 'M/yy' },
+    { col: 2, fmt: '$#,##0.00;-$#,##0.00' },
+    { col: 3, fmt: '$#,##0.00;-$#,##0.00' },
+    { col: 4, fmt: '"R$" #,##0.00;-"R$" #,##0.00' },
+    { col: 5, fmt: '"R$" #,##0.00;-"R$" #,##0.00' },
+    { col: 6, fmt: '$#,##0.00;-$#,##0.00' }
+  ],
+  widths: [78, 128, 128, 136, 136, 128]
+};
+
+/** Padroniza todas as abas de uma vez (formato + IRPF espelhando Aportes). */
+function padronizarPlanilha() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    rebuildMonthlyHistory_(ss);
+    rebuildIrpfSheet_(ss);
+    formatSheets_(ss);
+    SpreadsheetApp.flush();
+    return { success: true, message: 'Abas padronizadas: Aportes, IRPF, Histórico Diário e Mensal.' };
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 function buildMonthlyAnalytics_(daily, contributions) {
@@ -2217,10 +2377,12 @@ function calculateModifiedDietz_(startValue, endValue, flows, month) {
 // -----------------------------------------------------------------------------
 
 function addContribution(payload) {
+  exigirDono_();
   return saveContribution_(payload, null);
 }
 
 function updateContribution(payload) {
+  exigirDono_();
   if (!payload || !payload.row || Number(payload.row) < 2) throw new Error('Linha inválida.');
   return saveContribution_(payload, Number(payload.row));
 }
@@ -2228,7 +2390,8 @@ function updateContribution(payload) {
 // Compatibilidade com o dashboard anterior.
 function addAporte(payload) { return addContribution(normalizeLegacyPayload_(payload)); }
 function updateAporte(payload) { return updateContribution(normalizeLegacyPayload_(payload)); }
-function deleteAporte(row) { return deleteContribution(row); }
+function deleteAporte(row) {
+  exigirDono_(); return deleteContribution(row); }
 
 function normalizeLegacyPayload_(payload) {
   payload = payload || {};
@@ -2359,6 +2522,7 @@ function saveContribution_(payload, rowNumber) {
 }
 
 function deleteContribution(row) {
+  exigirDono_();
   row = Number(row);
   if (!row || row < 2) throw new Error('Linha inválida.');
   var lock = LockService.getScriptLock();
@@ -2559,6 +2723,7 @@ function calculateCash_(contributions, market) {
  * Não mexe no caixa, não conta como compra/venda e não altera o custo investido.
  */
 function adjustCoin(payload) {
+  exigirDono_();
   payload = payload || {};
   var lock = LockService.getScriptLock();
   lock.waitLock(30000);
@@ -2682,7 +2847,7 @@ function rebuildIrpfSheet_(ss) {
     var fxLinha = (t.priceBrl && t.priceUsd) ? (t.priceBrl / t.priceUsd) : fxAtual;
     linhas.push([
       data, 'BTC', preco * qtd, preco, preco * fxLinha, qtd,
-      t.investor || 'Principal', t.origin
+      t.investor || 'Principal', t.origin, fxLinha
     ]);
   });
   lerIrpfExtra_().forEach(function (x) {
@@ -2691,7 +2856,7 @@ function rebuildIrpfSheet_(ss) {
     var fxLinha = cleanNumber_(x.fx) > 0 ? cleanNumber_(x.fx) : fxAtual;
     linhas.push([
       x.date, 'BTC', preco * qtd, preco, preco * fxLinha, qtd,
-      x.note || 'Fiscal', 'Fiscal'
+      x.note || 'Fiscal', 'Fiscal', fxLinha
     ]);
   });
   linhas.sort(function (a, b) { return String(a[0]).localeCompare(String(b[0])); });
@@ -2700,12 +2865,15 @@ function rebuildIrpfSheet_(ss) {
   sheet.clearFormats();
   var total = linhas.length;
   if (total > 0) {
-    sheet.getRange(1, 1, total + 1, 8).setValues([APP.HEADERS.CONTRIBUTIONS].concat(linhas));
-    sheet.getRange(1, 1, 1, 8).setFontWeight('bold');
+    // Mesmo cabeçalho e mesmas colunas da aba Aportes (inclui "Dólar R$").
+    var cabecalho = APP.HEADERS.CONTRIBUTIONS.concat([FX_HEADER]);
+    sheet.getRange(1, 1, total + 1, FX_COLUMN).setValues([cabecalho].concat(linhas));
+    sheet.getRange(1, 1, 1, FX_COLUMN).setFontWeight('bold');
     sheet.getRange(2, 1, total, 1).setNumberFormat('dd/MM/yyyy');
     sheet.getRange(2, 3, total, 2).setNumberFormat('$#,##0.00;-$#,##0.00');
     sheet.getRange(2, 5, total, 1).setNumberFormat('"R$" #,##0.00');
     sheet.getRange(2, 6, total, 1).setNumberFormat('0.00000000');
+    sheet.getRange(2, FX_COLUMN, total, 1).setNumberFormat('"R$" #,##0.0000');
     sheet.setFrozenRows(1);
   }
   return { linhas: total };
@@ -2729,6 +2897,7 @@ function salvarIrpfHidden_(arr) {
  * payload: { row, date?, amountUsd?, priceUsd?, quantity?, note? }
  */
 function setIrpfOverride(payload) {
+  exigirDono_();
   payload = payload || {};
   var row = Number(payload.row);
   if (!row || row < 2) throw new Error('Registro inválido.');
@@ -2749,6 +2918,7 @@ function setIrpfOverride(payload) {
 
 /** Remove o ajuste fiscal de uma compra (volta ao que está no ledger). */
 function removeIrpfOverride(row) {
+  exigirDono_();
   var mapa = lerIrpfOverrides_();
   delete mapa[String(Number(row))];
   salvarIrpfOverrides_(mapa);
@@ -2762,6 +2932,7 @@ function removeIrpfOverride(row) {
  * payload: { id?, date, amountUsd, priceUsd, quantity?, note? }
  */
 function saveIrpfExtra(payload) {
+  exigirDono_();
   payload = payload || {};
   var data = String(payload.date || '').slice(0, 10);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) throw new Error('Informe uma data válida.');
@@ -2795,6 +2966,7 @@ function saveIrpfExtra(payload) {
 
 /** Remove uma compra do caderno fiscal (não toca no ledger). */
 function removeIrpfExtra(id) {
+  exigirDono_();
   var alvo = String(id || '');
   var lista = lerIrpfExtra_().filter(function (x) { return String(x.id) !== alvo; });
   salvarIrpfExtra_(lista);
@@ -3006,9 +3178,11 @@ function dcaWeeklyMessage_(plan, market) {
  * Usa o halving AO VIVO (altura real do bloco) para a decisão de período.
  */
 function sendWeeklyDcaAlert() {
-  if (!notifLigada_('dca')) return { skipped: true, message: 'Alerta de DCA desativado nas notificações.' };
+  var canais = avisoCanais_('dca');
+  if (!canais.algum) return { skipped: true, message: 'Alerta de DCA desativado nas notificações.' };
   var config = getTelegramConfig_();
-  if (!config.token || !config.chatId) return { skipped: true, message: 'Telegram não configurado.' };
+  if (canais.tg && (!config.token || !config.chatId)) canais.tg = false;
+  if (!canais.tg && !canais.email) return { skipped: true, message: 'Nenhum canal disponível (Telegram não configurado).' };
 
   // Halving ao vivo (fail-safe: sem halving confiável, não envia).
   var halving;
@@ -3028,12 +3202,20 @@ function sendWeeklyDcaAlert() {
 
   // Dentro da janela, mas sem caixa normal: avisa para registrar o caixa.
   if (plan.reason === 'no-cash' && plan.inWindow) {
-    telegramSendMessage_([
+    enviarAviso_(canais, [
       '<b>₿ SATOSHI LEDGER · DCA SEM CAIXA</b>',
       '',
       'Você está em período de DCA, mas o <b>caixa normal está zerado</b>.',
       'Cadastre ou ajuste o caixa no dashboard para o aporte da semana.'
-    ].join('\n'));
+    ].join('\n'), {
+      assunto: 'DCA sem caixa: ajuste o caixa para aportar',
+      kicker: 'DCA · atenção',
+      titulo: 'Caixa normal zerado',
+      valor: 'R$ 0,00',
+      sub: 'você está em período de DCA, mas não há caixa para o aporte da semana',
+      linhas: [['Caixa normal', formatMoney_(plan.cashUsd || 0, 'BRL')], ['Caixa especial', formatMoney_(plan.specialUsd || 0, 'BRL')]],
+      nota: 'Ajuste o caixa no card de Patrimônio (lápis) para voltar a ter aporte semanal.'
+    });
     return { success: true, message: 'Aviso de caixa vazio enviado.' };
   }
   if (!plan.active) return { skipped: true, message: 'Fora da janela de DCA (' + plan.reason + ').' };
@@ -3043,15 +3225,32 @@ function sendWeeklyDcaAlert() {
     return { skipped: true, message: 'Semana já concluída — alerta não enviado.' };
   }
 
-  telegramSendMessage_(dcaWeeklyMessage_(plan, market));
+  var faltam = Math.max(0, Number(plan.weeksRemaining) || 0);
+  var semanas = 'faltam ' + faltam + (faltam === 1 ? ' semana' : ' semanas');
+  enviarAviso_(canais, dcaWeeklyMessage_(plan, market), {
+    assunto: 'Faltam ' + formatMoney_(plan.suggestedUsd, 'BRL') + ' para fechar a semana',
+    kicker: 'DCA · ' + semanas,
+    titulo: 'DCA da semana',
+    valor: formatMoney_(plan.suggestedUsd, 'BRL'),
+    sub: 'aporte sugerido · ' + semanas,
+    linhas: [
+      ['Caixa normal', formatMoney_(plan.cashUsd || 0, 'BRL')],
+      ['Já aportado nesta semana', formatMoney_(plan.doneThisWeekUsd || 0, 'BRL')],
+      ['Falta para fechar a semana', formatMoney_(plan.suggestedUsd, 'BRL')],
+      ['Equivale a', formatNumber_(plan.suggestedBtc || 0, 8) + ' BTC']
+    ],
+    nota: 'Registre como compra com origem <b>Caixa</b> em Movimentações. Se já aportou e não quer repetir, ignore este e-mail.'
+  });
   return { success: true, message: 'Aporte da semana enviado.' };
 }
 
 /** Resumo semanal (domingo à noite) — Telegram. Respeita o interruptor do tipo. */
 function sendWeeklySummary() {
-  if (!notifLigada_('weekly')) return { skipped: true, message: 'Resumo semanal desativado nas notificações.' };
+  var canais = avisoCanais_('weekly');
+  if (!canais.algum) return { skipped: true, message: 'Resumo semanal desativado nas notificações.' };
   var config = getTelegramConfig_();
-  if (!config.token || !config.chatId) return { skipped: true, message: 'Telegram não configurado.' };
+  if (canais.tg && (!config.token || !config.chatId)) canais.tg = false;
+  if (!canais.tg && !canais.email) return { skipped: true, message: 'Nenhum canal disponível (Telegram não configurado).' };
 
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var market = getMarketSnapshot_();
@@ -3093,25 +3292,54 @@ function sendWeeklySummary() {
     'Aportado na semana: <b>' + formatMoney_(aportado, 'USD') + '</b>' + (semana.length ? ' em ' + semana.length + (semana.length === 1 ? ' aporte' : ' aportes') : ''),
     'DCA: ' + dcaTxt
   ];
-  telegramSendMessage_(linhas.join('\n'));
+  enviarAviso_(canais, linhas.join('\n'), {
+    assunto: 'Sua semana: ' + formatMoney_(pos.marketValueUsd, 'BRL') + (varPct === null ? '' : ' (' + (varPct >= 0 ? '+' : '') + formatNumber_(varPct, 1) + '%)'),
+    kicker: 'Resumo semanal',
+    titulo: 'A semana em números',
+    valor: formatMoney_(pos.marketValueUsd, 'BRL'),
+    sub: 'patrimônio agora' + (varPct === null ? '' : ' · ' + (varPct >= 0 ? '+' : '') + formatNumber_(varPct, 1) + '% na semana'),
+    pill: varPct === null ? '' : (varPct >= 0 ? '+' : '') + formatNumber_(varPct, 1) + '%',
+    pillBg: (varPct || 0) >= 0 ? 'rgba(15,157,110,.18)' : 'rgba(217,45,32,.18)',
+    pillCor: (varPct || 0) >= 0 ? '#43dda7' : '#ff9186',
+    linhas: [
+      ['Aportado na semana', formatMoney_(aportado, 'BRL') + (semana.length ? ' em ' + semana.length + (semana.length === 1 ? ' aporte' : ' aportes') : '')],
+      ['Posição', Number(pos.quantityBtc).toFixed(8) + ' BTC'],
+      ['Preço médio', formatMoney_(pos.averagePrice, 'BRL')],
+      ['DCA', dcaTxt]
+    ],
+    nota: 'O resumo completo fica no dashboard, em Movimentações e nos gráficos.'
+  });
   return { success: true, message: 'Resumo semanal enviado.' };
 }
 
 /** Confirmação curta no Telegram a cada movimentação registrada (opcional). */
 function notificarAporte_(contributions, item) {
   try {
-    if (!notifLigada_('aportes')) return;
+    var canais = avisoCanais_('aportes');
+    if (!canais.algum) return;
     var market = getMarketSnapshot_();
     var pos = calculatePosition_(contributions, market.btcUsd);
     var venda = Number(item.amountUsd) < 0;
-    telegramSendMessage_([
+    enviarAviso_(canais, [
       '<b>₿ SATOSHI LEDGER · ' + (venda ? 'VENDA REGISTRADA' : 'APORTE REGISTRADO') + '</b>',
       '',
       (venda ? '−' : '+') + formatMoney_(Math.abs(item.amountUsd), 'USD') + '  ·  <code>' + Math.abs(item.quantity).toFixed(8) + ' BTC</code>',
       'Preço: <code>' + formatMoney_(item.priceUsd, 'USD') + '</code>',
       '',
       'Novo patrimônio: <b>' + formatMoney_(pos.marketValueUsd, 'USD') + '</b>'
-    ].join('\n'));
+    ].join('\n'), {
+      assunto: (venda ? 'Venda registrada: ' : 'Aporte registrado: ') + formatMoney_(Math.abs(item.amountUsd), 'BRL'),
+      kicker: 'Movimentação registrada',
+      titulo: venda ? 'Venda registrada' : 'Aporte registrado',
+      valor: formatMoney_(Math.abs(item.amountUsd), 'BRL'),
+      sub: (venda ? 'venda' : 'compra') + ' · ' + String(item.date || '').split('-').reverse().join('/') + ' · ' + Math.abs(Number(item.quantity) || 0).toFixed(8) + ' BTC',
+      linhas: [
+        ['Preço por BTC', formatMoney_(item.priceUsd, 'BRL')],
+        ['Novo preço médio', formatMoney_(pos.averagePrice, 'BRL')],
+        ['Posição agora', Number(pos.quantityBtc).toFixed(8) + ' BTC']
+      ],
+      nota: 'Se lançou por engano, edite ou exclua em <b>Movimentações</b> — o histórico se recalcula sozinho.'
+    });
   } catch (e) {
     console.warn('notificarAporte_ falhou: ' + e.message);
   }
