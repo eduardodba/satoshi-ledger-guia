@@ -7,6 +7,16 @@ Formato: `versão · data`
 
 ---
 
+## 2.63 · 06/12/2026 — Privacidade cobrindo o DCA
+
+- O **modo privacidade** não escondia os valores do **DCA**: aporte da semana,
+  caixa, "no ciclo", dinheiro novo, BTC e preço médio do ciclo, caixa especial,
+  além do gráfico de "Aportado × valor" e do tooltip das semanas.
+- Corrigido: todos esses números (compra **e** venda) entram no borrão, junto com
+  o gráfico e a fita de semanas.
+- Também passaram a borrar os valores das **movimentações no celular**
+  (preço, quantidade e variação).
+
 ## 2.62 · 06/12/2026 — Espaço sobrando no fim da página
 
 - O rodapé ("Satoshi Ledger vX · dados informativos…") deixava **88 px de espaço
