@@ -7,6 +7,14 @@ Formato: `versão · data`
 
 ---
 
+## 2.57 · 06/12/2026 — "?" do empréstimo no formato do DCA
+
+- O **"?"** ao lado do título *Empréstimo Aave* agora usa o **mesmo botão do DCA**
+  (o do "Caixa especial"): quadradinho de 22 px, borda fina, fundo suave e
+  cantos arredondados — em vez de um círculo solto.
+- O título virou uma linha flex, então o botão fica alinhado ao texto e não
+  quebra para a linha de baixo.
+
 ## 2.56 · 06/12/2026 — "?" do empréstimo no mesmo estilo dos outros
 
 - O **"?"** ao lado do título *Empréstimo Aave* aparecia com fundo cinza (herança
