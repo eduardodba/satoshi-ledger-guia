@@ -19,6 +19,18 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 2.70.0 · 06/12/2026 — Backup em zip único, restauração e menu organizado
+
+- **Pasta nova**: o backup passa a ficar em **`Backup`**, dentro da pasta onde a
+  planilha está hospedada (antes era uma pasta solta no Meu Drive).
+- **Um arquivo por dia**: `Backup · AAAA-MM-DD.zip` contendo planilha (`.xlsx`),
+  `dados.json`, `propriedades.json` e o código do projeto.
+- **Restauração pelo menu**: lista os dias da pasta, você escolhe e o sistema
+  aplica — salvando antes um zip do estado atual.
+- **Menu reorganizado em categorias**: *Backup e restauração*, *Histórico e
+  preços*, *Planilha* e *Relatórios*.
+- **Novidades** do painel passam a listar só recursos e geração do projeto.
+
 ## 2.69.5 · 06/12/2026 — Mensagem do verificador de backup
 
 - Com as três colunas ✅, a mensagem ainda dizia "planilha e propriedades".

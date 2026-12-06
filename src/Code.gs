@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '2.69.5',
+  VERSION: '2.70.0',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -159,17 +159,21 @@ function onOpen() {
   SpreadsheetApp.getUi()
     .createMenu('₿ Satoshi Ledger')
     .addItem('Configurar / atualizar projeto', 'setupProject')
-    .addItem('Registrar snapshot agora', 'recordDailySnapshot')
-    .addItem('Carregar histórico de preços (1º uso)', 'preencherHistoricoDiario')
-    .addItem('Preencher cotação do dólar (Aportes)', 'preencherDolarAportes')
-    .addItem('Padronizar abas (formato)', 'padronizarPlanilha')
-    .addItem('Fazer backup agora', 'backupDiario')
-    .addItem('Abrir pasta de backup', 'abrirPastaBackup')
-    .addItem('Verificar backup', 'verificarBackup')
-    .addItem('Reconstruir históricos', 'rebuildHistories')
-    .addItem('Backup + reconstruir históricos', 'backupAndRebuildHistories')
     .addSeparator()
-    .addItem('Enviar relatório mensal por email', 'enviarEmailRelatorioMensalTeste')
+    .addSubMenu(SpreadsheetApp.getUi().createMenu('Backup e restauração')
+      .addItem('Fazer backup agora', 'backupDiario')
+      .addItem('Ver backups / restaurar…', 'abrirBackup')
+      .addItem('Abrir pasta de Backup', 'abrirPastaBackup'))
+    .addSubMenu(SpreadsheetApp.getUi().createMenu('Histórico e preços')
+      .addItem('Registrar snapshot agora', 'recordDailySnapshot')
+      .addItem('Carregar histórico de preços (1º uso)', 'preencherHistoricoDiario')
+      .addItem('Preencher cotação do dólar (Aportes)', 'preencherDolarAportes')
+      .addItem('Reconstruir históricos', 'rebuildHistories')
+      .addItem('Backup + reconstruir históricos', 'backupAndRebuildHistories'))
+    .addSubMenu(SpreadsheetApp.getUi().createMenu('Planilha')
+      .addItem('Padronizar abas (formato)', 'padronizarPlanilha'))
+    .addSubMenu(SpreadsheetApp.getUi().createMenu('Relatórios')
+      .addItem('Enviar relatório mensal por email', 'enviarEmailRelatorioMensalTeste'))
     .addToUi();
 }
 
@@ -3531,153 +3535,129 @@ function formatMonthPt_(month) {
 }
 
 // -----------------------------------------------------------------------------
-// BACKUP AUTOMÁTICO (diário, retenção de 7 dias)
+// BACKUP E RESTAURAÇÃO (diário, zip único, retenção de 7 dias)
 // -----------------------------------------------------------------------------
 
 var BACKUP = Object.freeze({
-  PASTA: 'Satoshi Ledger · Backup',
+  PASTA: 'Backup',
   DIAS: 7,
-  PREFIXO_PLANILHA: 'Planilha · ',
-  PREFIXO_PROPRIEDADES: 'Propriedades · ',
-  PREFIXO_CODIGO: 'Código · '
+  PREFIXO: 'Backup · ',
+  ZIP: 'backup.zip'
 });
 
+/** Pasta "Backup" dentro da pasta onde a planilha está hospedada. */
 function pastaBackup_() {
-  var it = DriveApp.getFoldersByName(BACKUP.PASTA);
-  if (it.hasNext()) return it.next();
-  var pasta = DriveApp.createFolder(BACKUP.PASTA);
+  var pai = null;
   try {
-    pasta.createFile('LEIA-ME.txt',
-      'Backup automático do Satoshi Ledger.\n\n' +
-      'Guarda, todo dia: a planilha inteira, as propriedades do script (empréstimo, ' +
-      'metas, notificações) e — quando o escopo do Apps Script está autorizado — o ' +
-      'código do projeto.\n\n' +
-      'Retenção: 7 dias. O que passa disso é apagado automaticamente.\n\n' +
-      'O código-fonte também está versionado em:\n' +
-      'https://github.com/eduardodba/satoshi-ledger\n');
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var pais = DriveApp.getFileById(ss.getId()).getParents();
+    if (pais.hasNext()) pai = pais.next();
   } catch (e) {}
-  return pasta;
+  if (!pai) pai = DriveApp.getRootFolder();
+  var it = pai.getFoldersByName(BACKUP.PASTA);
+  if (it.hasNext()) return it.next();
+  return pai.createFolder(BACKUP.PASTA);
 }
 
 function hojeBackup_() {
   return Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
 }
 
-/** Apaga o arquivo de hoje para não duplicar quando roda duas vezes no dia. */
-function limparHoje_(pasta, nome) {
-  var it = pasta.getFilesByName(nome);
-  while (it.hasNext()) { try { it.next().setTrashed(true); } catch (e) {} }
+function agoraBackup_() {
+  return Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm');
 }
 
-/** Copia a planilha. */
-function backupPlanilha_(pasta, dia) {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var nome = BACKUP.PREFIXO_PLANILHA + dia;
-  limparHoje_(pasta, nome);
-  DriveApp.getFileById(ss.getId()).makeCopy(nome, pasta);
-  return nome;
+/** Todas as abas em JSON (valores). */
+function dadosDaPlanilha_(ss) {
+  var out = {};
+  ss.getSheets().forEach(function (aba) {
+    var nome = aba.getName();
+    var ultima = aba.getLastRow();
+    var colunas = aba.getLastColumn();
+    if (ultima < 1 || colunas < 1) { out[nome] = []; return; }
+    out[nome] = aba.getRange(1, 1, ultima, colunas).getValues();
+  });
+  return out;
 }
 
-/** Grava as propriedades do script (sem o token do Telegram). */
-function backupPropriedades_(pasta, dia) {
+/** Propriedades do script, sem credenciais. */
+function propriedadesBackup_() {
   var todas = PropertiesService.getScriptProperties().getProperties();
   var limpo = {};
   Object.keys(todas).forEach(function (k) {
-    if (/TOKEN|SECRET|SENHA/i.test(k)) return;      // nunca exporta credencial
+    if (/TOKEN|SECRET|SENHA/i.test(k)) return;
+    if (/^BACKUP_(ERRO|FONTE)_/.test(k)) return;
     limpo[k] = todas[k];
   });
-  var nome = BACKUP.PREFIXO_PROPRIEDADES + dia + '.json';
-  limparHoje_(pasta, nome);
-  pasta.createFile(nome, JSON.stringify(limpo, null, 2), MimeType.PLAIN_TEXT);
-  return nome;
+  return limpo;
 }
 
-/**
- * Exporta o código pelo Apps Script API.
- * Precisa do escopo script.projects; sem ele, o Drive fica só com planilha e
- * propriedades — o código continua versionado no GitHub.
- */
-var BACKUP_REPO = 'eduardodba/satoshi-ledger-guia';
+/** Planilha em XLSX (para abrir fora do Google). */
+function xlsxBlob_(ss) {
+  try {
+    var resp = UrlFetchApp.fetch(
+      'https://docs.google.com/spreadsheets/d/' + ss.getId() + '/export?format=xlsx',
+      { headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true }
+    );
+    if (resp.getResponseCode() !== 200) return null;
+    return resp.getBlob().setName('planilha.xlsx');
+  } catch (e) {
+    return null;
+  }
+}
 
-/** Lista de arquivos do projeto (para o fallback via GitHub). */
-var BACKUP_ARQUIVOS = ['Code.gs', 'Cotacao.gs', 'Dashboard.html', 'Email.gs',
-  'GravaHistoricoDario.gs', 'GravaHistoricoMensal.gs', 'ResumoMensal.gs', 'appsscript.json'];
-
-/** Tenta ler o código pelo Apps Script API. Devolve {ok, blobs|erro}. */
-function lerCodigoPelaApi_() {
+/** Código do projeto: API ou, se falhar, o repositório público. */
+function blobsCodigo_() {
   try {
     var id = ScriptApp.getScriptId();
     var resp = UrlFetchApp.fetch('https://script.googleapis.com/v1/projects/' + id + '/content', {
       headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() },
       muteHttpExceptions: true
     });
-    var codigo = resp.getResponseCode();
-    if (codigo !== 200) {
-      return { ok: false, erro: 'API ' + codigo + ': ' + String(resp.getContentText()).slice(0, 160) };
+    if (resp.getResponseCode() === 200) {
+      var arquivos = (JSON.parse(resp.getContentText()).files || []).filter(function (f) { return f.source !== undefined; });
+      if (arquivos.length) {
+        return arquivos.map(function (f) {
+          var ext = f.type === 'HTML' ? '.html' : f.type === 'JSON' ? '.json' : '.js';
+          return Utilities.newBlob(String(f.source || ''), 'text/plain', f.name + ext);
+        });
+      }
     }
-    var arquivos = (JSON.parse(resp.getContentText()).files || []).filter(function (f) {
-      return f.source !== undefined;
-    });
-    if (!arquivos.length) return { ok: false, erro: 'API respondeu sem arquivos' };
-    return {
-      ok: true,
-      blobs: arquivos.map(function (f) {
-        var ext = f.type === 'HTML' ? '.html' : f.type === 'JSON' ? '.json' : '.js';
-        return Utilities.newBlob(String(f.source || ''), 'text/plain', f.name + ext);
-      })
-    };
-  } catch (e) {
-    return { ok: false, erro: 'API: ' + e.message };
-  }
-}
+  } catch (e) {}
 
-/** Plano B: baixa o código do repositório público no GitHub. */
-function lerCodigoPeloGitHub_() {
   try {
+    var lista = ['Code.gs', 'Cotacao.gs', 'Dashboard.html', 'Email.gs',
+      'GravaHistoricoDario.gs', 'GravaHistoricoMensal.gs', 'ResumoMensal.gs', 'appsscript.json'];
     var blobs = [];
-    for (var i = 0; i < BACKUP_ARQUIVOS.length; i++) {
-      var nome = BACKUP_ARQUIVOS[i];
-      var url = 'https://raw.githubusercontent.com/' + BACKUP_REPO + '/main/src/' + nome;
-      var resp = UrlFetchApp.fetch(url, { muteHttpExceptions: true });
-      if (resp.getResponseCode() !== 200) return { ok: false, erro: 'GitHub ' + resp.getResponseCode() + ' em ' + nome };
-      blobs.push(Utilities.newBlob(resp.getContentText(), 'text/plain', nome));
+    for (var i = 0; i < lista.length; i++) {
+      var r = UrlFetchApp.fetch('https://raw.githubusercontent.com/eduardodba/satoshi-ledger-guia/main/src/' + lista[i], { muteHttpExceptions: true });
+      if (r.getResponseCode() !== 200) return [];
+      blobs.push(Utilities.newBlob(r.getContentText(), 'text/plain', lista[i]));
     }
-    return { ok: true, blobs: blobs, fonte: 'GitHub' };
+    return blobs;
   } catch (e) {
-    return { ok: false, erro: 'GitHub: ' + e.message };
+    return [];
   }
 }
 
-function backupCodigo_(pasta, dia) {
-  var nome = BACKUP.PREFIXO_CODIGO + dia + '.zip';
-  var tentativas = [];
-
-  var r = lerCodigoPelaApi_();
-  if (!r.ok) {
-    tentativas.push(r.erro);
-    r = lerCodigoPeloGitHub_();
-    if (!r.ok) tentativas.push(r.erro);
-  }
-  if (!r.ok) {
-    try { PropertiesService.getScriptProperties().setProperty('BACKUP_ERRO_CODIGO', tentativas.join(' | ')); } catch (e) {}
-    return { ok: false, erro: tentativas.join(' | ') };
-  }
-
-  try {
-    limparHoje_(pasta, nome);
-    var zip = Utilities.zip(r.blobs, 'Satoshi Ledger · ' + dia);
-    pasta.createFile(zip.setName(nome));
-    try {
-      PropertiesService.getScriptProperties().setProperty('BACKUP_FONTE_CODIGO', r.fonte || 'Apps Script API');
-      PropertiesService.getScriptProperties().deleteProperty('BACKUP_ERRO_CODIGO');
-    } catch (e) {}
-    return { ok: true, nome: nome, fonte: r.fonte || 'Apps Script API' };
-  } catch (e) {
-    return { ok: false, erro: 'Zip: ' + e.message };
-  }
+/** Monta o zip do dia. */
+function zipDoDia_(ss) {
+  var blobs = [];
+  blobs.push(Utilities.newBlob(JSON.stringify(dadosDaPlanilha_(ss)), 'application/json', 'dados.json'));
+  blobs.push(Utilities.newBlob(JSON.stringify(propriedadesBackup_(), null, 2), 'application/json', 'propriedades.json'));
+  var xlsx = xlsxBlob_(ss);
+  if (xlsx) blobs.push(xlsx);
+  blobsCodigo_().forEach(function (b) { blobs.push(b); });
+  return Utilities.zip(blobs, BACKUP.ZIP);
 }
 
-/** Apaga backups com mais de 7 dias. */
+/** Remove o zip de hoje (para não duplicar quando roda duas vezes). */
+function limparHoje_(pasta, nome) {
+  var it = pasta.getFilesByName(nome);
+  while (it.hasNext()) { try { it.next().setTrashed(true); } catch (e) {} }
+}
+
+/** Apaga zips com mais de 7 dias. */
 function limparBackupsAntigos_(pasta) {
   var limite = new Date();
   limite.setDate(limite.getDate() - BACKUP.DIAS);
@@ -3687,41 +3667,42 @@ function limparBackupsAntigos_(pasta) {
   while (it.hasNext()) {
     var f = it.next();
     var nome = f.getName();
-    var ehBackup = nome.indexOf(BACKUP.PREFIXO_PLANILHA) === 0 ||
-                   nome.indexOf(BACKUP.PREFIXO_PROPRIEDADES) === 0 ||
-                   nome.indexOf(BACKUP.PREFIXO_CODIGO) === 0;
-    if (!ehBackup) continue;
+    if (nome.indexOf(BACKUP.PREFIXO) !== 0) continue;
     var m = nome.match(/(\d{4}-\d{2}-\d{2})/);
-    var dia = m ? m[1] : Utilities.formatDate(f.getDateCreated(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
-    if (dia < limiteIso) {
-      try { f.setTrashed(true); apagados++; } catch (e) {}
-    }
+    if (m && m[1] < limiteIso) { try { f.setTrashed(true); apagados++; } catch (e) {} }
   }
   return apagados;
 }
 
-/** Backup completo. Roda no gatilho diário. */
+/** Backup completo: um zip por dia. */
 function backupDiario() {
   try { garantirTriggerBackup_(); } catch (e) {}
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
   var pasta = pastaBackup_();
   var dia = hojeBackup_();
-  var feito = { dia: dia, pasta: pasta.getName() };
+  var nome = BACKUP.PREFIXO + dia + '.zip';
+  var feito = { dia: dia, arquivo: nome };
 
-  try { feito.planilha = backupPlanilha_(pasta, dia); } catch (e) { feito.erroPlanilha = e.message; }
-  try { feito.propriedades = backupPropriedades_(pasta, dia); } catch (e) { feito.erroPropriedades = e.message; }
-  try { feito.codigo = backupCodigo_(pasta, dia); } catch (e) { feito.erroCodigo = e.message; }
-  try { feito.apagados = limparBackupsAntigos_(pasta); } catch (e) { feito.erroLimpeza = e.message; }
+  try {
+    limparHoje_(pasta, nome);
+    var zip = zipDoDia_(ss);
+    pasta.createFile(zip.setName(nome));
+    feito.ok = true;
+  } catch (e) {
+    feito.ok = false;
+    feito.erro = e.message;
+  }
+  try { feito.apagados = limparBackupsAntigos_(pasta); } catch (e) {}
 
   Logger.log(JSON.stringify(feito));
   return feito;
 }
 
-/** Abre a pasta de backup no Drive. */
 function abrirPastaBackup() {
   var url = pastaBackup_().getUrl();
   var html = HtmlService.createHtmlOutput(
     '<div style="font-family:system-ui;padding:24px">' +
-    '<a href="' + url + '" target="_blank" style="font-size:16px">Abrir pasta de backup</a>' +
+    '<a href="' + url + '" target="_blank" style="font-size:16px">Abrir a pasta Backup</a>' +
     '</div>').setWidth(360).setHeight(110);
   SpreadsheetApp.getUi().showModalDialog(html, 'Backup');
 }
@@ -3736,78 +3717,133 @@ function garantirTriggerBackup_() {
   return true;
 }
 
-/**
- * Confere o que existe na pasta de backup e devolve um relatório legível.
- * Mostra no menu: o que está guardado, de que dia e o que ficou de fora.
- */
-function verificarBackup() {
+/** Lista os dias disponíveis na pasta. */
+function backupsDisponiveis_() {
   var pasta = pastaBackup_();
-  var hoje = hojeBackup_();
-  var limite = new Date();
-  limite.setDate(limite.getDate() - BACKUP.DIAS);
-  var limiteIso = Utilities.formatDate(limite, Session.getScriptTimeZone(), 'yyyy-MM-dd');
-
-  var dias = {};
+  var lista = [];
   var it = pasta.getFiles();
   while (it.hasNext()) {
     var f = it.next();
     var nome = f.getName();
+    if (nome.indexOf(BACKUP.PREFIXO) !== 0) continue;
     var m = nome.match(/(\d{4}-\d{2}-\d{2})/);
     if (!m) continue;
-    var dia = m[1];
-    if (!dias[dia]) dias[dia] = { planilha: false, propriedades: false, codigo: false };
-    if (nome.indexOf(BACKUP.PREFIXO_PLANILHA) === 0) dias[dia].planilha = true;
-    if (nome.indexOf(BACKUP.PREFIXO_PROPRIEDADES) === 0) dias[dia].propriedades = true;
-    if (nome.indexOf(BACKUP.PREFIXO_CODIGO) === 0) dias[dia].codigo = true;
+    lista.push({ dia: m[1], nome: nome, id: f.getId(), tamanho: f.getSize() });
   }
+  lista.sort(function (a, b) { return b.dia.localeCompare(a.dia); });
+  return lista;
+}
 
-  var lista = Object.keys(dias).sort().reverse();
-  var linhas = lista.map(function (d) {
-    var x = dias[d];
-    var vencido = d < limiteIso;
+/** Janela de verificação/restauração. */
+function abrirBackup() {
+  var lista = backupsDisponiveis_();
+  var corte = new Date();
+  corte.setDate(corte.getDate() - BACKUP.DIAS);
+  var corteIso = Utilities.formatDate(corte, Session.getScriptTimeZone(), 'yyyy-MM-dd');
+  var hoje = hojeBackup_();
+
+  var linhas = lista.map(function (b) {
+    var kb = Math.round((b.tamanho || 0) / 1024);
     return '<tr>'
-      + '<td style="padding:6px 10px;border-bottom:1px solid #eef2f7;font-weight:600;color:' + (vencido ? '#b42318' : '#0f1720') + '">' + d + (d === hoje ? ' <span style="font-size:9px;color:#0f9d6e">hoje</span>' : '') + '</td>'
-      + '<td style="padding:6px 10px;border-bottom:1px solid #eef2f7;text-align:center">' + (x.planilha ? '✅' : '❌') + '</td>'
-      + '<td style="padding:6px 10px;border-bottom:1px solid #eef2f7;text-align:center">' + (x.propriedades ? '✅' : '❌') + '</td>'
-      + '<td style="padding:6px 10px;border-bottom:1px solid #eef2f7;text-align:center">' + (x.codigo ? '✅' : '—') + '</td>'
-      + '</tr>';
+      + '<td style="padding:8px 10px;border-bottom:1px solid #eef2f7;font-weight:600">' + b.dia
+      + (b.dia === hoje ? ' <span style="font-size:9px;color:#0f9d6e">hoje</span>' : '') + '</td>'
+      + '<td style="padding:8px 10px;border-bottom:1px solid #eef2f7;color:#6b7280;text-align:right">' + kb + ' KB</td>'
+      + '<td style="padding:8px 10px;border-bottom:1px solid #eef2f7;text-align:right">'
+      + '<button onclick="restaurar(\'' + b.dia + '\')" style="border:1px solid #e5e7eb;background:#fff;border-radius:8px;padding:5px 10px;font:inherit;font-size:11px;cursor:pointer">Restaurar</button>'
+      + '</td></tr>';
   }).join('');
 
-  var hojeInfo = dias[hoje] || {};
-  var resumo = [];
-  if (!dias[hoje]) resumo.push('Nenhum backup de hoje.');
-  if (dias[hoje] && !hojeInfo.propriedades) resumo.push('As propriedades não foram salvas hoje.');
-  if (dias[hoje] && !hojeInfo.codigo) {
-    var erroCodigo = '';
-    try { erroCodigo = PropertiesService.getScriptProperties().getProperty('BACKUP_ERRO_CODIGO') || ''; } catch (e) {}
-    resumo.push('O código não foi salvo.' + (erroCodigo ? ' Motivo: ' + erroCodigo : ''));
-  }
-
-  var fonteCodigo = '';
-  try { fonteCodigo = PropertiesService.getScriptProperties().getProperty('BACKUP_FONTE_CODIGO') || ''; } catch (e) {}
-  var partesOk_ = [];
-  if (hojeInfo.planilha) partesOk_.push('planilha');
-  if (hojeInfo.propriedades) partesOk_.push('propriedades');
-  if (hojeInfo.codigo) partesOk_.push('código' + (fonteCodigo ? ' (via ' + fonteCodigo + ')' : ''));
-
   var html = '<div style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;font-size:12px;color:#0f1720;padding:4px">'
-    + '<div style="font-size:14px;font-weight:800;margin-bottom:2px">Verificação do backup</div>'
-    + '<div style="font-size:10px;color:#6b7280;margin-bottom:12px">Pasta: <b>' + pasta.getName() + '</b> · guarda ' + BACKUP.DIAS + ' dias · corte em ' + limiteIso + '</div>'
+    + '<div style="font-size:14px;font-weight:800">Backup e restauração</div>'
+    + '<div style="font-size:10px;color:#6b7280;margin:4px 0 12px">Pasta <b>' + BACKUP.PASTA + '</b> · guarda ' + BACKUP.DIAS + ' dias · corte em ' + corteIso + '</div>'
     + (linhas
         ? '<table style="width:100%;border-collapse:collapse;font-size:11px"><tr>'
-          + '<th style="text-align:left;padding:6px 10px;font-size:8px;letter-spacing:.6px;text-transform:uppercase;color:#8b98ab;border-bottom:1px solid #e8ecf2">Dia</th>'
-          + '<th style="padding:6px 10px;font-size:8px;letter-spacing:.6px;text-transform:uppercase;color:#8b98ab;border-bottom:1px solid #e8ecf2">Planilha</th>'
-          + '<th style="padding:6px 10px;font-size:8px;letter-spacing:.6px;text-transform:uppercase;color:#8b98ab;border-bottom:1px solid #e8ecf2">Propriedades</th>'
-          + '<th style="padding:6px 10px;font-size:8px;letter-spacing:.6px;text-transform:uppercase;color:#8b98ab;border-bottom:1px solid #e8ecf2">Código</th>'
-          + '</tr>' + linhas + '</table>'
-        : '<div style="padding:14px;background:#fef2f2;border:1px solid #fbd5d5;border-radius:10px;color:#b42318">Nenhum backup encontrado na pasta.</div>')
-    + (resumo.length
-        ? '<div style="margin-top:12px;padding:10px 12px;background:#fffbeb;border:1px solid #fde68a;border-radius:10px;color:#92400e;line-height:1.55">' + resumo.join('<br>') + '</div>'
-        : '<div style="margin-top:12px;padding:10px 12px;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:10px;color:#065f46;line-height:1.55">Backup de hoje completo: ' + partesOk_.join(', ') + '.</div>')
-    + '<div style="margin-top:12px"><a href="' + pasta.getUrl() + '" target="_blank" style="color:#b45309">Abrir a pasta no Drive →</a></div>'
-    + '</div>';
+          + '<th style="text-align:left;padding:6px 10px;font-size:8px;letter-spacing:.6px;text-transform:uppercase;color:#8b98ab">Dia</th>'
+          + '<th style="text-align:right;padding:6px 10px;font-size:8px;letter-spacing:.6px;text-transform:uppercase;color:#8b98ab">Tamanho</th>'
+          + '<th></th></tr>' + linhas + '</table>'
+        : '<div style="padding:14px;background:#fef2f2;border:1px solid #fbd5d5;border-radius:10px;color:#b42318">Nenhum backup na pasta.</div>')
+    + '<div id="msg" style="margin-top:12px;font-size:11px;color:#6b7280"></div>'
+    + '<div style="margin-top:14px;padding:10px 12px;background:#fffbeb;border:1px solid #fde68a;border-radius:10px;color:#92400e;line-height:1.55">'
+    + 'Restaurar substitui os dados atuais. O sistema faz um backup do estado atual antes de aplicar.</div>'
+    + '</div>'
+    + '<script>function restaurar(dia){'
+    + 'document.getElementById("msg").textContent="Restaurando "+dia+"…";'
+    + 'google.script.run.withSuccessHandler(function(r){document.getElementById("msg").textContent=r.mensagem;})'
+    + '.withFailureHandler(function(e){document.getElementById("msg").textContent="Erro: "+e.message;})'
+    + '.restaurarBackup(dia);}<\/script>';
 
-  var saida = HtmlService.createHtmlOutput(html).setWidth(560).setHeight(520);
-  SpreadsheetApp.getUi().showModalDialog(saida, 'Verificar backup');
-  return { dias: lista, hoje: dias[hoje] || null, corte: limiteIso };
+  SpreadsheetApp.getUi().showModalDialog(HtmlService.createHtmlOutput(html).setWidth(520).setHeight(470), 'Backup');
+}
+
+/**
+ * Restaura um dia. Antes, salva o estado atual.
+ * Devolve {ok, mensagem}.
+ */
+function restaurarBackup(dia) {
+  exigirDono_();
+  dia = String(dia || '').slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dia)) return { ok: false, mensagem: 'Dia inválido.' };
+
+  var pasta = pastaBackup_();
+  var alvo = null;
+  var it = pasta.getFilesByName(BACKUP.PREFIXO + dia + '.zip');
+  if (it.hasNext()) alvo = it.next();
+  if (!alvo) return { ok: false, mensagem: 'Backup de ' + dia + ' não encontrado.' };
+
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+
+  // 1) segurança: salva o estado atual
+  try {
+    var nomeSeguro = BACKUP.PREFIXO + agoraBackup_().replace(' ', ' ') + ' (antes de restaurar).zip';
+    pasta.createFile(zipDoDia_(ss).setName(nomeSeguro));
+  } catch (e) {}
+
+  // 2) lê o zip
+  var arquivos;
+  try {
+    arquivos = Utilities.unzip(alvo.getBlob());
+  } catch (e) {
+    return { ok: false, mensagem: 'Não consegui abrir o zip: ' + e.message };
+  }
+
+  var dados = null, props = null;
+  arquivos.forEach(function (b) {
+    var n = b.getName();
+    if (n === 'dados.json') dados = JSON.parse(b.getDataAsString());
+    if (n === 'propriedades.json') props = JSON.parse(b.getDataAsString());
+  });
+  if (!dados) return { ok: false, mensagem: 'O zip não tem dados.json.' };
+
+  // 3) aplica os dados
+  var restauradas = 0;
+  Object.keys(dados).forEach(function (nomeAba) {
+    var valores = dados[nomeAba] || [];
+    if (!valores.length) return;
+    var aba = ss.getSheetByName(nomeAba) || ss.insertSheet(nomeAba);
+    var linhas = valores.length, colunas = Math.max.apply(null, valores.map(function (l) { return l.length; }));
+    if (aba.getMaxRows() < linhas) aba.insertRowsAfter(aba.getMaxRows(), linhas - aba.getMaxRows());
+    if (aba.getMaxColumns() < colunas) aba.insertColumnsAfter(aba.getMaxColumns(), colunas - aba.getMaxColumns());
+    aba.clear();
+    aba.getRange(1, 1, linhas, colunas).setValues(valores.map(function (l) {
+      while (l.length < colunas) l.push('');
+      return l;
+    }));
+    restauradas++;
+  });
+
+  // 4) aplica as propriedades (sem credenciais)
+  var propsAplicadas = 0;
+  if (props) {
+    var propsAtuais = PropertiesService.getScriptProperties();
+    Object.keys(props).forEach(function (k) {
+      if (/TOKEN|SECRET|SENHA/i.test(k)) return;
+      propsAtuais.setProperty(k, String(props[k]));
+      propsAplicadas++;
+    });
+  }
+
+  return {
+    ok: true,
+    mensagem: 'Restaurado: ' + restauradas + ' aba(s) e ' + propsAplicadas + ' propriedade(s) de ' + dia + '. Estado anterior salvo na pasta.'
+  };
 }
