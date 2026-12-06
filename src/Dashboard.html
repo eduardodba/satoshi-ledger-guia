@@ -131,6 +131,10 @@
     .nt-sec:last-child{margin-bottom:0}
     .nt-h{font-size:8.5px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
     .nt-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border);cursor:pointer;position:relative}
+    .nt-row2{cursor:default;gap:8px}
+    .nt-ch{display:inline-flex;align-items:center;gap:4px;font-size:8.5px;color:var(--muted);white-space:nowrap;cursor:pointer;user-select:none}
+    .nt-ch input{width:13px;height:13px;accent-color:var(--btc);margin:0;cursor:pointer}
+    .nt-ch i{font-style:normal;letter-spacing:.2px}
     .nt-row:last-of-type{border-bottom:0}
     .nt-info{flex:1;min-width:0}
     .nt-info b{display:block;font-size:11.5px;font-weight:800;color:var(--text)}
@@ -662,6 +666,17 @@
     .av-help a{color:var(--btc);text-decoration:none}
     .av-help a:hover{text-decoration:underline}
     .av-help .warn{color:var(--red)}
+    /* ---- Novidades (release notes) ---- */
+    .rel-list{max-height:58vh;overflow:auto;padding-right:6px}
+    .rel-item{display:flex;gap:11px;padding:11px 0;border-bottom:1px solid var(--border)}
+    .rel-item:last-child{border-bottom:0}
+    .rel-ver{flex:none;width:58px;text-align:right}
+    .rel-ver b{display:block;font-size:10.5px;font-weight:800;color:var(--btc);font-variant-numeric:tabular-nums}
+    .rel-ver span{display:block;font-size:8.5px;color:var(--soft);margin-top:2px}
+    .rel-body{min-width:0}
+    .rel-body strong{display:block;font-size:11px;color:var(--text);font-weight:700;margin-bottom:3px;line-height:1.35}
+    .rel-body ul{margin:0;padding-left:14px}
+    .rel-body li{font-size:9.5px;line-height:1.5;color:var(--muted);margin-bottom:1px}
     .section-title{display:flex;align-items:center;gap:7px}
     .section-title .mini-btn{flex:none;margin:0}
     .aave-help-btn{vertical-align:middle;width:20px;height:20px;border:1px solid var(--border-strong);border-radius:50%;background:var(--surface-2);color:var(--muted);font-size:11px;font-weight:800;line-height:1;cursor:pointer;padding:0;display:inline-grid;place-items:center;flex:none;transition:color .15s,border-color .15s}
@@ -809,11 +824,10 @@
       <div class="actions">
         <button class="primary-btn" onclick="openTradeModal()"><svg class="btn-svg" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Movimentação</button>
         <button class="icon-btn notif-btn" onclick="openNotif()" title="Notificações" aria-label="Configurar notificações"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M13.7 20a2 2 0 0 1-3.4 0"/></svg></button><button class="icon-btn an-btn" onclick="openAnalise()" title="Análise detalhada" aria-label="Análise detalhada"><svg viewBox="0 0 24 24"><path d="M4 19V5"/><path d="M4 19h16"/><path d="M7 15l3-4 3 2 4-6"/><circle cx="17" cy="7" r="1.4"/></svg></button>
-        <button class="icon-btn" onclick="refreshData()" title="Atualizar" aria-label="Atualizar dashboard"><svg viewBox="0 0 24 24"><path d="M20 6v5h-5"/><path d="M4 18v-5h5"/><path d="M6.1 9a7 7 0 0 1 11.4-2.6L20 11M4 13l2.5 4.6A7 7 0 0 0 17.9 15"/></svg></button>
-        <button class="icon-btn" onclick="togglePrivacy()" title="Privacidade"><svg id="privacyIcon" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
+                <button class="icon-btn" onclick="togglePrivacy()" title="Privacidade"><svg id="privacyIcon" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
         <button class="icon-btn" onclick="toggleTheme()" title="Tema"><svg id="themeIcon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
       
-        <button class="bandit-btn" id="banditBtn" onclick="openBanditMode()" title="Modo bandido — compras para reportar na Receita" aria-label="Modo bandido"><svg class="bandit-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6c4.3 0 7.1 3 7.1 7v3c0 3.4-3.1 6.2-7.1 6.2s-7.1-2.8-7.1-6.2v-3c0-4 2.8-7 7.1-7Z" mask="url(#banditMask)"/></svg></button></div>
+        <button class="bandit-btn" id="banditBtn" onclick="openBanditMode()" title="Modo bandido — compras para reportar na Receita" aria-label="Modo bandido"><svg class="bandit-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6c4.3 0 7.1 3 7.1 7v3c0 3.4-3.1 6.2-7.1 6.2s-7.1-2.8-7.1-6.2v-3c0-4 2.8-7 7.1-7Z" mask="url(#banditMask)"/></svg></button><button class="icon-btn rel-btn" id="relBtn" onclick="openReleaseNotes()" title="Novidades das últimas versões" aria-label="Novidades das últimas versões"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v2M12 19v2M5 12H3M21 12h-2M6.3 6.3 4.9 4.9M19.1 19.1l-1.4-1.4M6.3 17.7 4.9 19.1M19.1 4.9l-1.4 1.4"/><circle cx="12" cy="12" r="3.4"/></svg></button></div>
     </header>
 
     <main>
@@ -971,6 +985,12 @@
       <div class="field full"><div class="form-help" id="coinDelta"></div></div>
     </div>
     <div class="modal-actions"><button class="soft-btn" onclick="closeModal('coinModal')">Cancelar</button><button class="primary-btn" id="saveCoinBtn" onclick="saveCoin()">Salvar ajuste</button></div></div></div>
+
+  <div class="modal" id="relModal" onclick="modalBackdrop(event,'relModal')"><div class="modal-box" style="max-width:540px">
+    <div class="modal-head"><h3>Novidades</h3><button class="close-btn" onclick="closeModal('relModal')">×</button></div>
+    <p class="form-help" style="margin:0 0 10px">O que entrou em cada versão. A versão em uso aparece no selo do topo.</p>
+    <div class="rel-list" id="relList"></div>
+    <div class="modal-actions"><button class="soft-btn" onclick="closeModal('relModal')">Fechar</button></div></div></div>
 
   <div class="modal" id="aaveHelpModal" onclick="modalBackdrop(event,'aaveHelpModal')"><div class="modal-box" style="max-width:580px">
     <div class="modal-head"><h3>Empréstimo com colateral (Aave)</h3><button class="close-btn" onclick="closeModal('aaveHelpModal')">×</button></div>
@@ -3251,6 +3271,58 @@
   }
   function openAaveHelp(){openModal('aaveHelpModal')}
 
+  // ---- Novidades (release notes) -------------------------------------------
+  const NOVIDADES=[
+    {v:'2.59',d:'06/12',t:'Relatório mensal repensado (e-mail e Telegram)',b:[
+      'E-mail novo: patrimônio, aportes, vendas, BTC no mês, contra o Bitcoin, empréstimo e meta — sem gráficos.',
+      'Telegram mensal no mesmo conteúdo, em uma mensagem só.',
+      'Escolha por aviso se ele chega no Telegram, no e-mail ou nos dois.']},
+    {v:'2.58',d:'06/12',t:'"?" do empréstimo redondo',b:[
+      'O botão de ajuda do Empréstimo Aave ficou igual ao do "Meu DCA": círculo de 20 px.']},
+    {v:'2.57',d:'06/12',t:'Ajuda do empréstimo no formato do DCA',b:[
+      'Botão quadradinho com borda e fundo suave, alinhado ao título.']},
+    {v:'2.56',d:'06/12',t:'"?" sem fundo cinza',b:[
+      'O botão de ajuda não herda mais o fundo padrão do navegador.']},
+    {v:'2.55',d:'06/12',t:'Guia completo da operação Aave no "?"',b:[
+      'Como funciona, quando faz sentido (perto do RP), LTV por perfil (10/20/30%),',
+      'passo a passo com link da Aave, como o pagamento funciona, tabela de queda e riscos.']},
+    {v:'2.54',d:'06/12',t:'Ciclo de compra acompanha quem segue aportando',b:[
+      'Aportes depois da janela continuam contando no ciclo.',
+      'O ciclo só encerra na primeira venda.',
+      'O card mostra "Depois da janela: N aportes · US$ X".']},
+    {v:'2.53',d:'06/12',t:'Meta de BTC editável',b:[
+      'Lápis ao lado de "Próxima meta" para digitar a meta ou voltar ao automático.']},
+    {v:'2.52',d:'06/12',t:'Ajuste de BTC não mexe mais no preço médio',b:[
+      'Ajuste é correção de quantidade, não compra nem venda: o PM é preservado.',
+      'No caso real, o PM voltou de US$ 64.542 para US$ 61.872.']},
+    {v:'2.51',d:'05/12',t:'Seção do empréstimo discreta sem empréstimo',b:[
+      'Quem não usa Aave vê uma linha só, em vez de um bloco de 200 px.']},
+    {v:'2.50',d:'05/12',t:'Efeito da tela de carregamento',b:[
+      'Brilho dourado no lucro; vermelho no prejuízo; sem a "gota" no prejuízo.']},
+    {v:'2.49',d:'05/12',t:'Sinal da carteira na abertura',b:[
+      'O efeito aparece antes de sincronizar, usando o último resultado conhecido.']},
+    {v:'2.48',d:'05/12',t:'Filtros recolhidos no celular',b:[
+      'Período, moeda e investidor atrás de um ícone de funil — patrimônio sobe na tela.']},
+    {v:'2.47',d:'05/12',t:'Planilha padronizada',b:[
+      'Aba IRPF com as 9 colunas da Aportes e Histórico Mensal formatado.',
+      'Menu "Padronizar abas (formato)".']},
+    {v:'2.45',d:'05/12',t:'Tooltip das bolinhas do gráfico',b:[
+      'Total, quantidade e PM pago do dia ao passar o mouse.']},
+    {v:'2.43',d:'05/12',t:'Preço médio recalculado do ledger',b:[
+      'A linha do PM deixou de vir do retrato diário e passou a ser calculada dos aportes.']}
+  ];
+  function openReleaseNotes(){
+    const box=$('relList');
+    if(box&&!box.dataset.pronto){
+      box.innerHTML=NOVIDADES.map(function(n){
+        return '<div class="rel-item"><div class="rel-ver"><b>v'+n.v+'</b><span>'+n.d+'</span></div>'+
+          '<div class="rel-body"><strong>'+esc(n.t)+'</strong><ul>'+n.b.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul></div></div>';
+      }).join('');
+      box.dataset.pronto='1';
+    }
+    openModal('relModal');
+  }
+
   function openGoalModal(){
     $('goalInput').value=state.goalBtc>0?String(state.goalBtc):'';
     updateGoalPreview();
@@ -3297,13 +3369,21 @@
 
   function renderNotif(st){
     st = st || {};
-    const tg = st.telegram || {}, em = st.email || {}, tp = st.types || {};
+    const tg = st.telegram || {}, em = st.email || {}, tp = st.types || {}, ch = st.channels || {};
     const linha = (id, titulo, desc, canal, ligado) =>
       '<label class="nt-row" for="' + id + '">' +
         '<span class="nt-info"><b>' + titulo + '</b><em>' + desc + '</em></span>' +
         (canal ? '<span class="nt-tag ' + (canal === 'Telegram' ? 'tg' : 'em') + '">' + canal + '</span>' : '') +
         '<input type="checkbox" class="nt-sw" id="' + id + '"' + (ligado ? ' checked' : '') + '>' +
         '<span class="nt-track"></span></label>';
+
+    // Linha com os dois canais: marca onde o aviso deve ser entregue.
+    const linhaCanais = (id, titulo, desc, c) =>
+      '<div class="nt-row nt-row2">' +
+        '<span class="nt-info"><b>' + titulo + '</b><em>' + desc + '</em></span>' +
+        '<span class="nt-ch"><input type="checkbox" id="' + id + 'Tg"' + (c && c.tg ? ' checked' : '') + '><i>Telegram</i></span>' +
+        '<span class="nt-ch"><input type="checkbox" id="' + id + 'Email"' + (c && c.email ? ' checked' : '') + '><i>E-mail</i></span>' +
+      '</div>';
 
     $('notifBody').innerHTML =
       '<div class="nt-sec"><div class="nt-h">Canais</div>' +
@@ -3322,11 +3402,11 @@
         '</div>' +
       '</div>' +
       '<div class="nt-sec"><div class="nt-h">Tipos de aviso</div>' +
-        linha('ntDca', 'Alerta de DCA', 'Toda quarta · só se ainda faltar aportar na semana', 'Telegram', tp.dca !== false) +
-        linha('ntWeekly', 'Resumo semanal', 'Domingo à noite · patrimônio e aportes da semana', 'Telegram', !!tp.weekly) +
-        linha('ntMonthly', 'Relatório mensal', 'Dia 1º · fechamento do mês por e-mail', 'E-mail', tp.monthly !== false) +
-        linha('ntAportes', 'Confirmação de aporte', 'Aviso a cada movimentação registrada', 'Telegram', !!tp.aportes) +
-        linha('ntAave', 'Risco de liquidação (Aave)', 'De hora em hora · avisa quando faltar menos de 40% para liquidar', 'Telegram', !!tp.aave) +
+        linhaCanais('ntDca', 'Alerta de DCA', 'Toda quarta · só se ainda faltar aportar na semana', ch.dca) +
+        linhaCanais('ntWeekly', 'Resumo semanal', 'Domingo à noite · patrimônio e aportes da semana', ch.weekly) +
+        linhaCanais('ntMonthly', 'Relatório mensal', 'Dia 1º · fechamento do mês', ch.monthly) +
+        linhaCanais('ntAportes', 'Confirmação de aporte', 'A cada movimentação registrada', ch.aportes) +
+        linhaCanais('ntAave', 'Risco de liquidação (Aave)', 'De hora em hora · quando faltar menos de 40% para liquidar', ch.aave) +
       '</div>';
   }
 
@@ -3335,11 +3415,18 @@
     const payload = {
       telegramEnabled: $('ntTg').checked,
       emailEnabled: $('ntEmail').checked,
-      dca: $('ntDca').checked,
-      weekly: $('ntWeekly').checked,
-      monthly: $('ntMonthly').checked,
-      aportes: $('ntAportes').checked,
-      aave: $('ntAave').checked,
+      dca: ($('ntDcaTg').checked || $('ntDcaEmail').checked),
+      weekly: ($('ntWeeklyTg').checked || $('ntWeeklyEmail').checked),
+      monthly: ($('ntMonthlyTg').checked || $('ntMonthlyEmail').checked),
+      aportes: ($('ntAportesTg').checked || $('ntAportesEmail').checked),
+      aave: ($('ntAaveTg').checked || $('ntAaveEmail').checked),
+      channels: {
+        dca: { tg: $('ntDcaTg').checked, email: $('ntDcaEmail').checked },
+        weekly: { tg: $('ntWeeklyTg').checked, email: $('ntWeeklyEmail').checked },
+        monthly: { tg: $('ntMonthlyTg').checked, email: $('ntMonthlyEmail').checked },
+        aportes: { tg: $('ntAportesTg').checked, email: $('ntAportesEmail').checked },
+        aave: { tg: $('ntAaveTg').checked, email: $('ntAaveEmail').checked }
+      },
       emailTo: ($('ntEmailTo').value || '').trim()
     };
     const tk = ($('ntTgToken').value || '').trim();

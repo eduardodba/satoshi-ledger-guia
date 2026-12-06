@@ -7,6 +7,21 @@ Formato: `versão · data`
 
 ---
 
+## 2.59 · 06/12/2026 — Notificações por canal e novidades no topo
+
+- **Cada aviso escolhe o canal**: Telegram, e-mail ou os dois. No painel de
+  notificações, cada tipo (DCA, resumo semanal, relatório mensal, confirmação de
+  aporte e risco de liquidação) ganhou duas caixinhas.
+- **E-mail mensal repensado**: sem gráficos, com análise do mês — patrimônio,
+  aportes, vendas, BTC, contra o Bitcoin, empréstimo e meta.
+- **Telegram mensal novo**: o mesmo conteúdo em uma mensagem só.
+- **E-mails curtos** para DCA, resumo semanal, aporte e risco de liquidação,
+  no mesmo desenho do mensal.
+- **Alerta de liquidação** com destaque maior e **sem o botão** de abrir o
+  empréstimo.
+- **Topo**: saiu o botão "Atualizar"; entrou **Novidades** (release notes), depois
+  do modo bandido, com versão, data e o que mudou.
+
 ## 2.58 · 06/12/2026 — "?" redondo, igual ao do "Meu DCA"
 
 - O **"?"** do *Empréstimo Aave* estava com cantos arredondados de 7 px (quadrado).
