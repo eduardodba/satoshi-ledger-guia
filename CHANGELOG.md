@@ -7,6 +7,13 @@ Formato: `versão · data`
 
 ---
 
+## 2.62 · 06/12/2026 — Espaço sobrando no fim da página
+
+- O rodapé ("Satoshi Ledger vX · dados informativos…") deixava **88 px de espaço
+  vazio** embaixo no desktop — sobra do espaço reservado para a barra de
+  navegação do celular. Reduzido para 26 px.
+- No celular nada mudou: o espaço continua reservado para a barra inferior.
+
 ## 2.61 · 06/12/2026 — Novidades: ícone novo e conteúdo curado
 
 - **Ícone** do botão de novidades trocado: saiu o "sol com raios" (parecido com o
