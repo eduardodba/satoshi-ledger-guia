@@ -19,6 +19,14 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 2.71.0 · 06/12/2026 — Validar um backup antes de restaurar
+
+- Cada linha da lista ganhou **dois botões**: **Validar** e **Restaurar**.
+- **Validar** abre o zip e confere o conteúdo: planilha (`.xlsx`), dados (abas e
+  linhas), propriedades (chaves) e código (arquivos).
+- O resultado diz **"Backup íntegro — pode restaurar com segurança"** ou lista o
+  que está faltando (zip corrompido, `dados.json` ilegível, sem `planilha.xlsx`…).
+
 ## 2.70.0 · 06/12/2026 — Backup em zip único, restauração e menu organizado
 
 - **Pasta nova**: o backup passa a ficar em **`Backup`**, dentro da pasta onde a

@@ -96,6 +96,7 @@ versão, substitua **somente** os arquivos listados:
 
 | Versão | Arquivos | O que entrou |
 |---|---|---|
+| **2.71.0** | `Code.gs` | validar backup antes de restaurar |
 | **2.70.0** | `Code.gs` · `Dashboard.html` | backup em zip único, restauração e menu por categorias |
 | **2.69.5** | `Code.gs` | mensagem do verificador de backup |
 | **2.69.4** | `Code.gs` | backup do código: plano B e motivo do erro |

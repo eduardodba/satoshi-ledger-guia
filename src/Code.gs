@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '2.70.0',
+  VERSION: '2.71.0',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -3748,7 +3748,8 @@ function abrirBackup() {
       + '<td style="padding:8px 10px;border-bottom:1px solid #eef2f7;font-weight:600">' + b.dia
       + (b.dia === hoje ? ' <span style="font-size:9px;color:#0f9d6e">hoje</span>' : '') + '</td>'
       + '<td style="padding:8px 10px;border-bottom:1px solid #eef2f7;color:#6b7280;text-align:right">' + kb + ' KB</td>'
-      + '<td style="padding:8px 10px;border-bottom:1px solid #eef2f7;text-align:right">'
+      + '<td style="padding:8px 10px;border-bottom:1px solid #eef2f7;text-align:right;white-space:nowrap">'
+      + '<button onclick="validar(\'' + b.dia + '\')" style="border:1px solid #e5e7eb;background:#fff;border-radius:8px;padding:5px 10px;font:inherit;font-size:11px;cursor:pointer;margin-right:6px">Validar</button>'
       + '<button onclick="restaurar(\'' + b.dia + '\')" style="border:1px solid #e5e7eb;background:#fff;border-radius:8px;padding:5px 10px;font:inherit;font-size:11px;cursor:pointer">Restaurar</button>'
       + '</td></tr>';
   }).join('');
@@ -3766,11 +3767,17 @@ function abrirBackup() {
     + '<div style="margin-top:14px;padding:10px 12px;background:#fffbeb;border:1px solid #fde68a;border-radius:10px;color:#92400e;line-height:1.55">'
     + 'Restaurar substitui os dados atuais. O sistema faz um backup do estado atual antes de aplicar.</div>'
     + '</div>'
-    + '<script>function restaurar(dia){'
-    + 'document.getElementById("msg").textContent="Restaurando "+dia+"…";'
-    + 'google.script.run.withSuccessHandler(function(r){document.getElementById("msg").textContent=r.mensagem;})'
-    + '.withFailureHandler(function(e){document.getElementById("msg").textContent="Erro: "+e.message;})'
-    + '.restaurarBackup(dia);}<\/script>';
+    + '<script>'
+    + 'function alvo(){return document.getElementById("msg");}'
+    + 'function validar(dia){alvo().innerHTML="Conferindo "+dia+"…";'
+    + 'google.script.run.withSuccessHandler(function(r){alvo().innerHTML=r.html;})'
+    + '.withFailureHandler(function(e){alvo().innerHTML="Erro: "+e.message;})'
+    + '.validarBackup(dia);}'
+    + 'function restaurar(dia){alvo().innerHTML="Restaurando "+dia+"…";'
+    + 'google.script.run.withSuccessHandler(function(r){alvo().innerHTML=r.mensagem;})'
+    + '.withFailureHandler(function(e){alvo().innerHTML="Erro: "+e.message;})'
+    + '.restaurarBackup(dia);}'
+    + '<\/script>';
 
   SpreadsheetApp.getUi().showModalDialog(HtmlService.createHtmlOutput(html).setWidth(520).setHeight(470), 'Backup');
 }
@@ -3846,4 +3853,81 @@ function restaurarBackup(dia) {
     ok: true,
     mensagem: 'Restaurado: ' + restauradas + ' aba(s) e ' + propsAplicadas + ' propriedade(s) de ' + dia + '. Estado anterior salvo na pasta.'
   };
+}
+
+/** Confere um backup e devolve um relatório em HTML. */
+function validarBackup(dia) {
+  exigirDono_();
+  dia = String(dia || '').slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dia)) return { ok: false, html: 'Dia inválido.' };
+
+  var it = pastaBackup_().getFilesByName(BACKUP.PREFIXO + dia + '.zip');
+  if (!it.hasNext()) return { ok: false, html: 'Backup de ' + dia + ' não encontrado.' };
+  var arquivo = it.next();
+
+  var kb = Math.round(arquivo.getSize() / 1024);
+  var arquivos;
+  try {
+    arquivos = Utilities.unzip(arquivo.getBlob());
+  } catch (e) {
+    return { ok: false, html: '<b style="color:#b42318">O zip está corrompido</b><br>' + e.message };
+  }
+
+  var temDados = false, temProps = false, temXlsx = false;
+  var abas = 0, linhas = 0, chaves = 0, codigo = [];
+  var problemas = [];
+
+  arquivos.forEach(function (b) {
+    var n = b.getName();
+    if (n === 'dados.json') {
+      try {
+        var d = JSON.parse(b.getDataAsString());
+        temDados = true;
+        Object.keys(d).forEach(function (k) {
+          abas++;
+          linhas += (d[k] || []).length;
+        });
+        if (!abas) problemas.push('dados.json sem abas');
+      } catch (e) { problemas.push('dados.json ilegível'); }
+    } else if (n === 'propriedades.json') {
+      try {
+        var p = JSON.parse(b.getDataAsString());
+        temProps = true;
+        chaves = Object.keys(p).length;
+        if (!chaves) problemas.push('propriedades.json vazio');
+      } catch (e) { problemas.push('propriedades.json ilegível'); }
+    } else if (/\.xlsx$/i.test(n)) {
+      temXlsx = true;
+    } else if (/\.(js|html|json|gs)$/i.test(n) && n !== 'appsettings.json') {
+      codigo.push(n);
+    }
+  });
+
+  if (!temDados) problemas.push('não tem dados.json');
+  if (!temProps) problemas.push('não tem propriedades.json');
+  if (!temXlsx) problemas.push('não tem planilha.xlsx');
+  if (codigo.length < 5) problemas.push('poucos arquivos de código (' + codigo.length + ')');
+
+  var linha = function (ok, rotulo, detalhe) {
+    return '<tr><td style="padding:6px 0;border-bottom:1px solid #eef2f7;font-size:11px">'
+      + (ok ? '<span style="color:#0f9d6e">✅</span>' : '<span style="color:#b42318">❌</span>')
+      + ' <b>' + rotulo + '</b></td>'
+      + '<td style="padding:6px 0;border-bottom:1px solid #eef2f7;text-align:right;font-size:11px;color:#6b7280">' + detalhe + '</td></tr>';
+  };
+
+  var html = '<div style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;font-size:12px;color:#0f1720">'
+    + '<div style="font-size:13px;font-weight:800;margin-bottom:2px">Backup de ' + dia + '</div>'
+    + '<div style="font-size:10px;color:#6b7280;margin-bottom:10px">' + kb + ' KB · ' + arquivos.length + ' arquivo(s) no zip</div>'
+    + '<table style="width:100%;border-collapse:collapse">'
+    + linha(temXlsx, 'Planilha', temXlsx ? 'planilha.xlsx presente' : 'ausente')
+    + linha(temDados, 'Dados', abas + ' aba(s) · ' + linhas + ' linha(s)')
+    + linha(temProps, 'Propriedades', chaves + ' chave(s)')
+    + linha(codigo.length > 0, 'Código', codigo.length + ' arquivo(s)')
+    + '</table>'
+    + (problemas.length
+        ? '<div style="margin-top:12px;padding:9px 11px;background:#fef2f2;border:1px solid #fbd5d5;border-radius:9px;color:#b42318;line-height:1.5">' + problemas.join('<br>') + '</div>'
+        : '<div style="margin-top:12px;padding:9px 11px;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:9px;color:#065f46">Backup íntegro — pode restaurar com segurança.</div>')
+    + '</div>';
+
+  return { ok: problemas.length === 0, html: html };
 }
