@@ -96,6 +96,7 @@ versão, substitua **somente** os arquivos listados:
 
 | Versão | Arquivos | O que entrou |
 |---|---|---|
+| **2.67.3** | `Code.gs` · `Dashboard.html` | análise detalhada: resultado em faixa |
 | **2.67.2** | `Code.gs` · `Dashboard.html` | removido o recurso de instalar app |
 | **2.67.1** | `Code.gs` · `Dashboard.html` | correção do "×" do aviso de instalação |
 | **2.67.0** | `Code.gs` · `Dashboard.html` | instalar como app no celular |

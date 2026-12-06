@@ -19,6 +19,15 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 2.67.3 · 06/12/2026 — "Análise detalhada": resultado em faixa
+
+- O bloco "Sua carteira" tinha **5 cartões em uma grade de 4**, então o
+  **Resultado** ficava sozinho na segunda linha, com um vazio ao lado.
+- Agora são **4 cartões em uma linha** (Bitcoin, preço médio, custo, valor atual)
+  e o **Resultado** virou uma **faixa de largura total** embaixo, com borda na cor
+  do resultado e o percentual ao lado do valor.
+- No celular, a grade vira 2 × 2 e a faixa continua inteira.
+
 ## 2.67.2 · 06/12/2026 — Recurso de instalação removido
 
 - O aviso "Usar como app", as instruções de instalação, o ícone de tela de

@@ -175,6 +175,14 @@
     .an-cell{border:1px solid var(--border);border-radius:10px;padding:9px 11px;background:var(--surface-2);display:flex;flex-direction:column;gap:3px;min-width:0}
     .an-cell span{font-size:8px;font-weight:700;letter-spacing:.3px;text-transform:uppercase;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .an-cell b{font-size:12.5px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.25}
+    .an-cell.an-res{grid-column:1/-1;flex-direction:row;align-items:center;justify-content:space-between;gap:12px;
+      padding:10px 13px;border-left:3px solid var(--muted);background:color-mix(in srgb,var(--surface-2) 60%,var(--surface))}
+    .an-cell.an-res span{font-size:8.5px;letter-spacing:.5px}
+    .an-cell.an-res b{font-size:16px;letter-spacing:-.3px;line-height:1.2;white-space:nowrap}
+    @media(max-width:640px){
+      .an-grid{grid-template-columns:1fr 1fr}
+      .an-cell.an-res b{font-size:14px}
+    }
     .an-note{font-size:10px;color:var(--soft);line-height:1.5;margin:0 0 10px}
     .an-tab{width:100%;border-collapse:collapse;font-size:11px;font-variant-numeric:tabular-nums}
     .an-tab th{text-align:right;font-size:8px;letter-spacing:.4px;text-transform:uppercase;color:var(--soft);padding:0 0 6px;font-weight:800}
@@ -1547,7 +1555,10 @@
           cell('Preço médio',money(p.avg,cur))+
           cell('Custo investido',money(p.cost,cur))+
           cell('Valor atual',money(p.value,cur))+
-          cell('Resultado',(p.unreal>=0?'+':'−')+money(Math.abs(p.unreal),cur)+' ('+(p.unrealPct>=0?'+':'')+p.unrealPct.toFixed(1).replace('.',',')+'%)',p.unreal>=0?'var(--green)':'var(--red)')+
+          '<div class="an-cell an-res" style="border-left-color:'+(p.unreal>=0?'var(--green)':'var(--red)')+'">'+
+            '<span>Resultado</span>'+
+            '<b style="color:'+(p.unreal>=0?'var(--green)':'var(--red)')+'">'+(p.unreal>=0?'+':'−')+money(Math.abs(p.unreal),cur)+'<em style="font-style:normal;font-size:11px;color:var(--soft);margin-left:7px">('+(p.unrealPct>=0?'+':'')+p.unrealPct.toFixed(1).replace('.',',')+'%)</em></b>'+
+          '</div>'+
         '</div></div>'+
 
       '<div class="an-sec"><div class="an-h">Projeção <em>hipotética, a partir do preço atual</em></div>'+
