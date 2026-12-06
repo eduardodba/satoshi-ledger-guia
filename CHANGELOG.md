@@ -7,6 +7,12 @@ Formato: `versão · data`
 
 ---
 
+## 2.56 · 06/12/2026 — "?" do empréstimo no mesmo estilo dos outros
+
+- O **"?"** ao lado do título *Empréstimo Aave* aparecia com fundo cinza (herança
+  de botão do navegador). Agora é só o círculo com a borda, igual aos `?` dos
+  cards, e fica dourado no hover.
+
 ## 2.55 · 06/12/2026 — Explicação do empréstimo no "?" do título
 
 - Um **"?" discreto** ao lado do título **Empréstimo Aave** (e também na versão
