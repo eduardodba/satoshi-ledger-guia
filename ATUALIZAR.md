@@ -96,6 +96,7 @@ versão, substitua **somente** os arquivos listados:
 
 | Versão | Arquivos | O que entrou |
 |---|---|---|
+| **2.55** | `Code.gs` · `Dashboard.html` | explicação do empréstimo no "?" |
 | **2.54** | `Code.gs` · `Dashboard.html` | ciclo de compra acompanha aportes pós-janela |
 | **2.53** | `Code.gs` · `Dashboard.html` | meta de BTC editável (lápis) |
 | **2.52** | `Code.gs` · `Dashboard.html` | ajuste de BTC não mexe mais no preço médio |

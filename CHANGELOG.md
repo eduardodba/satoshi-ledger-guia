@@ -7,6 +7,20 @@ Formato: `versão · data`
 
 ---
 
+## 2.55 · 06/12/2026 — Explicação do empréstimo no "?" do título
+
+- Um **"?" discreto** ao lado do título **Empréstimo Aave** (e também na versão
+  compacta, para quem ainda não cadastrou) abre um guia completo:
+  - **como funciona** o empréstimo com colateral (LTV, garantia, dívida);
+  - **quando faz sentido**: com o preço perto do **Realized Price (RP)**, com
+    LTV de **10% (iniciante)**, **20% (moderado)** e **30% no máximo (arrojado)**
+    — com a queda que o BTC suporta em cada faixa;
+  - **passo a passo** do depósito de WBTC como colateral na Aave, com link para
+    **app.aave.com**;
+  - **como o pagamento funciona** (juros compostos na dívida, Repay/Withdraw);
+  - **tabela de queda até a liquidação** por LTV (10% a 50%);
+  - **riscos** (liquidação, taxa variável, contrato e rede).
+
 ## 2.54 · 06/12/2026 — Ciclo de compra acompanha quem segue aportando
 
 - **Aportes depois da janela continuam contando** no ciclo (PM do ciclo, valor
