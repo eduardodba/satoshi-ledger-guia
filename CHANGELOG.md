@@ -7,6 +7,14 @@ Formato: `versão · data`
 
 ---
 
+## 2.65 · 06/12/2026 — Privacidade na régua de custo e nas barras do empréstimo
+
+- **Onde o preço está nas bases de custo**: os valores e os nomes dos marcadores
+  (Realized price, seu PM, STH, spot) entram no borrão, no desktop e na lista do
+  celular.
+- **Empréstimo Aave**: as barras de health factor e LTV e o trilho de preço
+  (pago / hoje / liquidação) também ficam borrados.
+
 ## 2.64 · 06/12/2026 — Canais de aviso como interruptores
 
 - Em **Tipos de aviso**, as caixinhas de marcar viraram **interruptores** iguais

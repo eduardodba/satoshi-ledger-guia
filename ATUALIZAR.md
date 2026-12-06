@@ -96,6 +96,7 @@ versão, substitua **somente** os arquivos listados:
 
 | Versão | Arquivos | O que entrou |
 |---|---|---|
+| **2.65** | `Code.gs` · `Dashboard.html` | privacidade na régua e nas barras do Aave |
 | **2.64** | `Code.gs` · `Dashboard.html` | canais de aviso como interruptores |
 | **2.63** | `Code.gs` · `Dashboard.html` | privacidade no DCA e nas movimentações |
 | **2.62** | `Code.gs` · `Dashboard.html` | espaço vazio no fim da página |
