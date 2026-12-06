@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '2.69.0',
+  VERSION: '2.69.1',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -165,6 +165,7 @@ function onOpen() {
     .addItem('Padronizar abas (formato)', 'padronizarPlanilha')
     .addItem('Fazer backup agora', 'backupDiario')
     .addItem('Abrir pasta de backup', 'abrirPastaBackup')
+    .addItem('Verificar backup', 'verificarBackup')
     .addItem('Reconstruir históricos', 'rebuildHistories')
     .addItem('Backup + reconstruir históricos', 'backupAndRebuildHistories')
     .addSeparator()
@@ -3623,6 +3624,10 @@ function limparBackupsAntigos_(pasta) {
   while (it.hasNext()) {
     var f = it.next();
     var nome = f.getName();
+    var ehBackup = nome.indexOf(BACKUP.PREFIXO_PLANILHA) === 0 ||
+                   nome.indexOf(BACKUP.PREFIXO_PROPRIEDADES) === 0 ||
+                   nome.indexOf(BACKUP.PREFIXO_CODIGO) === 0;
+    if (!ehBackup) continue;
     var m = nome.match(/(\d{4}-\d{2}-\d{2})/);
     var dia = m ? m[1] : Utilities.formatDate(f.getDateCreated(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
     if (dia < limiteIso) {
@@ -3634,6 +3639,7 @@ function limparBackupsAntigos_(pasta) {
 
 /** Backup completo. Roda no gatilho diário. */
 function backupDiario() {
+  try { garantirTriggerBackup_(); } catch (e) {}
   var pasta = pastaBackup_();
   var dia = hojeBackup_();
   var feito = { dia: dia, pasta: pasta.getName() };
@@ -3665,4 +3671,69 @@ function garantirTriggerBackup_() {
   }
   ScriptApp.newTrigger('backupDiario').timeBased().atHour(3).everyDays(1).create();
   return true;
+}
+
+/**
+ * Confere o que existe na pasta de backup e devolve um relatório legível.
+ * Mostra no menu: o que está guardado, de que dia e o que ficou de fora.
+ */
+function verificarBackup() {
+  var pasta = pastaBackup_();
+  var hoje = hojeBackup_();
+  var limite = new Date();
+  limite.setDate(limite.getDate() - BACKUP.DIAS);
+  var limiteIso = Utilities.formatDate(limite, Session.getScriptTimeZone(), 'yyyy-MM-dd');
+
+  var dias = {};
+  var it = pasta.getFiles();
+  while (it.hasNext()) {
+    var f = it.next();
+    var nome = f.getName();
+    var m = nome.match(/(\d{4}-\d{2}-\d{2})/);
+    if (!m) continue;
+    var dia = m[1];
+    if (!dias[dia]) dias[dia] = { planilha: false, propriedades: false, codigo: false };
+    if (nome.indexOf(BACKUP.PREFIXO_PLANILHA) === 0) dias[dia].planilha = true;
+    if (nome.indexOf(BACKUP.PREFIXO_PROPRIEDADES) === 0) dias[dia].propriedades = true;
+    if (nome.indexOf(BACKUP.PREFIXO_CODIGO) === 0) dias[dia].codigo = true;
+  }
+
+  var lista = Object.keys(dias).sort().reverse();
+  var linhas = lista.map(function (d) {
+    var x = dias[d];
+    var vencido = d < limiteIso;
+    return '<tr>'
+      + '<td style="padding:6px 10px;border-bottom:1px solid #eef2f7;font-weight:600;color:' + (vencido ? '#b42318' : '#0f1720') + '">' + d + (d === hoje ? ' <span style="font-size:9px;color:#0f9d6e">hoje</span>' : '') + '</td>'
+      + '<td style="padding:6px 10px;border-bottom:1px solid #eef2f7;text-align:center">' + (x.planilha ? '✅' : '❌') + '</td>'
+      + '<td style="padding:6px 10px;border-bottom:1px solid #eef2f7;text-align:center">' + (x.propriedades ? '✅' : '❌') + '</td>'
+      + '<td style="padding:6px 10px;border-bottom:1px solid #eef2f7;text-align:center">' + (x.codigo ? '✅' : '—') + '</td>'
+      + '</tr>';
+  }).join('');
+
+  var hojeInfo = dias[hoje] || {};
+  var resumo = [];
+  if (!dias[hoje]) resumo.push('Nenhum backup de hoje.');
+  if (dias[hoje] && !hojeInfo.propriedades) resumo.push('As propriedades não foram salvas hoje.');
+  if (dias[hoje] && !hojeInfo.codigo) resumo.push('O código não foi salvo (escopo do Apps Script não autorizado) — ele segue versionado no GitHub.');
+
+  var html = '<div style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;font-size:12px;color:#0f1720;padding:4px">'
+    + '<div style="font-size:14px;font-weight:800;margin-bottom:2px">Verificação do backup</div>'
+    + '<div style="font-size:10px;color:#6b7280;margin-bottom:12px">Pasta: <b>' + pasta.getName() + '</b> · guarda ' + BACKUP.DIAS + ' dias · corte em ' + limiteIso + '</div>'
+    + (linhas
+        ? '<table style="width:100%;border-collapse:collapse;font-size:11px"><tr>'
+          + '<th style="text-align:left;padding:6px 10px;font-size:8px;letter-spacing:.6px;text-transform:uppercase;color:#8b98ab;border-bottom:1px solid #e8ecf2">Dia</th>'
+          + '<th style="padding:6px 10px;font-size:8px;letter-spacing:.6px;text-transform:uppercase;color:#8b98ab;border-bottom:1px solid #e8ecf2">Planilha</th>'
+          + '<th style="padding:6px 10px;font-size:8px;letter-spacing:.6px;text-transform:uppercase;color:#8b98ab;border-bottom:1px solid #e8ecf2">Propriedades</th>'
+          + '<th style="padding:6px 10px;font-size:8px;letter-spacing:.6px;text-transform:uppercase;color:#8b98ab;border-bottom:1px solid #e8ecf2">Código</th>'
+          + '</tr>' + linhas + '</table>'
+        : '<div style="padding:14px;background:#fef2f2;border:1px solid #fbd5d5;border-radius:10px;color:#b42318">Nenhum backup encontrado na pasta.</div>')
+    + (resumo.length
+        ? '<div style="margin-top:12px;padding:10px 12px;background:#fffbeb;border:1px solid #fde68a;border-radius:10px;color:#92400e;line-height:1.55">' + resumo.join('<br>') + '</div>'
+        : '<div style="margin-top:12px;padding:10px 12px;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:10px;color:#065f46;line-height:1.55">Backup de hoje completo: planilha e propriedades.</div>')
+    + '<div style="margin-top:12px"><a href="' + pasta.getUrl() + '" target="_blank" style="color:#b45309">Abrir a pasta no Drive →</a></div>'
+    + '</div>';
+
+  var saida = HtmlService.createHtmlOutput(html).setWidth(560).setHeight(520);
+  SpreadsheetApp.getUi().showModalDialog(saida, 'Verificar backup');
+  return { dias: lista, hoje: dias[hoje] || null, corte: limiteIso };
 }

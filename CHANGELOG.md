@@ -19,6 +19,14 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 2.69.1 · 06/12/2026 — Conferir o backup pelo menu
+
+- Menu novo: **Verificar backup** — abre um quadro com uma linha por dia,
+  mostrando o que foi salvo (planilha, propriedades, código) e o corte dos 7 dias.
+- **Fazer backup agora** passa a criar o gatilho diário na primeira execução
+  (antes só o *Configurar / atualizar projeto* criava).
+- A limpeza de 7 dias não mexe mais no `LEIA-ME.txt` da pasta.
+
 ## 2.69.0 · 06/12/2026 — Backup automático diário (7 dias)
 
 - **Todo dia às 3h**, o projeto copia para a pasta **"Satoshi Ledger · Backup"**
