@@ -7,6 +7,17 @@ Formato: `versão · data`
 
 ---
 
+## 2.52 · 06/12/2026 — Ajuste de BTC não mexe mais no preço médio
+
+- **"Ajuste BTC"** (correção de quantidade por taxas, poeira, sats perdidos) não é
+  compra nem venda. Agora ele **preserva o preço médio**: o custo acompanha a
+  quantidade na mesma proporção.
+- Antes o ajuste tirava BTC **mantendo o custo**, o que **inflava o PM** — no seu
+  caso, os dois ajustes de 0,0458 BTC jogavam o PM de US$ 61.872 para US$ 64.542.
+- A **linha do preço médio do gráfico** passou a usar a mesma regra.
+- Efeito colateral esperado: o resultado da carteira melhora na mesma medida (o
+  custo da posição cai junto com a quantidade).
+
 ## 2.51 · 05/12/2026 — Seção do empréstimo discreta para quem não usa Aave
 
 - Quem **não tem empréstimo cadastrado** via um bloco grande ("Nenhum empréstimo
