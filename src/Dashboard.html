@@ -833,7 +833,7 @@
                 <button class="icon-btn" onclick="togglePrivacy()" title="Privacidade"><svg id="privacyIcon" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
         <button class="icon-btn" onclick="toggleTheme()" title="Tema"><svg id="themeIcon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
       
-        <button class="bandit-btn" id="banditBtn" onclick="openBanditMode()" title="Modo bandido — compras para reportar na Receita" aria-label="Modo bandido"><svg class="bandit-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6c4.3 0 7.1 3 7.1 7v3c0 3.4-3.1 6.2-7.1 6.2s-7.1-2.8-7.1-6.2v-3c0-4 2.8-7 7.1-7Z" mask="url(#banditMask)"/></svg></button><button class="icon-btn rel-btn" id="relBtn" onclick="openReleaseNotes()" title="Novidades das últimas versões" aria-label="Novidades das últimas versões"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v2M12 19v2M5 12H3M21 12h-2M6.3 6.3 4.9 4.9M19.1 19.1l-1.4-1.4M6.3 17.7 4.9 19.1M19.1 4.9l-1.4 1.4"/><circle cx="12" cy="12" r="3.4"/></svg></button></div>
+        <button class="bandit-btn" id="banditBtn" onclick="openBanditMode()" title="Modo bandido — compras para reportar na Receita" aria-label="Modo bandido"><svg class="bandit-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6c4.3 0 7.1 3 7.1 7v3c0 3.4-3.1 6.2-7.1 6.2s-7.1-2.8-7.1-6.2v-3c0-4 2.8-7 7.1-7Z" mask="url(#banditMask)"/></svg></button><button class="icon-btn rel-btn" id="relBtn" onclick="openReleaseNotes()" title="Novidades das últimas versões" aria-label="Novidades das últimas versões"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/><path d="M10.5 13h6M10.5 16.5h4"/></svg></button></div>
     </header>
 
     <main>
@@ -994,7 +994,7 @@
 
   <div class="modal" id="relModal" onclick="modalBackdrop(event,'relModal')"><div class="modal-box" style="max-width:540px">
     <div class="modal-head"><h3>Novidades</h3><button class="close-btn" onclick="closeModal('relModal')">×</button></div>
-    <p class="form-help" style="margin:0 0 10px">O que entrou em cada versão. A versão em uso aparece no selo do topo.</p>
+    <p class="form-help" style="margin:0 0 10px">Só o que muda o uso: recurso novo, funcionalidade e regra de cálculo. Ajustes visuais ficam no changelog do repositório.</p>
     <div class="rel-list" id="relList"></div>
     <div class="modal-actions"><button class="soft-btn" onclick="closeModal('relModal')">Fechar</button></div></div></div>
 
@@ -3278,44 +3278,44 @@
   function openAaveHelp(){openModal('aaveHelpModal')}
 
   // ---- Novidades (release notes) -------------------------------------------
+  // Só entra aqui o que muda o USO: recurso novo, funcionalidade, regra de
+  // cálculo. Ajuste de cor, botão, espaçamento e afins fica no CHANGELOG.
   const NOVIDADES=[
-    {v:'2.59',d:'06/12',t:'Relatório mensal repensado (e-mail e Telegram)',b:[
-      'E-mail novo: patrimônio, aportes, vendas, BTC no mês, contra o Bitcoin, empréstimo e meta — sem gráficos.',
-      'Telegram mensal no mesmo conteúdo, em uma mensagem só.',
-      'Escolha por aviso se ele chega no Telegram, no e-mail ou nos dois.']},
-    {v:'2.58',d:'06/12',t:'"?" do empréstimo redondo',b:[
-      'O botão de ajuda do Empréstimo Aave ficou igual ao do "Meu DCA": círculo de 20 px.']},
-    {v:'2.57',d:'06/12',t:'Ajuda do empréstimo no formato do DCA',b:[
-      'Botão quadradinho com borda e fundo suave, alinhado ao título.']},
-    {v:'2.56',d:'06/12',t:'"?" sem fundo cinza',b:[
-      'O botão de ajuda não herda mais o fundo padrão do navegador.']},
-    {v:'2.55',d:'06/12',t:'Guia completo da operação Aave no "?"',b:[
+    {v:'2.59',d:'06/12',t:'Notificações por canal e relatório mensal novo',b:[
+      'Cada aviso escolhe onde chega: Telegram, e-mail ou os dois.',
+      'E-mail mensal repensado: aportes, vendas, BTC, contra o Bitcoin, empréstimo e meta — sem gráficos.',
+      'Mesmo conteúdo no Telegram, em uma mensagem só.',
+      'Botão "Novidades" no topo, com o que entrou em cada versão.']},
+    {v:'2.55',d:'06/12',t:'Guia completo do empréstimo no "?"',b:[
       'Como funciona, quando faz sentido (perto do RP), LTV por perfil (10/20/30%),',
-      'passo a passo com link da Aave, como o pagamento funciona, tabela de queda e riscos.']},
+      'passo a passo com o link da Aave, como o pagamento funciona, tabela de queda e riscos.']},
     {v:'2.54',d:'06/12',t:'Ciclo de compra acompanha quem segue aportando',b:[
-      'Aportes depois da janela continuam contando no ciclo.',
+      'Aportes depois da janela continuam contando no ciclo (PM, aportado, gráfico).',
       'O ciclo só encerra na primeira venda.',
-      'O card mostra "Depois da janela: N aportes · US$ X".']},
+      'O card mostra quantos aportes vieram depois da janela.']},
     {v:'2.53',d:'06/12',t:'Meta de BTC editável',b:[
       'Lápis ao lado de "Próxima meta" para digitar a meta ou voltar ao automático.']},
     {v:'2.52',d:'06/12',t:'Ajuste de BTC não mexe mais no preço médio',b:[
       'Ajuste é correção de quantidade, não compra nem venda: o PM é preservado.',
-      'No caso real, o PM voltou de US$ 64.542 para US$ 61.872.']},
-    {v:'2.51',d:'05/12',t:'Seção do empréstimo discreta sem empréstimo',b:[
-      'Quem não usa Aave vê uma linha só, em vez de um bloco de 200 px.']},
-    {v:'2.50',d:'05/12',t:'Efeito da tela de carregamento',b:[
-      'Brilho dourado no lucro; vermelho no prejuízo; sem a "gota" no prejuízo.']},
-    {v:'2.49',d:'05/12',t:'Sinal da carteira na abertura',b:[
-      'O efeito aparece antes de sincronizar, usando o último resultado conhecido.']},
-    {v:'2.48',d:'05/12',t:'Filtros recolhidos no celular',b:[
-      'Período, moeda e investidor atrás de um ícone de funil — patrimônio sobe na tela.']},
-    {v:'2.47',d:'05/12',t:'Planilha padronizada',b:[
-      'Aba IRPF com as 9 colunas da Aportes e Histórico Mensal formatado.',
-      'Menu "Padronizar abas (formato)".']},
-    {v:'2.45',d:'05/12',t:'Tooltip das bolinhas do gráfico',b:[
-      'Total, quantidade e PM pago do dia ao passar o mouse.']},
-    {v:'2.43',d:'05/12',t:'Preço médio recalculado do ledger',b:[
-      'A linha do PM deixou de vir do retrato diário e passou a ser calculada dos aportes.']}
+      'Muda números: no caso real, o PM voltou de US$ 64.542 para US$ 61.872.']},
+    {v:'2.47',d:'05/12',t:'Padronizar abas (menu novo)',b:[
+      'Comando que reaplica o padrão nas quatro abas da planilha de uma vez.',
+      'Aba IRPF passa a ter as mesmas 9 colunas da Aportes.']},
+    {v:'2.46',d:'05/12',t:'Investidor no empréstimo e colateral editável',b:[
+      'Campo Investidor no cadastro do Aave — é ele que entra nos aportes ao liquidar.',
+      'Linha do colateral no extrato ganhou câmbio do dia, variação e ações de editar/excluir.']},
+    {v:'2.45',d:'05/12',t:'Tooltip nas bolinhas do gráfico',b:[
+      'Passar o mouse mostra total, quantidade e PM pago do dia.']},
+    {v:'2.42',d:'05/12',t:'Uma bolinha por dia no gráfico',b:[
+      'Movimentações do mesmo dia viram uma bolha só, no preço médio do dia.']},
+    {v:'2.41',d:'05/12',t:'Colateral no gráfico de preço',b:[
+      'Os lotes em colateral aparecem em bolhas violetas, separados das compras.']},
+    {v:'2.40',d:'05/12',t:'Colateral no extrato e liquidação como compra + venda',b:[
+      'Cada lote em colateral aparece em Movimentações como linha "Colateral" (sem entrar no PM).',
+      'Ao liquidar, os lotes viram compras e a dívida vira uma venda de BTC.']},
+    {v:'2.39',d:'04/12',t:'Empréstimo Aave',b:[
+      'Seção de crédito colateralizado: garantia, dívida, health factor, LTV e liquidação.',
+      'Aviso de risco no Telegram de hora em hora, com margem de 40%.']}
   ];
   function openReleaseNotes(){
     const box=$('relList');

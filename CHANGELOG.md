@@ -7,6 +7,14 @@ Formato: `versão · data`
 
 ---
 
+## 2.61 · 06/12/2026 — Novidades: ícone novo e conteúdo curado
+
+- **Ícone** do botão de novidades trocado: saiu o "sol com raios" (parecido com o
+  de tema) e entrou o **documento com linhas**.
+- **Conteúdo curado**: a lista passa a mostrar **só o que muda o uso** — recurso
+  novo, funcionalidade e regra de cálculo. Ajuste de cor, botão ou espaçamento
+  não entra mais; fica no `CHANGELOG.md`.
+
 ## 2.60 · 06/12/2026 — Ajustes de celular e guia de atualização
 
 - **Notificações no celular**: cada aviso agora empilha — título e descrição em

@@ -96,6 +96,7 @@ versão, substitua **somente** os arquivos listados:
 
 | Versão | Arquivos | O que entrou |
 |---|---|---|
+| **2.61** | `Code.gs` · `Dashboard.html` | novidades: ícone e conteúdo curado |
 | **2.60** | `Code.gs` · `Dashboard.html` | notificações no celular + guia de atualização |
 | **2.59** | `Code.gs` · `Dashboard.html` · `Email.gs` | notificações por canal + novidades no topo |
 | **2.58** | `Code.gs` · `Dashboard.html` | "?" do empréstimo redondo |
