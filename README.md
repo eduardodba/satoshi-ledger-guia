@@ -350,7 +350,7 @@ Veja o histórico completo em **[CHANGELOG.md](CHANGELOG.md)**.
 
 ## Telas do dashboard
 
-Todas as capturas abaixo usam o **tema escuro** e **dados fictícios**.
+Todas as capturas abaixo usam o **tema escuro** e **dados fictícios** — nenhum valor real.
 
 ### Computador
 
@@ -373,6 +373,10 @@ Todas as capturas abaixo usam o **tema escuro** e **dados fictícios**.
 **Notificações** (ícone de sino no topo) — cada aviso escolhe o canal
 
 ![Notificações](images/pc-notificacoes.jpg)
+
+**Empréstimo Aave** (só aparece se você cadastrar um)
+
+![Empréstimo Aave](images/pc-aave.jpg)
 
 **Régua de medição** (duplo clique no gráfico → botão Régua)
 
