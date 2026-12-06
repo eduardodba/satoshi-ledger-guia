@@ -649,6 +649,21 @@
     .bp-empty p{margin:6px 0 14px;font-size:11px;color:var(--muted);line-height:1.5}
     .bp-empty button{border:1px solid rgba(247,147,26,.35);background:rgba(247,147,26,.10);color:var(--btc);font:inherit;font-weight:700;font-size:11px;padding:8px 14px;border-radius:9px;cursor:pointer}
     /* ---- Empréstimo colateralizado (Aave) ---- */
+    .av-help{font-size:10.5px;line-height:1.6;color:var(--muted);max-height:54vh;overflow:auto;padding-right:6px}
+    .av-help h4{font-size:9.5px;text-transform:uppercase;letter-spacing:.8px;color:var(--text);margin:15px 0 5px;font-weight:800}
+    .av-help h4:first-child{margin-top:0}
+    .av-help p{margin:0 0 7px}
+    .av-help ul,.av-help ol{margin:0 0 7px;padding-left:16px}
+    .av-help li{margin:0 0 3px}
+    .av-help b{color:var(--text);font-weight:700}
+    .av-help table{width:100%;border-collapse:collapse;margin:5px 0 8px;font-size:9.5px}
+    .av-help th{text-align:left;color:var(--soft);font-weight:750;text-transform:uppercase;letter-spacing:.5px;font-size:8px;padding:4px 6px;border-bottom:1px solid var(--border)}
+    .av-help td{padding:4px 6px;border-bottom:1px solid var(--border);white-space:nowrap}
+    .av-help a{color:var(--btc);text-decoration:none}
+    .av-help a:hover{text-decoration:underline}
+    .av-help .warn{color:var(--red)}
+    .section-title .av-q{width:16px;height:16px;font-size:9px;vertical-align:middle;margin-top:-6px;opacity:.75;transition:opacity .15s,color .15s}
+    .section-title .av-q:hover{opacity:1;color:var(--btc);border-color:var(--btc)}
     .hd-actions{display:flex;gap:8px;align-items:center}
     .hd-actions button{font-size:10px;padding:8px 12px}
     .av-card{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:15px 20px 16px}
@@ -887,7 +902,7 @@
       </section>
 
       <section id="aave" class="hidden">
-        <div class="section-head"><div><div class="section-kicker">Crédito colateralizado</div><h2 class="section-title">Empréstimo Aave</h2></div><div class="hd-actions" id="aaveActions" style="display:none"><button class="soft-btn" onclick="openAaveModal()">✎ Editar dados</button><button class="primary-btn" onclick="openAavePayModal()">Liquidar dívida</button></div></div>
+        <div class="section-head"><div><div class="section-kicker">Crédito colateralizado</div><h2 class="section-title">Empréstimo Aave <button type="button" class="av-q" onclick="openAaveHelp()" title="Como funciona o empréstimo" aria-label="Como funciona o empréstimo" style="margin-left:2px">?</button></h2></div><div class="hd-actions" id="aaveActions" style="display:none"><button class="soft-btn" onclick="openAaveModal()">✎ Editar dados</button><button class="primary-btn" onclick="openAavePayModal()">Liquidar dívida</button></div></div>
         <div id="aaveBody"></div>
       </section>
 
@@ -952,6 +967,60 @@
       <div class="field full"><div class="form-help" id="coinDelta"></div></div>
     </div>
     <div class="modal-actions"><button class="soft-btn" onclick="closeModal('coinModal')">Cancelar</button><button class="primary-btn" id="saveCoinBtn" onclick="saveCoin()">Salvar ajuste</button></div></div></div>
+
+  <div class="modal" id="aaveHelpModal" onclick="modalBackdrop(event,'aaveHelpModal')"><div class="modal-box" style="max-width:580px">
+    <div class="modal-head"><h3>Empréstimo com colateral (Aave)</h3><button class="close-btn" onclick="closeModal('aaveHelpModal')">×</button></div>
+    <div class="av-help">
+      <h4>Como funciona</h4>
+      <p>Você <b>deposita BTC na Aave como garantia</b> (colateral) e <b>toma USDT emprestado</b> contra ela. O BTC continua seu — fica travado no contrato enquanto a dívida existir. Os juros correm sobre o valor emprestado, e você pode quitar e retirar a garantia quando quiser.</p>
+      <p>A conta que importa é o <b>LTV</b>: <b>dívida ÷ valor da garantia</b>. É o quanto você já usou da garantia. Quanto menor, mais longe da liquidação você fica.</p>
+
+      <h4>Quando faz sentido fazer</h4>
+      <p>A Aave só compensa se você <b>acredita em alta</b> e quer mais exposição sem vender BTC. O momento clássico é com o preço <b>próximo do Realized Price (RP)</b> — a régua "Onde o preço está nas bases de custo" mostra onde ele está. Comprar alavancado no topo é o caminho mais curto para a liquidação.</p>
+      <table>
+        <tr><th>Perfil</th><th>LTV sugerido</th><th>Health factor inicial</th><th>BTC pode cair até</th></tr>
+        <tr><td>Iniciante</td><td><b>10%</b></td><td>8,5</td><td>−88%</td></tr>
+        <tr><td>Moderado</td><td><b>20%</b></td><td>4,3</td><td>−76%</td></tr>
+        <tr><td>Arrojado (máx.)</td><td><b>30%</b></td><td>2,8</td><td>−65%</td></tr>
+      </table>
+      <p>Acima de 30% a margem fica curta: uma queda de 40% já coloca a posição em risco. O limiar de liquidação do WBTC na Aave é <b>85%</b> — é esse número que define a conta acima.</p>
+
+      <h4>Como fazer (passo a passo)</h4>
+      <ol>
+        <li>Compre <b>WBTC</b> (BTC na rede Ethereum ou L2) — corretora ou bridge, a partir do BTC que você já tem.</li>
+        <li>Acesse <b><a href="https://app.aave.com" target="_blank" rel="noopener">app.aave.com</a></b> e conecte a carteira.</li>
+        <li><b>Supply WBTC</b> e marque “Use as collateral”. Isso é o depósito da garantia.</li>
+        <li><b>Borrow USDT</b> no valor que corresponde ao seu LTV alvo (ex.: 20% do valor depositado).</li>
+        <li>Use o USDT para <b>comprar mais BTC</b> onde achar melhor e registre a compra aqui na seção.</li>
+        <li>Cadastre no dashboard: cada compra (data, BTC, preço pago, colateral) e o total emprestado com a dívida de hoje.</li>
+      </ol>
+
+      <h4>Como o pagamento funciona</h4>
+      <p>Não existe boleto nem parcela: os juros são <b>compostos e acumulam na própria dívida</b> (taxa variável, hoje na casa de 3%–5% ao ano em USDT). Sua dívida cresce sozinha — o card mostra isso em <b>juros corridos</b> (dívida de hoje − total emprestado).</p>
+      <p>Para encerrar: <b>Repay</b> (paga a dívida) e depois <b>Withdraw</b> (retira a garantia). No dashboard, o botão <b>Liquidar dívida</b> registra isso no ledger: as compras entram com a data e o preço de cada lote, e a dívida vira uma venda de BTC — o que sobra é o seu BTC líquido.</p>
+
+      <h4>Quanto o BTC pode cair</h4>
+      <p>Com limiar de 85%, a queda até a liquidação é <b>1 − (LTV ÷ 0,85)</b>:</p>
+      <table>
+        <tr><th>LTV</th><th>Preço de liquidação</th><th>Queda até liquidar</th></tr>
+        <tr><td>10%</td><td>11,8% do preço atual</td><td><b>−88%</b></td></tr>
+        <tr><td>20%</td><td>23,5% do preço atual</td><td><b>−76%</b></td></tr>
+        <tr><td>30%</td><td>35,3% do preço atual</td><td><b>−65%</b></td></tr>
+        <tr><td>40%</td><td>47,1% do preço atual</td><td>−53%</td></tr>
+        <tr><td>50%</td><td>58,8% do preço atual</td><td>−41%</td></tr>
+      </table>
+      <p>O card mostra exatamente o seu número: <b>Liquidação</b> (preço que aciona) e <b>“BTC pode cair X%”</b>.</p>
+
+      <h4>Riscos</h4>
+      <ul>
+        <li class="warn"><b>Liquidação:</b> se o preço cruzar o limite, o protocolo vende sua garantia com penalidade — você não recebe aviso, o contrato executa.</li>
+        <li><b>Taxa variável:</b> os juros podem subir com a utilização do mercado.</li>
+        <li><b>Risco de contrato e de rede:</b> o BTC fica num smart contract; bug ou problema no WBTC afeta a garantia.</li>
+        <li><b>Alavancagem corta os dois lados:</b> na alta rende mais; na queda, acelera a perda.</li>
+      </ul>
+      <p>O aviso de risco do dashboard (Telegram, de hora em hora) existe justamente para você agir antes: ele dispara quando falta menos de <b>40%</b> de queda para a liquidação.</p>
+    </div>
+    <div class="modal-actions"><button class="soft-btn" onclick="closeModal('aaveHelpModal')">Fechar</button></div></div></div>
 
   <div class="modal" id="goalModal" onclick="modalBackdrop(event,'goalModal')"><div class="modal-box" style="max-width:400px">
     <div class="modal-head"><h3>Meta de BTC</h3><button class="close-btn" onclick="closeModal('goalModal')">×</button></div>
@@ -1817,7 +1886,7 @@
     const act=$('aaveActions');
     if(act)act.style.display=c?'flex':'none';
     if(!c){
-      el.innerHTML='<article class="card av-empty"><div class="av-empty-tx"><strong>Empréstimo Aave</strong><span>Usa crédito colateralizado? Acompanhe garantia, dívida e risco de liquidação — sem mexer no preço médio do seu BTC.</span></div><button class="soft-btn" onclick="openAaveModal()">Cadastrar</button></article>';
+      el.innerHTML='<article class="card av-empty"><div class="av-empty-tx"><strong>Empréstimo Aave <button type="button" class="av-q" onclick="openAaveHelp()" title="Como funciona o empréstimo" aria-label="Como funciona o empréstimo">?</button></strong><span>Usa crédito colateralizado? Acompanhe garantia, dívida e risco de liquidação — sem mexer no preço médio do seu BTC.</span></div><button class="soft-btn" onclick="openAaveModal()">Cadastrar</button></article>';
       return;
     }
     const q=t=>'<span class="av-q" data-tip="'+t+'" onclick="aaveTip(event,this)">?</span>';
@@ -3176,6 +3245,8 @@
     const g=(Math.floor((q+1e-9)/GOAL_STEP)+1)*GOAL_STEP;
     return Math.round(g/GOAL_STEP)*GOAL_STEP;
   }
+  function openAaveHelp(){openModal('aaveHelpModal')}
+
   function openGoalModal(){
     $('goalInput').value=state.goalBtc>0?String(state.goalBtc):'';
     updateGoalPreview();
