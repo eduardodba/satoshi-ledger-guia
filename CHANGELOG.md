@@ -19,6 +19,19 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 2.73.0 · 07/12/2026 — Tela "Sobre"
+
+- O botão do topo (antes "Novidades") virou **Sobre**, com ícone de **"i"**.
+- A tela traz:
+  - **o que o projeto é e por quê** (controle do patrimônio em Bitcoin, privacidade,
+    dados só na sua conta Google);
+  - quatro selos — Bitcoin only · Código aberto · Sem terceiros · Acesso restrito;
+  - **formas de contribuir** com Lightning, Onchain, Liquid e Pix, cada uma com
+    ícone e botão **Copiar**;
+  - **Novidades** logo abaixo, na mesma lista de antes.
+- Logos embutidos no HTML (3,7 a 9 KB cada), sem arquivo externo.
+- Barra de rolagem fina e arredondada, encostada na borda do card.
+
 ## 2.72.3 · 07/12/2026 — Tabela da versão volta às Novidades
 
 - Ao mover a tabela da numeração para dentro da área que rola, ela **sumiu**: o

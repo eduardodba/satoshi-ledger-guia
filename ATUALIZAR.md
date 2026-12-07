@@ -96,6 +96,7 @@ versão, substitua **somente** os arquivos listados:
 
 | Versão | Arquivos | O que entrou |
 |---|---|---|
+| **2.73.0** | `Code.gs` · `Dashboard.html` | tela Sobre com formas de contribuir |
 | **2.72.3** | `Code.gs` · `Dashboard.html` | tabela da versão nas Novidades |
 | **2.72.2** | `Code.gs` · `Dashboard.html` | novidades com uma barra de rolagem |
 | **2.72.1** | `Code.gs` (remover `GravaHistoricoDario` e `ResumoMensal`) | arquivos legados excluídos |
