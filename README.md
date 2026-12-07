@@ -5,7 +5,7 @@ a planilha é o banco de dados, o Google Apps Script é o servidor e o dashboard
 uma página web publicada por ele (funciona no computador e no celular).
 
 Este repositório é um **guia de montagem do zero**, para quem nunca programou.
-Você vai copiar dois arquivos, colar no Google, publicar e usar. Nenhuma
+Você vai copiar cinco arquivos de código (mais o manifesto), colar no Google, publicar e usar. Nenhuma
 assinatura, nenhum servidor, nenhum cartão de crédito — só uma conta Google
 (e, opcionalmente, um bot no Telegram).
 
@@ -87,8 +87,6 @@ chave de API paga ou conhecimento em programação.
 | [`src/Code.gs`](src/Code.gs) | `Code` (o `Código.gs` que já existe) | Script | **sim** |
 | [`src/Dashboard.html`](src/Dashboard.html) | `Dashboard` | **HTML** | **sim** |
 | [`src/Email.gs`](src/Email.gs) | `Email` | Script | **sim** |
-| [`src/ResumoMensal.gs`](src/ResumoMensal.gs) | `ResumoMensal` | Script | opcional |
-| [`src/GravaHistoricoDario.gs`](src/GravaHistoricoDario.gs) | `GravaHistoricoDario` | Script | opcional |
 | [`src/GravaHistoricoMensal.gs`](src/GravaHistoricoMensal.gs) | `GravaHistoricoMensal` | Script | opcional |
 | [`src/Cotacao.gs`](src/Cotacao.gs) | `Cotacao` | Script | opcional |
 
@@ -132,7 +130,7 @@ Cada documento abaixo repete esses apontamentos no ponto exato, com o bloco
    (sem `.html` no nome).
 5. Copie o conteúdo de [`src/Dashboard.html`](src/Dashboard.html) e cole nele.
 6. Crie os demais scripts — **Arquivos → + → Script** — com estes nomes:
-   `Email`, `ResumoMensal`, `GravaHistoricoDario`, `GravaHistoricoMensal`,
+   `Email`, `GravaHistoricoMensal`,
    `Cotacao`. Cole o arquivo de mesmo nome de `src/`.
 
 > Só `Code`, `Dashboard` e `Email` são obrigatórios. Os outros três habilitam
@@ -334,24 +332,10 @@ por versão e o que fazer se der erro estão em **[ATUALIZAR.md](ATUALIZAR.md)**
 
 ## Novidades
 
-Veja o histórico completo em **[CHANGELOG.md](CHANGELOG.md)**.
+No dashboard, o botão **Sobre** (ícone "i" no topo) mostra a lista curada do que entrou em cada versão — só recursos, sem acabamentos — a partir da 2.59.
 
-**Últimas atualizações (dez/2026):**
+O histórico completo, incluindo acabamentos, está em **[CHANGELOG.md](CHANGELOG.md)**.
 
-| Versão | O que entrou |
-|---|---|
-| **2.50** | efeito da tela de carregamento: brilho no lucro, vermelho no prejuízo |
-| **2.49** | tela de carregamento mostra o sinal da carteira |
-| **2.48** | filtros recolhidos no celular (patrimônio sobe) |
-| **2.47** | planilha padronizada: IRPF com 9 colunas e Histórico Mensal formatado |
-| **2.46** | investidor no empréstimo e colateral editável no extrato |
-| **2.45** | tooltip nas bolinhas do gráfico (quantidade e PM pago) |
-| **2.44** | ajustes deixam de virar bolinha perdida no gráfico |
-| **2.43** | linha do preço médio recalculada do ledger (sem degraus) |
-| **2.42** | uma bolinha por dia no gráfico, no preço médio do dia |
-| **2.41** | colateral do empréstimo no gráfico de preço |
-| **2.40** | colateral no extrato e liquidação como compra + venda |
-| **2.39** | empréstimo Aave: cadastro por movimentações e aviso de risco |
 
 ## Telas do dashboard
 
@@ -465,8 +449,6 @@ README.md                  → este guia
 src/Code.gs                → servidor (obrigatório)
 src/Dashboard.html         → interface (obrigatório)
 src/Email.gs               → relatório mensal por email (obrigatório)
-src/ResumoMensal.gs        → resumo mensal no Telegram com gráficos (opcional)
-src/GravaHistoricoDario.gs → grava o histórico do dia à mão (opcional)
 src/GravaHistoricoMensal.gs→ grava o histórico do mês à mão (opcional)
 src/Cotacao.gs             → teste da cotação (opcional)
 src/appsscript.json        → configuração do projeto
@@ -494,7 +476,7 @@ Se tudo estiver certo, estes itens passam:
 
 - [ ] as 4 abas existem com os cabeçalhos exatos
 - [ ] os 7 arquivos de script estão no projeto (`Code`, `Dashboard`, `Email`,
-      `ResumoMensal`, `GravaHistoricoDario`, `GravaHistoricoMensal`, `Cotacao`)
+      `GravaHistoricoMensal`, `Cotacao`)
 - [ ] `setupProject` roda sem erro e o menu **₿ Satoshi Ledger** aparece
 - [ ] a URL `/exec` abre o dashboard e mostra seus números
 - [ ] em **Gatilhos** aparecem 3 automações

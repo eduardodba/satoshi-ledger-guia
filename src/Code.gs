@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '2.73.1',
+  VERSION: '2.73.2',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -3093,6 +3093,7 @@ function limparIrpfHidden() {
  * Só controle fiscal: não altera nenhum cálculo.
  */
 function setIrpfFlag(row, flag) {
+  exigirDono_();
   var lock = LockService.getScriptLock();
   lock.waitLock(30000);
   try {
@@ -4031,10 +4032,12 @@ function validarBackup(dia) {
     }
   });
 
+  var avisos = [];
   if (!temDados) problemas.push('não tem dados.json');
   if (!temProps) problemas.push('não tem propriedades.json');
-  if (!temXlsx) problemas.push('não tem planilha.xlsx');
-  if (codigo.length < 5) problemas.push('poucos arquivos de código (' + codigo.length + ')');
+  if (!temXlsx) avisos.push('não tem planilha.xlsx (o restore não precisa dela)');
+  if (!codigo.length) avisos.push('sem arquivos de código (o restore não precisa deles)');
+  else if (codigo.length < 5) avisos.push('poucos arquivos de código (' + codigo.length + ')');
 
   var linha = function (ok, rotulo, detalhe) {
     return '<tr><td style="padding:6px 0;border-bottom:1px solid #eef2f7;font-size:11px">'
@@ -4054,7 +4057,8 @@ function validarBackup(dia) {
     + '</table>'
     + (problemas.length
         ? '<div style="margin-top:12px;padding:9px 11px;background:#fef2f2;border:1px solid #fbd5d5;border-radius:9px;color:#b42318;line-height:1.5">' + problemas.join('<br>') + '</div>'
-        : '<div style="margin-top:12px;padding:9px 11px;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:9px;color:#065f46">Backup íntegro — pode restaurar com segurança.</div>')
+        : '<div style="margin-top:12px;padding:9px 11px;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:9px;color:#065f46">Backup íntegro — pode restaurar com segurança.</div>'
+          + (avisos.length ? '<div style="margin-top:8px;padding:9px 11px;background:#fffbeb;border:1px solid #fde68a;border-radius:9px;color:#92400e;line-height:1.5">' + avisos.join('<br>') + '</div>' : ''))
     + '</div>';
 
   return { ok: problemas.length === 0, html: html };

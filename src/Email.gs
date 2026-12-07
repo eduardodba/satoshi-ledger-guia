@@ -604,37 +604,6 @@ function barra_(pct) {
 // Gráficos (QuickChart — mesma engine já usada no relatório do Telegram)
 // ---------------------------------------------------------------------------
 
-function graficoBlob_(labels, valores, cor) {
-  var cfg = {
-    type: 'line',
-    data: {
-      labels: labels,
-      datasets: [{
-        data: valores,
-        borderColor: cor,
-        backgroundColor: rgba_(cor, 0.15),
-        fill: true,
-        borderWidth: 2.5,
-        pointRadius: 0,
-        tension: 0.25
-      }]
-    },
-    options: {
-      legend: { display: false },
-      layout: { padding: { left: 2, right: 8, top: 6, bottom: 0 } },
-      scales: {
-        xAxes: [{ gridLines: { display: false, drawBorder: false },
-                  ticks: { fontSize: 9, fontColor: '#94a3b8', maxTicksLimit: 4, autoSkip: true } }],
-        yAxes: [{ gridLines: { color: '#eef2f7', drawBorder: false, zeroLineColor: '#eef2f7' },
-                  ticks: { fontSize: 9, fontColor: '#94a3b8', maxTicksLimit: 4 } }]
-      }
-    }
-  };
-  var url = 'https://quickchart.io/chart?w=520&h=200&bkg=white&f=png&c=' + encodeURIComponent(JSON.stringify(cfg));
-  var resp = UrlFetchApp.fetch(url, { muteHttpExceptions: true });
-  if (resp.getResponseCode() !== 200) throw new Error('QuickChart respondeu ' + resp.getResponseCode());
-  return resp.getBlob().setName('grafico.png');
-}
 
 function rgba_(hex, alpha) {
   var h = hex.replace('#', '');

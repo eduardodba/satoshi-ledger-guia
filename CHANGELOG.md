@@ -19,6 +19,20 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 2.73.2 · 07/12/2026 — Restore não depende mais do código
+
+- **Correção crítica**: a validação do backup **reprovava** o zip quando não havia
+  arquivos de código — e o restore, por consequência, era recusado mesmo com os
+  dados íntegros. Agora código ausente (ou `planilha.xlsx` ausente) é **aviso**,
+  não reprovação: o restore só exige `dados.json` e `propriedades.json`.
+- `setIrpfFlag` era a única função de escrita sem `exigirDono_()` — agora tem.
+- **Código morto removido**: `graficoBlob_`, que montava uma URL do QuickChart e
+  não era chamada desde a 2.59 (o e-mail novo não usa gráficos).
+- **Novidades** no painel ganharam as entradas da 2.72 e da 2.73.
+- **Guia**: "cinco arquivos" no lugar de "dois", mapa sem os arquivos excluídos na
+  2.72.1, aviso de que o manifesto é obrigatório quando a versão muda escopos,
+  dica de não digitar a extensão ao criar arquivo, e ATUALIZAR §2 corrigido.
+
 ## 2.73.1 · 07/12/2026 — Endereço Lightning do projeto
 
 - A tela **Sobre** passa a mostrar **`satoshi-ledger@walletofsatoshi.com`** no

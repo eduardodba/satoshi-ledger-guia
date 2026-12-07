@@ -49,14 +49,12 @@ Substituir **todos** é o caminho mais seguro para quem vem de qualquer versão.
 | `src/Dashboard.html` | ✅ sim | interface (é o que você vê) |
 | `src/Email.gs` | ✅ sim | relatório mensal por e-mail |
 | `src/ResumoMensal.gs` | recomendado | resumo mensal no Telegram |
-| `src/GravaHistoricoDario.gs` | opcional | gravar o histórico do dia à mão |
 | `src/GravaHistoricoMensal.gs` | opcional | gravar o histórico do mês à mão |
 | `src/Cotacao.gs` | opcional | testar a cotação |
-| `src/appsscript.json` | opcional | manifesto (versão do runtime, fuso) |
+| `src/appsscript.json` | **obrigatório quando a versão muda escopos** | manifesto (runtime, fuso, permissões — ex.: 2.69.2 e 2.69.3) |
 
 **Se você não usa um dos opcionais, não precisa criá-lo agora** — só mantenha os
-que já tem. Não apague nada: apagar `Email.gs`, por exemplo, quebra o envio do
-relatório.
+que já tem. **Só apague** quando a tabela da §4 mandar (a 2.72.1, por exemplo, removeu `ResumoMensal` e `GravaHistoricoDario`). Apagar `Email.gs` por conta própria quebra o envio do relatório.
 
 ### Como colar no editor
 
@@ -96,6 +94,7 @@ versão, substitua **somente** os arquivos listados:
 
 | Versão | Arquivos | O que entrou |
 |---|---|---|
+| **2.73.2** | `Code.gs` · `Email.gs` · `Dashboard.html` | restore sem depender do código |
 | **2.73.1** | `Code.gs` · `Dashboard.html` | endereço Lightning do projeto |
 | **2.73.0** | `Code.gs` · `Dashboard.html` | tela Sobre com formas de contribuir |
 | **2.72.3** | `Code.gs` · `Dashboard.html` | tabela da versão nas Novidades |
