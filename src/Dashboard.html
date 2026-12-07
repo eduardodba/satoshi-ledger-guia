@@ -513,13 +513,13 @@
       background:linear-gradient(90deg,transparent,rgba(255,255,255,.5),transparent);
       animation:ldBrilho 1.2s linear infinite}
     @keyframes ldBrilho{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
-    .loading.neg .ld-progress i{background:linear-gradient(90deg,color-mix(in srgb,var(--red) 55%,transparent),var(--red))}.loader-mark{width:52px;height:52px;border-radius:17px;display:grid;place-items:center;margin:auto;background:linear-gradient(145deg,var(--btc-2),#e47700);color:#171006;font-size:28px;font-weight:900;overflow:hidden;animation:pulse 1.1s infinite alternate}
+    .loading.neg .ld-progress i{background:linear-gradient(90deg,color-mix(in srgb,var(--red) 55%,transparent),var(--red))}.loader-mark{width:52px;height:52px;border-radius:17px;display:grid;place-items:center;margin:auto;background:linear-gradient(145deg,var(--btc-2),#e47700);color:#171006;font-size:28px;font-weight:900;overflow:hidden;animation:pulse 2.4s ease-in-out infinite alternate}
 /* ---- Tela de carregamento: sinal da carteira ---- */
 .loading.pos{background:radial-gradient(circle at 50% 44%,rgba(247,147,26,.18),transparent 62%),var(--bg)}
-.loading.pos .loader-mark{position:relative;overflow:hidden;animation:auraLucro 2.6s ease-in-out infinite}
+.loading.pos .loader-mark{position:relative;overflow:hidden;animation:auraLucro 3.4s ease-in-out infinite}
 @keyframes auraLucro{
-  0%,100%{transform:scale(1);box-shadow:0 0 0 1px rgba(255,214,140,.65),0 0 26px 7px rgba(247,147,26,.45),0 0 66px 20px rgba(247,147,26,.22)}
-  50%{transform:scale(1.07);box-shadow:0 0 0 1px rgba(255,232,185,.95),0 0 42px 13px rgba(247,147,26,.78),0 0 110px 40px rgba(247,147,26,.42)}
+  0%,100%{transform:scale(1);box-shadow:0 0 0 1px rgba(255,214,140,.5),0 0 20px 5px rgba(247,147,26,.30),0 0 52px 14px rgba(247,147,26,.16)}
+  50%{transform:scale(1.035);box-shadow:0 0 0 1px rgba(255,232,185,.8),0 0 32px 9px rgba(247,147,26,.55),0 0 84px 26px rgba(247,147,26,.30)}
 }
 .loading.pos .loader-mark::after{content:"";position:absolute;inset:-30%;pointer-events:none;
   background:linear-gradient(118deg,transparent 40%,rgba(255,255,255,.9) 50%,transparent 60%);
@@ -528,9 +528,9 @@
 .loading.neg{background:radial-gradient(circle at 50% 44%,rgba(190,30,30,.18),transparent 62%),var(--bg)}
 .loading.neg .loader-mark{background:linear-gradient(145deg,#a51d1d,#7f1d1d);
   box-shadow:0 0 0 1px rgba(239,68,68,.5),0 0 30px 9px rgba(185,28,28,.62),0 0 86px 30px rgba(120,15,15,.45);
-  animation:pulse 1.1s infinite alternate}
+  animation:pulse 2.4s ease-in-out infinite alternate}
 .loading.neg .loader-mark svg path.btc-logo{fill:#fecaca}
-@media(prefers-reduced-motion:reduce){.loading.pos .loader-mark,.loading.pos .loader-mark::after{animation:none}}.loader p{margin-top:14px;color:var(--muted);font-size:10px;letter-spacing:.8px;text-transform:uppercase}@keyframes pulse{to{transform:scale(1.06);box-shadow:0 0 30px rgba(245,158,11,.3)}}
+@media(prefers-reduced-motion:reduce){.loading.pos .loader-mark,.loading.pos .loader-mark::after{animation:none}}.loader p{margin-top:14px;color:var(--muted);font-size:10px;letter-spacing:.8px;text-transform:uppercase}@keyframes pulse{to{transform:scale(1.035);box-shadow:0 0 22px rgba(245,158,11,.22)}}
     @keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
     body.first-load .kpi{animation:fadeUp .5s ease backwards}body.first-load .kpi:nth-child(1){animation-delay:.02s}body.first-load .kpi:nth-child(2){animation-delay:.06s}body.first-load .kpi:nth-child(3){animation-delay:.1s}body.first-load .kpi:nth-child(4){animation-delay:.14s}body.first-load .kpi:nth-child(5){animation-delay:.18s}body.first-load .kpi:nth-child(6){animation-delay:.22s}body.first-load .kpi:nth-child(7){animation-delay:.26s}
     body.first-load section{animation:fadeUp .55s ease backwards}body.first-load #performance{animation-delay:.1s}body.first-load #onchain{animation-delay:.16s}body.first-load #monthly{animation-delay:.22s}body.first-load #activity{animation-delay:.28s}

@@ -19,13 +19,18 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 2.71.3 · 07/12/2026 — Aura do carregamento mais calma
+
+- O que dava a sensação de "piscar" era a **aura do logo** (`auraLucro`): 2,6 s,
+  escala até 1,07 e brilho indo a 78% de opacidade.
+- Agora respira em **3,4 s**, com escala de 3,5% e brilho mais contido — o logo
+  continua vivo, mas discreto ao lado da barra de progresso.
+
 ## 2.71.2 · 07/12/2026 — Barra de progresso na tela de carregamento
 
 - A tela de carregamento ganhou uma **barra de progresso** embaixo de
   "Sincronizando ledger": enche até 90% enquanto o ledger carrega, vai a 100% e
   só então a tela sai.
-- O **logo pulsava rápido** (1,1 s, subindo 6% de escala) — parecia piscar.
-  Agora respira em 2,2 s, com 3,5% de escala e brilho mais suave.
 - No erro, a barra fica vermelha junto com o aviso.
 
 ## 2.71.1 · 07/12/2026 — Barra superior com efeito de vidro

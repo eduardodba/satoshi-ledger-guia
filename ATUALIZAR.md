@@ -96,6 +96,7 @@ versão, substitua **somente** os arquivos listados:
 
 | Versão | Arquivos | O que entrou |
 |---|---|---|
+| **2.71.3** | `Code.gs` · `Dashboard.html` | aura do carregamento mais calma |
 | **2.71.2** | `Code.gs` · `Dashboard.html` | barra de progresso no carregamento |
 | **2.71.1** | `Code.gs` · `Dashboard.html` | barra superior com efeito de vidro |
 | **2.71.0** | `Code.gs` | validar backup antes de restaurar |
