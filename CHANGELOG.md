@@ -19,6 +19,13 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 2.71.8 · 07/12/2026 — Ícone do bandido: balaclava
+
+- Trocado o mascarado de corpo inteiro pela **balaclava** (máscara que cobre a
+  cabeça, com os olhos e a boca vazados).
+- A 16 px — o tamanho real do botão — a anterior virava um pontinho; a balaclava
+  preenche o quadrado e continua legível.
+
 ## 2.71.7 · 07/12/2026 — Ícone do modo bandido
 
 - O ícone do botão **modo bandido** virou o **mascarado** — silhueta com gorro,
