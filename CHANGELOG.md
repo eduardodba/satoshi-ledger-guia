@@ -19,6 +19,14 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 2.71.7 · 07/12/2026 — Ícone do modo bandido
+
+- O ícone do botão **modo bandido** virou o **mascarado** — silhueta com gorro,
+  máscara e ombros —, sem fundo e recortado em circulo.
+- Aplicado como **máscara CSS** (`mask-image` com `background: currentColor`), então
+  ele acompanha a cor do botão: claro no tema escuro, escuro no tema claro.
+- São 2,7 KB de PNG embutido, sem nenhum arquivo externo.
+
 ## 2.71.6 · 07/12/2026 — Movimentações sem ícone e logo do carregamento redondo
 
 - **Movimentações** voltou ao formato anterior: só os selos de texto, sem ícone
