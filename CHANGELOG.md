@@ -19,6 +19,16 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 2.72.1 · 07/12/2026 — Arquivos legados removidos
+
+- **`GravaHistoricoDario.gs` e `ResumoMensal.gs` foram excluídos do projeto.**
+  Eles liam uma aba `Dashboard` que não existe mais e usavam campos que o
+  `getDashboardData` não devolve mais. Nenhuma das funções era chamada por outro
+  arquivo — o resumo mensal do Telegram hoje vive em `Email.gs`.
+- **Atenção ao atualizar**: esses dois arquivos saem do projeto. Se você cola
+  arquivos manualmente, apague-os do editor também; se usa `clasp`, o `push`
+  remove sozinho.
+
 ## 2.72.0 · 07/12/2026 — Segurança, restauração e backfill
 
 - **Trava de dono completa**: `adjustCash`, `setIrpfHidden`, `limparIrpfHidden` e

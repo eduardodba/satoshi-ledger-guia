@@ -96,6 +96,7 @@ versão, substitua **somente** os arquivos listados:
 
 | Versão | Arquivos | O que entrou |
 |---|---|---|
+| **2.72.1** | `Code.gs` (remover `GravaHistoricoDario` e `ResumoMensal`) | arquivos legados excluídos |
 | **2.72.0** | `Code.gs` | trava de dono, restore seguro e backfill |
 | **2.71.11** | `Code.gs` · `Dashboard.html` | brilho dos ícones da barra |
 | **2.71.10** | `Code.gs` · `Dashboard.html` | bandido volta ao ícone original |
