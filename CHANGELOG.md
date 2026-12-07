@@ -19,6 +19,15 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 2.71.9 · 07/12/2026 — Ícone do bandido redesenhado em vetor
+
+- O PNG da balaclava, reduzido de 96 px para 16 px, **perdia os vazados** dos
+  olhos e da boca e virava uma mancha. Não era a imagem: era a escala.
+- Refiz em **vetor**: cabeça arredondada, duas fendas de olho e a boca vazada —
+  nítido em qualquer tamanho.
+- O ícone pequeno das linhas marcadas (reportar à Receita) passou a usar o mesmo
+  desenho, em 9 px.
+
 ## 2.71.8 · 07/12/2026 — Ícone do bandido: balaclava
 
 - Trocado o mascarado de corpo inteiro pela **balaclava** (máscara que cobre a
