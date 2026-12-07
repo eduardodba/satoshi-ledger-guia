@@ -48,7 +48,6 @@ Substituir **todos** é o caminho mais seguro para quem vem de qualquer versão.
 | `src/Code.gs` | ✅ sim | servidor: cálculos, planilha, gatilhos |
 | `src/Dashboard.html` | ✅ sim | interface (é o que você vê) |
 | `src/Email.gs` | ✅ sim | relatório mensal por e-mail |
-| `src/ResumoMensal.gs` | recomendado | resumo mensal no Telegram |
 | `src/GravaHistoricoMensal.gs` | opcional | gravar o histórico do mês à mão |
 | `src/Cotacao.gs` | opcional | testar a cotação |
 | `src/appsscript.json` | **obrigatório quando a versão muda escopos** | manifesto (runtime, fuso, permissões — ex.: 2.69.2 e 2.69.3) |
