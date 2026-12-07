@@ -28,11 +28,11 @@ Pronto. O selo no topo do dashboard passa a mostrar a versão nova.
 ## 1. Descubra a sua versão
 
 Abra o dashboard: no topo, ao lado da marca, há um **selo com a versão**
-(ex.: `v2.72.0`).
+(ex.: `v2.73.2`).
 
 | O que você vê | O que significa |
 |---|---|
-| `v2.72.0` (ou a mais recente) | já está atualizado |
+| `v2.73.2` (ou a mais recente) | já está atualizado |
 | `v2.39` até `v2.49` | está nas últimas: pode usar a **atualização cirúrgica** (passo 4) |
 | Versão anterior à `2.39` | **substitua todos os arquivos** (passo 2) |
 | **Nenhum selo** | versão bem antiga: **substitua todos os arquivos** (passo 2) |
@@ -180,9 +180,9 @@ npx clasp push
 ```bash
 git remote add upstream https://github.com/eduardodba/satoshi-ledger-guia.git   # 1ª vez
 git fetch upstream --tags
-git diff --stat v2.71.0 v2.72.0                       # veja o que mudou
-git checkout v2.72.0 -- src/Code.gs src/Dashboard.html # aplique só o que mudou
-git add -A && git commit -m "chore: atualiza para v2.72.0"
+git diff --stat v2.72.1 v2.73.2                       # veja o que mudou
+git checkout v2.73.2 -- src/Code.gs src/Dashboard.html # aplique só o que mudou
+git add -A && git commit -m "chore: atualiza para v2.73.2"
 git push
 ```
 

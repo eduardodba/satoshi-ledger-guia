@@ -90,9 +90,9 @@ chave de API paga ou conhecimento em programação.
 | [`src/GravaHistoricoMensal.gs`](src/GravaHistoricoMensal.gs) | `GravaHistoricoMensal` | Script | opcional |
 | [`src/Cotacao.gs`](src/Cotacao.gs) | `Cotacao` | Script | opcional |
 
-> O `src/appsscript.json` **não** é colado: ele é o manifesto do projeto (só é
-> usado se você clonar com `clasp`). O fuso você ajusta em
-> **Arquivo → Configurações do projeto**.
+> O `src/appsscript.json` **não** é colado na lista de arquivos do editor: ele é o **manifesto** do projeto.
+> **Desde a 2.69 ele importa**: é lá que ficam os escopos (`script.projects`, `script.container.ui`) que o backup e as janelas do menu usam.
+> Sem ele, o backup sai **sem os arquivos de código** (o restore continua funcionando, mas o zip fica incompleto).
 
 Cada documento abaixo repete esses apontamentos no ponto exato, com o bloco
 **“Onde está no código”**.
@@ -479,7 +479,7 @@ Se tudo estiver certo, estes itens passam:
       `GravaHistoricoMensal`, `Cotacao`)
 - [ ] `setupProject` roda sem erro e o menu **₿ Satoshi Ledger** aparece
 - [ ] a URL `/exec` abre o dashboard e mostra seus números
-- [ ] em **Gatilhos** aparecem 3 automações
+- [ ] em **Gatilhos** aparecem **6 automações** (snapshot 21h, relatório 22h, DCA quarta, Aave de hora em hora, resumo domingo, backup 3h)
 - [ ] uma movimentação cadastrada aparece em **Movimentações**
 - [ ] o valor de **Patrimônio** muda quando você cadastra uma compra
 
