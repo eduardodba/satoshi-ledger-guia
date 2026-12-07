@@ -19,6 +19,14 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 2.71.1 · 07/12/2026 — Barra superior com efeito de vidro
+
+- A barra já tinha `backdrop-filter`, mas com **84% de opacidade** o vidro não
+  aparecia: parecia uma caixa sólida.
+- Agora são **68%**, com `blur(26px) saturate(135%)` e um fio de luz no topo —
+  o conteúdo passa por baixo e desfoca, como vidro fosco.
+- Contraste preservado: os textos continuam legíveis sobre o que passa atrás.
+
 ## 2.71.0 · 06/12/2026 — Validar um backup antes de restaurar
 
 - Cada linha da lista ganhou **dois botões**: **Validar** e **Restaurar**.
