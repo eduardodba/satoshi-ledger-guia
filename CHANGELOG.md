@@ -19,6 +19,14 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 2.71.6 · 07/12/2026 — Movimentações sem ícone e logo do carregamento redondo
+
+- **Movimentações** voltou ao formato anterior: só os selos de texto, sem ícone
+  ao lado. A única diferença que fica é o selo do colateral, que passa a dizer
+  **Empréstimo**.
+- **Logo do carregamento** perdeu o quadrado em volta: agora é **círculo** (62 px)
+  com a moeda ocupando o espaço todo, igual à marca do topo.
+
 ## 2.71.5 · 07/12/2026 — Marca redonda e ícones fora do selo
 
 - A marca do topo perdeu o casco quadrado: virou **círculo**, com a moeda

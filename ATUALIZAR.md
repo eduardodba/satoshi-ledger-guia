@@ -96,6 +96,7 @@ versão, substitua **somente** os arquivos listados:
 
 | Versão | Arquivos | O que entrou |
 |---|---|---|
+| **2.71.6** | `Code.gs` · `Dashboard.html` | movimentações sem ícone + logo redondo |
 | **2.71.5** | `Code.gs` · `Dashboard.html` | marca redonda e ícones fora do selo |
 | **2.71.4** | `Code.gs` · `Dashboard.html` | ícones de BTC e Aave |
 | **2.71.3** | `Code.gs` · `Dashboard.html` | aura do carregamento mais calma |
