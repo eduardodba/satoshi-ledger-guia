@@ -19,6 +19,15 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 2.71.2 · 07/12/2026 — Barra de progresso na tela de carregamento
+
+- A tela de carregamento ganhou uma **barra de progresso** embaixo de
+  "Sincronizando ledger": enche até 90% enquanto o ledger carrega, vai a 100% e
+  só então a tela sai.
+- O **logo pulsava rápido** (1,1 s, subindo 6% de escala) — parecia piscar.
+  Agora respira em 2,2 s, com 3,5% de escala e brilho mais suave.
+- No erro, a barra fica vermelha junto com o aviso.
+
 ## 2.71.1 · 07/12/2026 — Barra superior com efeito de vidro
 
 - A barra já tinha `backdrop-filter`, mas com **84% de opacidade** o vidro não
