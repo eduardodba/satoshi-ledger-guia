@@ -19,6 +19,15 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 2.71.4 · 07/12/2026 — Ícones: moeda de BTC e Aave nas movimentações
+
+- A marca do topo e o logo do carregamento viraram uma **moeda dourada** (vetor,
+  com brilho e aro), no lugar do quadrado laranja com o ₿.
+- Em **Movimentações**, cada linha ganhou ícone:
+  - **Compra** — moeda de BTC;
+  - **Venda** — seta vermelha;
+  - **Colateral** — ícone roxo do Aave.
+
 ## 2.71.3 · 07/12/2026 — Aura do carregamento mais calma
 
 - O que dava a sensação de "piscar" era a **aura do logo** (`auraLucro`): 2,6 s,
