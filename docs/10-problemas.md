@@ -6,10 +6,15 @@
 |---|---|---|
 | menu não aparece | planilha recarregada? | `onOpen()` em `src/Code.gs` |
 | erro ao abrir o dashboard | implantação/arquivo HTML | `doGet()` em `src/Code.gs` |
+| **“Acesso restrito.”** ao abrir | outra conta Google — trava de dono (2.68.0) | entre com a conta dona da planilha |
+| erro de fuso **mesmo** com São Paulo | configuração travada no Google | troque para Buenos Aires, salve, e volte para São Paulo |
+| Ctrl+V não cola no editor | área de transferência bloqueada (navegador remoto) | menu Editar → Colar, colar em partes, ou `clasp push` |
 | número estranho no PM | dados da aba `Aportes` | `calculatePosition_()` |
 | DCA não aparece | janela/estado do ciclo | `buildAccumulationPlan_()` |
 | Telegram não envia | propriedades | `getIntegrationStatus()` |
 | histórico parado | gatilho | `installTriggers_()` / `recordDailySnapshot` |
+| **datas como texto** ou moeda sem formato | restauração antiga (antes da 2.72.0) | rode **Padronizar abas**; da 2.72.0 em diante o restore reaplica o formato sozinho |
+| **DCA não aparece** | a seção só existe com ciclo ativo (aportes dentro da janela) | é normal em instalação nova; o alerta de DCA continua no painel de notificações |
 
 ## Dashboard
 

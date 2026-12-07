@@ -183,6 +183,8 @@ Fuso horário** para o seu (ex.: `America/Sao_Paulo`).
 ⚠️ **Nunca** publique com acesso “Qualquer pessoa”, a menos que queira que
 qualquer um com o link veja seus dados.
 
+Além do acesso **Somente eu**, a partir da **2.68.0** o projeto tem uma **trava de dono**: só a conta dona da planilha consegue abrir o dashboard e alterar dados. Se abrir a URL com outra conta Google, aparece **“Acesso restrito.”** — troque para a conta dona.
+
 📖 [`docs/04-publicar.md`](docs/04-publicar.md)
 
 ---
