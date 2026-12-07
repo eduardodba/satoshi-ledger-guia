@@ -96,6 +96,7 @@ versão, substitua **somente** os arquivos listados:
 
 | Versão | Arquivos | O que entrou |
 |---|---|---|
+| **2.71.10** | `Code.gs` · `Dashboard.html` | bandido volta ao ícone original |
 | **2.71.9** | `Code.gs` · `Dashboard.html` | bandido redesenhado em vetor |
 | **2.71.8** | `Code.gs` · `Dashboard.html` | ícone do bandido (balaclava) |
 | **2.71.7** | `Code.gs` · `Dashboard.html` | ícone do modo bandido |

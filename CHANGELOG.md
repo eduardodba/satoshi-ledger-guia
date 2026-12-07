@@ -19,6 +19,12 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 2.71.10 · 07/12/2026 — Ícone do bandido volta ao original
+
+- Desfeitas as tentativas de troca (PNG da balaclava e o vetor desenhado).
+- O botão e o selo das linhas voltam ao **ícone original** — o mascarado em SVG,
+  com máscara de recorte.
+
 ## 2.71.9 · 07/12/2026 — Ícone do bandido redesenhado em vetor
 
 - O PNG da balaclava, reduzido de 96 px para 16 px, **perdia os vazados** dos
