@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '2.71.11',
+  VERSION: '2.72.0',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -1754,6 +1754,79 @@ function calculatePosition_(contributions, currentPrice) {
 }
 
 /** Registra no máximo uma linha por dia; se já existir, atualiza. */
+/**
+ * Completa os dias sem snapshot entre o último registro e ontem.
+ * Usa a mesma lógica de preencherHistoricoDiario_ (posição do dia × fechamento
+ * de mercado), sem tocar nas linhas que já existem.
+ * Devolve quantos dias gravou.
+ */
+function preencherBuracosDiarios_(ss, limite) {
+  ss = ss || SpreadsheetApp.getActiveSpreadsheet();
+  limite = limite || 30;
+  var sheet = ss.getSheetByName(APP.SHEETS.DAILY);
+  if (!sheet || sheet.getLastRow() < 2) return 0;
+
+  var contribs = readContributions_(ss);
+  if (!contribs.length) return 0;
+
+  var dados = sheet.getRange(2, 1, sheet.getLastRow() - 1, 1).getValues();
+  var existentes = {};
+  var ultima = '';
+  dados.forEach(function (linha) {
+    if (!linha[0]) return;
+    var iso = toIsoDate_(linha[0]);
+    existentes[iso] = true;
+    if (iso > ultima) ultima = iso;
+  });
+  if (!ultima) return 0;
+
+  var hoje = toIsoDate_(new Date());
+  var ontem = new Date();
+  ontem.setDate(ontem.getDate() - 1);
+  var ontemIso = toIsoDate_(ontem);
+  if (ultima >= ontemIso) return 0;
+
+  // dias que faltam (do dia seguinte ao último até ontem), no máximo `limite`
+  var faltando = [];
+  var cursor = fromIsoDate_(ultima);
+  cursor.setDate(cursor.getDate() + 1);
+  var guarda = 0;
+  while (toIsoDate_(cursor) <= ontemIso && guarda < limite) {
+    var iso = toIsoDate_(cursor);
+    if (!existentes[iso]) faltando.push(iso);
+    cursor.setDate(cursor.getDate() + 1);
+    guarda++;
+  }
+  if (!faltando.length) return 0;
+
+  var fechamentos = {};
+  try { fechamentos = buscarFechamentosDiarios_(faltando[0], faltando[faltando.length - 1]) || {}; } catch (e) { fechamentos = {}; }
+
+  var gravados = 0;
+  faltando.forEach(function (iso) {
+    var preco = Number(fechamentos[iso]) > 0 ? Number(fechamentos[iso]) : null;
+    if (!preco) return;                       // sem fechamento confiável: não inventa
+    var ate = contribs.filter(function (c) { return toIsoDate_(c.date) <= iso; });
+    if (!ate.length) return;
+    var pos = calculatePosition_(ate, preco);
+    var fx = null;
+    try { fx = getExchangeRate_(iso); } catch (e2) { fx = null; }
+    if (!(Number(fx) > 0)) { try { fx = getExchangeRate_(); } catch (e3) { fx = null; } }
+    if (!(Number(fx) > 0)) return;
+    sheet.appendRow([
+      fromIsoDate_(iso),
+      pos.marketValueUsd,
+      pos.marketValueUsd * fx,
+      pos.quantityBtc,
+      pos.averagePrice,
+      preco
+    ]);
+    formatDailyRow_(sheet, sheet.getLastRow());
+    gravados++;
+  });
+  return gravados;
+}
+
 function recordDailySnapshot() {
   var lock = LockService.getScriptLock();
   lock.waitLock(30000);
@@ -1789,9 +1862,15 @@ function recordDailySnapshot() {
     // de versões antigas) SEM varrer todo o histórico — o que cresceria O(n) e poderia
     // estourar o limite de 6 min. O rebuild COMPLETO fica no menu (rebuildHistories /
     // Backup + reconstruir), para quando for preciso reprocessar tudo.
+    // Backfill: se o gatilho falhou por dias, completa os buracos (no máximo 30
+    // por execução, para não encostar no limite de 6 min do Apps Script).
+    var preenchidos = 0;
+    try { preenchidos = preencherBuracosDiarios_(ss, 30); } catch (eBackfill) {}
+
     rebuildRecentDailyUnlocked_(ss, 60);
     SpreadsheetApp.flush();
-    return { success: true, message: 'Snapshot diário registrado e histórico recente normalizado.', date: today };
+    return { success: true, date: today, diasPreenchidos: preenchidos,
+      message: 'Snapshot diário registrado' + (preenchidos ? ' (' + preenchidos + ' dia(s) faltante(s) preenchido(s))' : '') + '.' };
   } finally {
     lock.releaseLock();
   }
@@ -2853,8 +2932,11 @@ function rebuildIrpfSheet_(ss) {
     var qtd = (o.quantity !== undefined && o.quantity !== null) ? o.quantity : t.quantity;
     var data = o.date || t.date;
     var fxLinha = (t.priceBrl && t.priceUsd) ? (t.priceBrl / t.priceUsd) : fxAtual;
+    // Valor declarado: se o dono corrigiu o valor no ajuste fiscal, ele manda.
+    var valorLinha = (o.amountUsd !== undefined && o.amountUsd !== null && Number(o.amountUsd) > 0)
+      ? Number(o.amountUsd) : preco * qtd;
     linhas.push([
-      data, 'BTC', preco * qtd, preco, preco * fxLinha, qtd,
+      data, 'BTC', valorLinha, preco, preco * fxLinha, qtd,
       t.investor || 'Principal', t.origin, fxLinha
     ]);
   });
@@ -2984,6 +3066,7 @@ function removeIrpfExtra(id) {
 
 /** Oculta (ou mostra) uma compra apenas na visão fiscal. */
 function setIrpfHidden(row, hidden) {
+  exigirDono_();
   var arr = lerIrpfHidden_().map(Number);
   var alvo = Number(row);
   var idx = arr.indexOf(alvo);
@@ -2999,6 +3082,7 @@ function setIrpfHidden(row, hidden) {
 
 /** Restaura todas as compras ocultas na visão fiscal. */
 function limparIrpfHidden() {
+  exigirDono_();
   salvarIrpfHidden_([]);
   rebuildIrpfSheet_();
   return { success: true, message: 'Compras restauradas.', irpfHidden: [] };
@@ -3042,6 +3126,7 @@ function setIrpfFlag(row, flag) {
  * Guardado em Script Property: não toca no ledger. Vazio = usar o calculado.
  */
 function setIrpfPm(value) {
+  exigirDono_();
   var props = PropertiesService.getScriptProperties();
   var limpo = String(value === undefined || value === null ? '' : value).trim();
   if (limpo === '') {
@@ -3069,6 +3154,7 @@ function getCashBalance() {
  * payload: { targetBalance?: number, delta?: number, currency?: 'USD'|'BRL', note?: string }
  */
 function adjustCash(payload) {
+  exigirDono_();
   payload = payload || {};
   var lock = LockService.getScriptLock();
   lock.waitLock(30000);
@@ -3786,6 +3872,23 @@ function abrirBackup() {
  * Restaura um dia. Antes, salva o estado atual.
  * Devolve {ok, mensagem}.
  */
+/** Abas que o restore pode tocar. O resto nunca é sobrescrito. */
+var RESTORE_ABAS = Object.freeze(['Aportes', 'Histórico Diário', 'Histórico Mensal', 'Moedas', 'IRPF', 'Aave Histórico']);
+
+/** Converte "2026-12-07T03:00:00.000Z" de volta para Date. */
+function reidratarData_(v) {
+  if (v === null || v === undefined) return v;
+  if (Object.prototype.toString.call(v) === '[object Date]') return v;
+  var str = String(v);
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(str)) return v;
+  var d = new Date(str);
+  return isNaN(d.getTime()) ? v : d;
+}
+
+/**
+ * Restaura um dia. Valida o zip antes, converte as datas de volta para Date,
+ * reaplica o formato e reconstrói os históricos.
+ */
 function restaurarBackup(dia) {
   exigirDono_();
   dia = String(dia || '').slice(0, 10);
@@ -3797,15 +3900,21 @@ function restaurarBackup(dia) {
   if (it.hasNext()) alvo = it.next();
   if (!alvo) return { ok: false, mensagem: 'Backup de ' + dia + ' não encontrado.' };
 
+  // 1) valida ANTES de mexer em qualquer coisa
+  var checagem = validarBackup(dia);
+  if (!checagem || !checagem.ok) {
+    return { ok: false, mensagem: 'Backup reprovado na validação — nada foi alterado. Veja o motivo em Validar.' };
+  }
+
   var ss = SpreadsheetApp.getActiveSpreadsheet();
 
-  // 1) segurança: salva o estado atual
+  // 2) segurança: salva o estado atual
   try {
-    var nomeSeguro = BACKUP.PREFIXO + agoraBackup_().replace(' ', ' ') + ' (antes de restaurar).zip';
-    pasta.createFile(zipDoDia_(ss).setName(nomeSeguro));
+    var carimbo = agoraBackup_().replace(/[ /:]/g, '-');
+    pasta.createFile(zipDoDia_(ss).setName(BACKUP.PREFIXO + carimbo + ' (antes de restaurar).zip'));
   } catch (e) {}
 
-  // 2) lê o zip
+  // 3) lê o zip
   var arquivos;
   try {
     arquivos = Utilities.unzip(alvo.getBlob());
@@ -3821,24 +3930,34 @@ function restaurarBackup(dia) {
   });
   if (!dados) return { ok: false, mensagem: 'O zip não tem dados.json.' };
 
-  // 3) aplica os dados
-  var restauradas = 0;
+  // 4) aplica os dados (só nas abas do app)
+  var restauradas = [], ignoradas = [];
   Object.keys(dados).forEach(function (nomeAba) {
+    if (RESTORE_ABAS.indexOf(nomeAba) < 0) { ignoradas.push(nomeAba); return; }
+
     var valores = dados[nomeAba] || [];
-    if (!valores.length) return;
-    var aba = ss.getSheetByName(nomeAba) || ss.insertSheet(nomeAba);
-    var linhas = valores.length, colunas = Math.max.apply(null, valores.map(function (l) { return l.length; }));
+    var aba = ss.getSheetByName(nomeAba);
+    if (!valores.length) {
+      if (aba) aba.clear();          // aba vazia no backup = aba vazia agora
+      restauradas.push(nomeAba + ' (vazia)');
+      return;
+    }
+    if (!aba) aba = ss.insertSheet(nomeAba);
+
+    var linhas = valores.length;
+    var colunas = Math.max.apply(null, valores.map(function (l) { return l.length; }));
     if (aba.getMaxRows() < linhas) aba.insertRowsAfter(aba.getMaxRows(), linhas - aba.getMaxRows());
     if (aba.getMaxColumns() < colunas) aba.insertColumnsAfter(aba.getMaxColumns(), colunas - aba.getMaxColumns());
     aba.clear();
     aba.getRange(1, 1, linhas, colunas).setValues(valores.map(function (l) {
-      while (l.length < colunas) l.push('');
-      return l;
+      var linha = l.slice();
+      while (linha.length < colunas) linha.push('');
+      return linha.map(reidratarData_);
     }));
-    restauradas++;
+    restauradas.push(nomeAba);
   });
 
-  // 4) aplica as propriedades (sem credenciais)
+  // 5) propriedades (sem credenciais)
   var propsAplicadas = 0;
   if (props) {
     var propsAtuais = PropertiesService.getScriptProperties();
@@ -3849,9 +3968,18 @@ function restaurarBackup(dia) {
     });
   }
 
+  // 6) reaplica formato e reconstrói os históricos
+  var formatoOk = false, rebuildOk = false;
+  try { formatSheets_(ss); formatoOk = true; } catch (e) {}
+  try { rebuildHistories(); rebuildOk = true; } catch (e) {}
+
   return {
     ok: true,
-    mensagem: 'Restaurado: ' + restauradas + ' aba(s) e ' + propsAplicadas + ' propriedade(s) de ' + dia + '. Estado anterior salvo na pasta.'
+    mensagem: 'Restaurado de ' + dia + ': ' + restauradas.length + ' aba(s) e ' + propsAplicadas +
+      ' propriedade(s). Formato reaplicado: ' + (formatoOk ? 'sim' : 'não') +
+      ' · históricos reconstruídos: ' + (rebuildOk ? 'sim' : 'não') +
+      (ignoradas.length ? ' · abas preservadas: ' + ignoradas.join(', ') : '') +
+      '. Confira o dashboard.'
   };
 }
 

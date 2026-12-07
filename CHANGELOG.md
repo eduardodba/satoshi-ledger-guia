@@ -19,6 +19,26 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 2.72.0 · 07/12/2026 — Segurança, restauração e backfill
+
+- **Trava de dono completa**: `adjustCash`, `setIrpfHidden`, `limparIrpfHidden` e
+  `setIrpfPm` eram as quatro funções de escrita que ainda não conferiam quem
+  chamava. Agora conferem, como as outras.
+- **Ajuste fiscal de valor**: corrigir só o valor (US$) no ajuste fiscal era
+  ignorado — o espelho IRPF recalculava preço × quantidade e descartava a
+  correção. Agora o valor declarado manda.
+- **Restauração à prova de erro**:
+  - roda a **validação antes** e aborta se o zip não passar;
+  - **converte as datas** ISO de volta para data (eram gravadas como texto);
+  - **reaplica o formato** e **reconstrói os históricos** ao final;
+  - só restaura as abas do app — `BKP Diário *` e `Renda Fixa` são preservadas;
+  - aba vazia no backup agora **limpa** a aba (antes mantinha os dados atuais);
+  - o zip de segurança pré-restore ganhou nome válido (havia um `replace` que
+    não trocava nada).
+- **Backfill automático**: se o gatilho das 21h falhar por dias, o snapshot
+  completa os buracos sozinho (até 30 dias por execução), usando o fechamento
+  diário de mercado — sem inventar preço quando não há dado.
+
 ## 2.71.11 · 07/12/2026 — Ícones da barra com o mesmo brilho
 
 - O botão do modo bandido era o único com cor própria: `var(--muted)` (#8c96a8),
