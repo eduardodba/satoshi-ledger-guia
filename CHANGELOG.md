@@ -19,6 +19,14 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 2.73.1 · 07/12/2026 — Endereço Lightning do projeto
+
+- A tela **Sobre** passa a mostrar **`satoshi-ledger@walletofsatoshi.com`** no
+  lugar do endereço anterior.
+- As quatro formas de contribuir (Lightning, Onchain, Liquid e Pix) **também
+  ficam no repositório público** — é intencional: são dados do projeto, não
+  pessoais.
+
 ## 2.73.0 · 07/12/2026 — Tela "Sobre"
 
 - O botão do topo (antes "Novidades") virou **Sobre**, com ícone de **"i"**.
