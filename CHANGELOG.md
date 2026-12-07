@@ -19,6 +19,14 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 2.72.2 · 07/12/2026 — Novidades com uma barra de rolagem só
+
+- A janela tinha **duas barras**: a do modal (`overflow:auto`) e a da lista
+  (`max-height:58vh`). Duas rolagens para o mesmo conteúdo.
+- Agora o modal é flex: **cabeçalho e botão Fechar fixos**, e só a área do meio
+  rola. A tabela da numeração entrou para dentro dessa área, então em tela
+  pequena ela rola junto em vez de roubar espaço fixo.
+
 ## 2.72.1 · 07/12/2026 — Arquivos legados removidos
 
 - **`GravaHistoricoDario.gs` e `ResumoMensal.gs` foram excluídos do projeto.**
