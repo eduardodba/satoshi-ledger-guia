@@ -19,6 +19,15 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 2.71.11 · 07/12/2026 — Ícones da barra com o mesmo brilho
+
+- O botão do modo bandido era o único com cor própria: `var(--muted)` (#8c96a8),
+  um cinza. Os outros herdam um branco bem mais claro — por isso ele parecia
+  apagado ao lado dos vizinhos.
+- Agora usa `color-mix(in srgb, var(--text) 78%, transparent)`, que é o brilho
+  equivalente ao de um traço de 1,8 px na mesma cor.
+- O botão também passou de 38 px para **36 px**, igual aos outros.
+
 ## 2.71.10 · 07/12/2026 — Ícone do bandido volta ao original
 
 - Desfeitas as tentativas de troca (PNG da balaclava e o vetor desenhado).
