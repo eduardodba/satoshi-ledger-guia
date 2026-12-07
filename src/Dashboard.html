@@ -3394,7 +3394,14 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   function openReleaseNotes(){
     const box=$('relList');
     if(box&&!box.dataset.pronto){
-      box.innerHTML=NOVIDADES.map(function(n){
+      // a tabela da numeração é montada aqui: o innerHTML abaixo limpa a área
+      const convencao='<div class="rel-conv"><div class="rel-conv-h">Como o número da versão sobe</div>'+
+        '<table class="rel-tb"><tr><th>O que muda</th><th>Onde</th><th>Exemplo</th></tr>'+
+        '<tr><td>Geração do projeto</td><td><b>2</b>.66.0</td><td>—</td></tr>'+
+        '<tr><td>Recurso novo</td><td>2.<b>REC</b>.0</td><td>2.59.0 → 2.60.0</td></tr>'+
+        '<tr><td>Acabamento</td><td>2.66.<b>PATCH</b></td><td>2.66.0 → 2.66.1</td></tr>'+
+        '</table></div>';
+      box.innerHTML=convencao+NOVIDADES.map(function(n){
         return '<div class="rel-item"><div class="rel-ver"><b>v'+n.v+'</b><span>'+n.d+'</span></div>'+
           '<div class="rel-body"><strong>'+esc(n.t)+'</strong><ul>'+n.b.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul></div></div>';
       }).join('');

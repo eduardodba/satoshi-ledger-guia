@@ -19,6 +19,13 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 2.72.3 · 07/12/2026 — Tabela da versão volta às Novidades
+
+- Ao mover a tabela da numeração para dentro da área que rola, ela **sumiu**: o
+  `openReleaseNotes()` reescreve o conteúdo dessa área com `innerHTML`, apagando
+  o que estava no HTML.
+- Agora a tabela é montada no próprio JavaScript, antes dos itens.
+
 ## 2.72.2 · 07/12/2026 — Novidades com uma barra de rolagem só
 
 - A janela tinha **duas barras**: a do modal (`overflow:auto`) e a da lista
