@@ -19,6 +19,16 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 2.71.5 · 07/12/2026 — Marca redonda e ícones fora do selo
+
+- A marca do topo perdeu o casco quadrado: virou **círculo**, com a moeda
+  ocupando o espaço todo e uma sombra dourada suave.
+- Em **Movimentações**, o ícone saiu de dentro do selo e ficou **ao lado** dele,
+  em 20 px — como na Binance. O selo volta a ser só texto.
+- **Venda** usa a mesma moeda de BTC da compra (antes era uma seta vermelha, que
+  não se lia bem).
+- O selo do colateral passou a dizer **Empréstimo**.
+
 ## 2.71.4 · 07/12/2026 — Ícones: moeda de BTC e Aave nas movimentações
 
 - A marca do topo e o logo do carregamento viraram uma **moeda dourada** (vetor,
