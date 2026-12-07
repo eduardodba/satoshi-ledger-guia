@@ -14,7 +14,7 @@ ela na versão de ontem ou na de seis meses atrás.
 1. **Backup:** na planilha, `Arquivo → Fazer uma cópia`. Leva 10 segundos.
 2. **Baixe o pacote mais recente** em
    [Releases](https://github.com/eduardodba/satoshi-ledger-guia/releases) —
-   ou direto: `https://github.com/eduardodba/satoshi-ledger-guia/archive/refs/tags/v2.50.0.zip`
+   ou direto: `https://github.com/eduardodba/satoshi-ledger-guia/releases/latest`
 3. No editor do Apps Script, **substitua o conteúdo dos arquivos** de código
    (lista no [passo 2](#2-o-que-substituir)).
 4. No menu **₿ Satoshi Ledger → Configurar / atualizar projeto**.
@@ -28,11 +28,11 @@ Pronto. O selo no topo do dashboard passa a mostrar a versão nova.
 ## 1. Descubra a sua versão
 
 Abra o dashboard: no topo, ao lado da marca, há um **selo com a versão**
-(ex.: `v2.50.0`).
+(ex.: `v2.72.0`).
 
 | O que você vê | O que significa |
 |---|---|
-| `v2.50.0` (ou a mais recente) | já está atualizado |
+| `v2.72.0` (ou a mais recente) | já está atualizado |
 | `v2.39` até `v2.49` | está nas últimas: pode usar a **atualização cirúrgica** (passo 4) |
 | Versão anterior à `2.39` | **substitua todos os arquivos** (passo 2) |
 | **Nenhum selo** | versão bem antiga: **substitua todos os arquivos** (passo 2) |
@@ -176,9 +176,9 @@ npx clasp push
 ```bash
 git remote add upstream https://github.com/eduardodba/satoshi-ledger-guia.git   # 1ª vez
 git fetch upstream --tags
-git diff --stat v2.49.0 v2.50.0                       # veja o que mudou
-git checkout v2.50.0 -- src/Code.gs src/Dashboard.html # aplique só o que mudou
-git add -A && git commit -m "chore: atualiza para v2.50.0"
+git diff --stat v2.71.0 v2.72.0                       # veja o que mudou
+git checkout v2.72.0 -- src/Code.gs src/Dashboard.html # aplique só o que mudou
+git add -A && git commit -m "chore: atualiza para v2.72.0"
 git push
 ```
 
@@ -205,7 +205,8 @@ git push
 | A aba "IRPF" tem menos colunas | versão antiga do `Code.gs` | atualize o `Code.gs` e rode **Padronizar abas** |
 | Dashboard continua igual | implantação antiga | `Gerenciar implantações → Nova versão` + cache limpo |
 | "Aba X não encontrada" | a versão criou aba nova | rode **Configurar / atualizar projeto** |
-| Pediu autorização de novo | normal ao trocar código | aceite; é o mesmo projeto |
+| Pediu autorização de novo | a versão nova pediu um **escopo novo** (ex.: Drive, para o backup, na 2.69) | aceite; a tela "O Google não verificou este app" volta a aparecer — é o seu projeto |
+| "Acesso restrito." ao abrir o dashboard | você está com **outra conta Google** — a trava de dono (2.68.0) só libera a conta dona | entre com a conta dona da planilha |
 | Quero voltar atrás | — | baixe o arquivo da tag anterior em [Releases](https://github.com/eduardodba/satoshi-ledger-guia/releases) e cole de volta |
 
 ---

@@ -260,14 +260,17 @@ um resumo mensal.
 
 ## Passo 7 — Deixar rodando sozinho
 
-O `setupProject` já cria os gatilhos — todos definidos na função
-`installTriggers_()` de `src/Code.gs`:
+O `setupProject` já cria os gatilhos — cinco em `installTriggers_()` e o do
+backup em `garantirTriggerBackup_()`:
 
 | Quando | O que faz |
 |---|---|
-| todo dia ~21h | grava o snapshot do dia no `Histórico Diário` |
+| todo dia ~21h | grava o snapshot do dia no `Histórico Diário` (e completa dias que faltaram) |
 | todo dia ~22h | envia o relatório mensal (só no dia 1º) |
 | toda quarta ~13h | envia o aporte da semana no Telegram |
+| de hora em hora | avisa quando a margem de liquidação do Aave aperta |
+| todo domingo ~20h | resumo da semana no Telegram |
+| todo dia ~3h | backup em zip (planilha, propriedades e código) — **a partir da 2.69.0** |
 
 Para conferir: **Relógio (⏰) → Gatilhos** no editor do Apps Script.
 Para recriar: rode `setupProject` de novo (ele não duplica).

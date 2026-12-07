@@ -76,7 +76,7 @@ O que o `setupProject` faz (em `Code.gs`):
 - cria/ajusta as abas e os cabeçalhos (`APP.SHEETS` e `APP.HEADERS`)
 - formata datas, moedas e larguras
 - garante a coluna `Origem`
-- instala os três gatilhos (`installTriggers_`)
+- instala os cinco gatilhos de `installTriggers_()` (mais o backup diário, criado por `garantirTriggerBackup_` — **seis** no total)
 - reconstrói os históricos diário e mensal
 
 ## O menu da planilha

@@ -11,25 +11,32 @@ horário definido, mesmo com o navegador fechado.
 ## O que é criado automaticamente
 
 Quando você roda **`setupProject`** (passo E do [`03-apps-script.md`](03-apps-script.md)),
-a função `installTriggers_()` cria três gatilhos:
+são criados **seis** gatilhos: cinco em `installTriggers_()` e o do backup em
+`garantirTriggerBackup_()`.
 
-| Função executada | Quando roda | O que faz |
-|---|---|---|
-| `recordDailySnapshot` | todo dia ~21h | grava a linha do dia no `Histórico Diário` |
-| `sendMonthlyReportIfNeeded` | todo dia ~22h | no dia 1º, envia o resumo do mês por email |
-| `sendWeeklyDcaAlert` | toda quarta ~13h | manda o aporte da semana no Telegram (**só se faltar aportar**) |
-| `sendWeeklySummary` | todo domingo ~20h | resumo da semana no Telegram (se ativado no painel) |
+| Função executada | Quando roda | O que faz | Desde |
+|---|---|---|---|
+| `recordDailySnapshot` | todo dia ~21h | grava a linha do dia no `Histórico Diário` | 2.39 |
+| `sendMonthlyReportIfNeeded` | todo dia ~22h | no dia 1º, envia o resumo do mês por e-mail e/ou Telegram | 2.39 |
+| `sendWeeklyDcaAlert` | toda quarta ~13h | manda o aporte da semana no Telegram (**só se faltar aportar**) | 2.39 |
+| `sendAaveLoanAlert` | de hora em hora | avisa quando a margem de liquidação do Aave aperta | 2.42 |
+| `sendWeeklySummary` | todo domingo ~20h | resumo da semana no Telegram (se ativado no painel) | 2.45 |
+| `backupDiario` | todo dia ~3h | zip da planilha, propriedades e código na pasta `Backup` | 2.69 |
+
+> O backup diário **só existe a partir da 2.69.0**. Se você instalou uma versão
+> anterior e não atualizou, ele não aparece — e não há backup automático.
 
 > O horário é aproximado: o Google escolhe o minuto dentro daquela hora. O fuso
 > é o das **Configurações do projeto** (veja [`03`](03-apps-script.md)).
 
-Você **não precisa criar nada à mão** se usou o `setupProject`. Os quatro já estão
-ativos (o resumo semanal só envia se estiver ligado no painel de notificações).
+Você **não precisa criar nada à mão** se usou o `setupProject`. Os seis já estão
+ativos (o resumo semanal e o alerta do Aave só enviam se estiverem ligados no
+painel de notificações).
 
 ## Como conferir
 
 No editor do Apps Script: ícone de **relógio (⏰) → Gatilhos**.
-Devem aparecer exatamente estes três.
+Devem aparecer **seis** linhas, uma por função da tabela acima.
 
 Se faltar algum, rode `setupProject` de novo — a função é **idempotente** (não
 duplica o que já existe; veja `ensureTrigger_` em `Code.gs`).
