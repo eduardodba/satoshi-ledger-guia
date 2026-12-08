@@ -41,7 +41,7 @@ assinatura, nenhum servidor, nenhum cartão de crédito — só uma conta Google
 | **Bases de custo** | onde o preço está em relação a LTH, realized price, STH, seu PM, PM de 200 semanas e spot |
 | **Performance** | patrimônio × custo e preço do BTC × seu preço médio |
 | **DCA** | aporte da semana, cota, ciclo de 32 semanas e gráfico do ciclo |
-| **Empréstimo Aave** | garantia em BTC, dívida, health factor, LTV, preço de liquidação e resultado se quitar hoje |
+| **Empréstimo Aave** | cada aporte com data, BTC, valor em US$ (cotação automática), origem supply/empréstimo e investidor; total emprestado, BTC comprado e dívida calculados; health factor, LTV e liquidação |
 | **Rentabilidade mensal** | mapa de calor dos últimos 12 meses |
 | **Movimentações** | histórico completo com edição e exclusão |
 | **Análise detalhada** | insights da carteira, do DCA e projeção de cenários |
@@ -365,7 +365,13 @@ Todas as capturas abaixo usam o **tema escuro** e **dados fictícios** — nenhu
 
 **Empréstimo Aave** (só aparece se você cadastrar um)
 
+Cada aporte é colateral e pede só **data**, **BTC**, **valor em US$** e a **origem** — **supply** (BTC que já era seu) ou **empréstimo** (comprado com o USDT emprestado). A cotação do BTC é calculada sozinha e pode ser editada. O **total emprestado**, o **BTC comprado com o empréstimo** e a **dívida de hoje** saem automaticamente; a taxa de juros pode ser buscada na **Aave v3 (USDT)** ou digitada, e a dívida também pode ser informada à mão.
+
 ![Empréstimo Aave](images/pc-aave.jpg)
+
+**Editar empréstimo** — cada aporte com data, BTC, valor em US$, cotação automática, origem e investidor
+
+![Editar empréstimo](images/pc-aave-editar.jpg)
 
 **Régua de medição** (duplo clique no gráfico → botão Régua)
 

@@ -19,6 +19,17 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 2.74.0 · 08/12/2026 — Empréstimo Aave por aporte
+
+- **Cadastro simplificado**: cada aporte pede **data**, **BTC**, **valor em US$** e **origem** (`supply` ou `empréstimo`). A **cotação do BTC** é calculada (US$ ÷ BTC) e pode ser editada.
+- **Investidor por aporte**, no lugar de um único investidor no fim do formulário.
+- **Sem o antigo marcador de colateral**: tudo o que está na lista é colateral.
+- **Total emprestado (US$)**, **BTC comprado com o empréstimo** e **Dívida hoje (USDT)** calculados automaticamente a partir dos aportes.
+- **Juros automáticos**: dívida por juros compostos, aporte a aporte, pela taxa e pela data de cada aporte de empréstimo. O campo **Dívida hoje** também aceita valor informado à mão (com botão **Auto** para voltar ao cálculo).
+- **Taxa da Aave v3**: o botão **Buscar Aave** lê on-chain a taxa variável de empréstimo de USDT (Ethereum, `getReserveData`); se a consulta falhar, a taxa é digitada.
+- **Migração**: empréstimos no formato antigo são convertidos na primeira leitura, preservando total emprestado, BTC comprado e dívida.
+- O extrato e o gráfico mostram cada aporte com o selo **Supply** ou **Empréstimo**; o "?" do empréstimo foi reescrito para o novo modelo.
+
 ## 2.73.2 · 07/12/2026 — Restore não depende mais do código
 
 - **Correção crítica**: a validação do backup **reprovava** o zip quando não havia
