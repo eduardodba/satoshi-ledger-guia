@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '2.74.0',
+  VERSION: '2.74.1',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -719,7 +719,7 @@ var AAVE_MARKET = Object.freeze({
     'https://cloudflare-eth.com',
     'https://rpc.ankr.com/eth'
   ],
-  CACHE_KEY: 'AAVE_USDT_BORROW_APR_V1',
+  CACHE_KEY: 'AAVE_USDT_BORROW_APY_V2',
   CACHE_SECONDS: 900
 });
 
@@ -750,7 +750,7 @@ function getAaveLoan_() {
     var normalized = normalizeAaveLoan_(loan);
     if (!normalized) return null;
     // Converte uma única vez o formato antigo (lotes + agregados) no schema 2.
-    if (!loan || loan.schema !== 2) {
+    if (!loan || loan.schema !== 2 || loan.debtManual !== undefined) {
       try { props.setProperty(APP.PROPERTIES.AAVE_LOAN, JSON.stringify(aaveLoanBase_(normalized))); } catch (eMig) {}
     }
     return normalized;
@@ -831,7 +831,6 @@ function migrateAaveLoan_(old) {
     rate: cleanNumber_(old.rate),
     rateSource: 'manual',
     rateUpdatedAt: '',
-    debtManual: cleanNumber_(old.debtUsd),
     ltvMax: cleanNumber_(old.ltvMax) || 81,
     liqThreshold: cleanNumber_(old.liqThreshold) || 85,
     investor: investor,
@@ -878,10 +877,8 @@ function normalizeAaveLoan_(raw) {
   var rate = cleanNumber_(base.rate);
   if (rate < 0) rate = 0;
   if (rate > AAVE_LIMITS.MAX_RATE) rate = AAVE_LIMITS.MAX_RATE;
-  var debtManual = cleanNumber_(base.debtManual);
-  if (debtManual > AAVE_LIMITS.MAX_USD) debtManual = 0;
   var debtAuto = Math.round(computeAaveDebt_(lots, rate) * 100) / 100;
-  var debtUsd = debtManual > 0 ? debtManual : debtAuto;
+  var debtUsd = debtAuto;
 
   return {
     schema: 2,
@@ -889,10 +886,9 @@ function normalizeAaveLoan_(raw) {
     rate: rate,
     rateSource: base.rateSource || 'manual',
     rateUpdatedAt: base.rateUpdatedAt || '',
-    debtManual: debtManual > 0 ? debtManual : 0,
     debtUsd: debtUsd,
     debtAuto: debtAuto,
-    debtSource: debtManual > 0 ? 'manual' : 'auto',
+    debtSource: 'auto',
     interestUsd: Math.max(0, debtUsd - borrowedUsd),
     borrowedUsd: borrowedUsd,
     btcBought: loanBtc,
@@ -918,7 +914,6 @@ function aaveLoanBase_(loan) {
     rate: loan.rate,
     rateSource: loan.rateSource,
     rateUpdatedAt: loan.rateUpdatedAt,
-    debtManual: loan.debtManual,
     ltvMax: loan.ltvMax,
     liqThreshold: loan.liqThreshold,
     investor: loan.investor,
@@ -957,11 +952,13 @@ function saveAaveLoan(payload) {
   var lots = [];
   if (Object.prototype.toString.call(payload.lots) === '[object Array]') {
     payload.lots.slice(0, AAVE_LIMITS.MAX_LOTS).forEach(function (item) {
-      var btc = cleanNumber_(item && item.btc);
-      var usd = cleanNumber_(item && item.usd);
+      var btcBruto = cleanNumber_(item && item.btc);
+      var usdBruto = cleanNumber_(item && item.usd);
       var price = cleanNumber_(item && item.price);
-      if (!(usd > 0) && btc > 0 && price > 0) usd = btc * price;
-      if (!(price > 0) && btc > 0 && usd > 0) price = usd / btc;
+      if (!(usdBruto > 0) && btcBruto > 0 && price > 0) usdBruto = btcBruto * price;
+      if (btcBruto > 0 && usdBruto > 0) price = Math.round((usdBruto / btcBruto) * 100) / 100;
+      var btc = Math.round(btcBruto * 1e8) / 1e8;
+      var usd = Math.round(usdBruto * 100) / 100;
       if (!(btc > 0) || !(usd > 0) || btc > AAVE_LIMITS.MAX_BTC || usd > AAVE_LIMITS.MAX_USD) return;
       var date = String((item && item.date) || '').slice(0, 10);
       if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) date = '';
@@ -974,9 +971,6 @@ function saveAaveLoan(payload) {
 
   var rate = cleanNumber_(payload.rate);
   if (!(rate >= 0) || rate > AAVE_LIMITS.MAX_RATE) throw new Error('Taxa da dívida inválida.');
-
-  var debtManual = cleanNumber_(payload.debtManual);
-  if (debtManual < 0 || debtManual > AAVE_LIMITS.MAX_USD) throw new Error('Dívida informada inválida.');
 
   var primeiroEmprestimo = lots.filter(function (l) { return l.source === 'loan'; })[0];
   var investor = String(payload.investor || (primeiroEmprestimo && primeiroEmprestimo.investor) || (lots[0] && lots[0].investor) || '').slice(0, 50).trim() || 'Principal';
@@ -991,7 +985,6 @@ function saveAaveLoan(payload) {
     rate: rate,
     rateSource: rateSource,
     rateUpdatedAt: rateUpdatedAt,
-    debtManual: debtManual > 0 ? debtManual : 0,
     ltvMax: 81,
     liqThreshold: 85,
     investor: investor,
@@ -1055,9 +1048,13 @@ function getAaveUsdtRate() {
       var word = result.slice(2 + 64 * 4, 2 + 64 * 5);
       var apr = (Number('0x' + word) / 1e27) * 100;
       if (!(apr > 0) || apr > 1000) { lastError = 'taxa fora do esperado'; continue; }
+      // A Aave mostra APY (juros compostos diários), não o APR cru.
+      var apy = (Math.pow(1 + (apr / 100) / 365, 365) - 1) * 100;
       var out = {
         ok: true,
         apr: Math.round(apr * 100) / 100,
+        apy: Math.round(apy * 100) / 100,
+        rate: Math.round(apy * 100) / 100,
         market: 'Aave v3 · USDT · Ethereum',
         pool: AAVE_MARKET.POOL,
         fetchedAt: new Date().toISOString()

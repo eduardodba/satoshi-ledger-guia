@@ -19,6 +19,16 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 2.74.1 · 08/12/2026 — Cadastro do Aave em lista e taxa automática
+
+- **Cadastro em lista compacta**, com cabeçalho de colunas e **“Adicionar aporte”** como linha da própria lista.
+- **Resumo em três cartões**: BTC na operação, valor total e total emprestado.
+- **Origem só com Supply e Borrow**, com cor (azul/roxo); o **investidor** de cada aporte vem da lista do dashboard.
+- **US$ com 2 casas** e **BTC com 7 casas** na tela; a precisão de satoshi dos aportes antigos é preservada por baixo.
+- **Taxa automática**: busca na Aave v3 e mostra em **APY** (ex.: 4,17%), o mesmo número do app da Aave. Se a consulta falhar, o campo fica vazio para digitar.
+- **Saíram do cadastro**: texto de introdução, botão Remover, campo Dívida hoje e box BTC comprado. **Dívida** e **BTC comprado** ficam só nos cards do dashboard.
+- **Rodapé fixo no celular**: a lista rola e Cancelar/Salvar ficam sempre visíveis.
+
 ## 2.74.0 · 08/12/2026 — Empréstimo Aave por aporte
 
 - **Cadastro simplificado**: cada aporte pede **data**, **BTC**, **valor em US$** e **origem** (`supply` ou `empréstimo`). A **cotação do BTC** é calculada (US$ ÷ BTC) e pode ser editada.

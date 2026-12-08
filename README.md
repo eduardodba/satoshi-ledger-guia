@@ -365,11 +365,11 @@ Todas as capturas abaixo usam o **tema escuro** e **dados fictícios** — nenhu
 
 **Empréstimo Aave** (só aparece se você cadastrar um)
 
-Cada aporte é colateral e pede só **data**, **BTC**, **valor em US$** e a **origem** — **supply** (BTC que já era seu) ou **empréstimo** (comprado com o USDT emprestado). A cotação do BTC é calculada sozinha e pode ser editada. O **total emprestado**, o **BTC comprado com o empréstimo** e a **dívida de hoje** saem automaticamente; a taxa de juros pode ser buscada na **Aave v3 (USDT)** ou digitada, e a dívida também pode ser informada à mão.
+Cada aporte é colateral e pede só **data**, **BTC**, **valor em US$** e a **origem** — **Supply** (BTC que já era seu) ou **Borrow** (comprado com o USDT emprestado). A cotação do BTC é calculada sozinha. O **total emprestado** aparece no resumo do cadastro; o **BTC comprado com o empréstimo** e a **dívida de hoje** ficam nos cards do dashboard. A taxa de juros é buscada automaticamente na **Aave v3 (USDT)** em **APY** — o mesmo número do app da Aave; se a consulta falhar, você digita.
 
 ![Empréstimo Aave](images/pc-aave.jpg)
 
-**Editar empréstimo** — cada aporte com data, BTC, valor em US$, cotação automática, origem e investidor
+**Editar empréstimo** — lista compacta por aporte, com data, BTC, valor em US$, cotação automática, origem e investidor
 
 ![Editar empréstimo](images/pc-aave-editar.jpg)
 
