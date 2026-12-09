@@ -1,6 +1,6 @@
 # Bateria de testes — Satoshi Ledger
 
-**Versão alvo:** 2.86.3  
+**Versão alvo:** 2.87.0  
 **Última atualização:** 09/12/2026  
 **Tipo:** roteiro manual e semi-automatizado, para projeto de teste com dados fictícios.  
 **Estado:** documento de planejamento. Nenhum teste abaixo foi executado na criação deste arquivo.
@@ -165,7 +165,7 @@ Observações:
 |---|---|---|---|---|---|
 | T-1.01 | P0 | R | Cópia de teste | Copiar a planilha de produção para “Satoshi Ledger — TESTE”. Confirmar que o script está vinculado à cópia. | Produção intacta; cópia abre com os dados. |
 | T-1.02 | P0 | R | Backup inicial | Menu → Fazer backup agora. Abrir a pasta Backup. | Zip do dia criado; contém `dados.json`, `propriedades.json`, `planilha.xlsx` e código. |
-| T-1.03 | P0 | S | Versão e ambiente | Conferir `APP.VERSION`, web app e commit. | Versão `2.86.3`; link de teste; acesso “Somente eu”. |
+| T-1.03 | P0 | S | Versão e ambiente | Conferir `APP.VERSION`, web app e commit. | Versão `2.87.0`; link de teste; acesso “Somente eu”. |
 | T-1.04 | P0 | F | Abas obrigatórias | Conferir Aportes, Histórico Diário, Histórico Mensal, Moedas, IRPF, Aave Histórico, Execuções. | Todas existem; cabeçalhos legíveis; sem linhas quebradas. |
 | T-1.05 | P0 | F | Gatilhos | Abrir Configurações → Automações. Conferir a lista. | 7 jobs: Snapshot, Backup, DCA, Resumo semanal, Relatório mensal, Aave e Cotação do halving. |
 | T-1.06 | P0 | F | Gatilho do halving | Conferir o card “Cotação do halving”. | Agenda “A cada 15 min”; último status; sem botão “Executar agora”. |
@@ -765,6 +765,27 @@ Suspeita (arquivo/função):
 | T-24.10 | P1 | U | Botão/subtítulo fiscal | Ledger e fiscal em 360. | Botão ≥40px; subtítulo sem overflow. |
 | T-24.11 | P1 | D | Fiscal sem rede | Desligar a fonte de câmbio e ocultar/desmarcar compra. | Rebuild usa último FX salvo; resposta rápida; sem travar. |
 | T-24.12 | P1 | R | Backup sem XLSX | Simular falha de conversão do Drive. | Backup conclui/restaura por dados.json; XLSX é aviso, não erro. |
+
+
+
+---
+
+## 25. Consolidado 2.87.0 — fiscal/meta por investidor e regressões — **NOVO**
+
+| ID | Pri. | Tipo | Cenário | Passos | Esperado |
+|---|---|---|---|---|---|
+| T-25.01 | P0 | D | Fiscal por investidor | Marcar compras de dois investidores; alternar filtro. | Fiscal, limite de R$ 35.000 e total do mês usam só o investidor; “Todos” soma. |
+| T-25.02 | P0 | D | Meta por investidor | Definir metas diferentes para A e B. | Medidor e percentual usam a meta do filtro; “Todos” usa a global. |
+| T-25.03 | P0 | D | Sanidade antes de salvar | Data futura, cotação absurda e volume alto. | Aviso antes da gravação; data futura bloqueia; cotação/volume pedem confirmação. |
+| T-25.04 | P1 | D | Editar venda no limite | Editar venda que já estava no mês. | Não duplica a venda antiga no cálculo do limite. |
+| T-25.05 | P0 | D | Retry de criação | Timeout, retry com mesmo requestId. | Atualiza a linha pendente; não cria segunda. |
+| T-25.06 | P0 | R | Backup sem XLSX | Falhar o export/conversão. | Backup conclui; restaura por dados.json; sem TypeError. |
+| T-25.07 | P0 | R | Restore de IRPF/canais | Backup com `IRPF_ITEMS` e `NOTIFY_CHANNELS`. | Ajustes fiscais e canais voltam. |
+| T-25.08 | P0 | D | Aave retry de bloco | Retry com compras/vendas e marcador malformado. | Confere compras e vendas; malformado bloqueia com mensagem; não reexecuta. |
+| T-25.09 | P1 | D | Aave por investidor | Visão individual no ledger. | Colateral sem editar/excluir; `btcBought` proporcional. |
+| T-25.10 | P0 | D | DCA encerrado BRL | Ciclo passado com FX histórico. | Card usa FX do encerramento; avisa se preço histórico faltar; janela aberta mostra “valor de hoje”. |
+| T-25.11 | P1 | U | E-mail US$ | Relatório mensal com movimentações. | Valores e preços em US$, não R$. |
+| T-25.12 | P1 | U | Mobile 360px | Topbar, botão e fiscal. | Alvos ≥42/44px e subtítulo sem overflow. |
 
 
 ---

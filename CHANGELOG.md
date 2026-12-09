@@ -19,6 +19,19 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 2.87.0 · 09/12/2026 — Fiscal/meta por investidor e consolidado
+
+- **Fiscal e meta por investidor**: a visão filtrada usa as compras fiscais, o limite de R$ 35.000 e a meta daquele investidor. A meta ganhou mapa por investidor (`GOALS_BTC_JSON`) e a meta global continua em “Todos”.
+- **Sanidade antes de salvar**: data futura, cotação absurda e volume incomum são avisados antes da gravação. O aviso de limite e a sanidade podem aparecer no mesmo diálogo.
+- **Edição de venda**: o cálculo do limite desconta a venda antiga, sem contar duas vezes.
+- **Retry de criação**: grava na linha pendente, não em linha nova. Hash divergente bloqueia.
+- **Backup**: sem XLSX conclui; temporários visíveis; lista/restauração por dia cobrem temporários; aviso de lixeira aparece; conteúdo de código/XLSX mais exigente.
+- **Restore**: allowlist inclui `IRPF_ITEMS`, `NOTIFY_CHANNELS` e metas por investidor; mínimo de chaves e conteúdo numérico/data/JSON validados.
+- **Aave**: retry confere compras e vendas do bloco; marcador malformado/vazio bloqueia; divergência mostra valores esperados; salvar sobre empréstimo limpa pendente; `btcBought` rateado; colateral somente leitura na visão individual.
+- **DCA**: FX do encerramento para BRL, data do valor e aviso quando não há cotação histórica; “valor de hoje” na janela aberta; “depois da janela” com data-limite.
+- **E-mails**: tabela de movimentações usa US$, não R$.
+- **Mobile**: botão de 44px, ícones de topbar 42px e subtítulo fiscal sem overflow; status “ignorado” não é mais rotulado “ok”.
+
 ## 2.86.3 · 09/12/2026 — Performance fiscal, backup e escopo
 
 - **IRPF**: rebuild não chama mais `getExchangeRate_` pela rede; usa o último FX salvo, reduzindo o travamento ao ocultar/marcar.

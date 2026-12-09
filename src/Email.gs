@@ -443,8 +443,8 @@ function emailTabelaMov_(compras, vendas) {
     h.push('<tr>' +
       '<td style="padding:8px 0;border-bottom:' + borda + ';color:#374151;">' + dataCurta_(t.date) + '</td>' +
       '<td style="padding:8px 0;border-bottom:' + borda + ';"><span style="display:inline-block;font-size:9px;font-weight:800;padding:2px 7px;border-radius:5px;background:' + bg + ';color:' + cor + ';">' + t.tipo + '</span></td>' +
-      '<td align="right" style="padding:8px 0;border-bottom:' + borda + ';color:#374151;">' + emailBrl_(t.usd) + '</td>' +
-      '<td align="right" style="padding:8px 0;border-bottom:' + borda + ';color:#374151;">' + emailBrl_(t.price) + '</td>' +
+      '<td align="right" style="padding:8px 0;border-bottom:' + borda + ';color:#374151;">' + emailUsd_(t.usd) + '</td>' +
+      '<td align="right" style="padding:8px 0;border-bottom:' + borda + ';color:#374151;">' + emailUsd_(t.price) + '</td>' +
       '<td align="right" style="padding:8px 0;border-bottom:' + borda + ';color:' + COR_EMAIL.ink + ';font-weight:700;">' + emailBtc_(t.qty) + '</td></tr>');
   });
   if (todas.length > top.length) {
