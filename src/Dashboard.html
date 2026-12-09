@@ -77,7 +77,7 @@
     .tb-toggle{display:none}.toolbar-group{display:flex;align-items:center;gap:10px;min-width:0}.toolbar-side{gap:16px}.toolbar-field{display:flex;align-items:center;gap:8px}.toolbar-label{font-size:9px;color:var(--soft);font-weight:700;text-transform:uppercase;letter-spacing:.8px;white-space:nowrap}.segmented{display:flex;padding:3px;background:var(--surface-2);border-radius:10px;gap:2px}.seg-btn{display:inline-flex;align-items:center;gap:5px;border:0;background:transparent;color:var(--muted);font-size:10px;font-weight:700;padding:6px 10px;border-radius:8px;cursor:pointer;white-space:nowrap}.seg-btn:hover{color:var(--text)}.seg-btn.active{background:var(--surface-3);color:var(--text);box-shadow:0 2px 8px rgba(0,0,0,.08)}.seg-custom svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}.select-compact{border:1px solid var(--border);background:var(--surface-2);color:var(--text);border-radius:9px;padding:7px 28px 7px 9px;font-size:10px;outline:none}
     .kpi-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:12px;margin-bottom:28px}.kpi{position:relative;background:var(--surface);border:1px solid var(--border);border-radius:17px;padding:16px;min-width:0;overflow:hidden;transition:transform .18s,border-color .18s}.kpi:hover,.kpi:focus{transform:translateY(-2px);border-color:var(--border-strong)}.kpi:focus{outline:2px solid color-mix(in srgb,var(--btc) 55%,transparent);outline-offset:2px}.kpi:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--kpi-accent,var(--muted));opacity:.9}.kpi-top{display:flex;align-items:center;justify-content:space-between}.kpi-label{font-size:9px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);font-weight:750}.kpi-icon{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:color-mix(in srgb,var(--kpi-accent,var(--muted)) 14%,var(--surface-2));color:var(--kpi-accent,var(--muted))}.kpi-icon svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.8}.kpi-value{display:flex;align-items:center;gap:6px;font-size:19px;font-weight:760;margin-top:14px;letter-spacing:-.5px;white-space:nowrap;overflow:hidden}.kpi-value .kpi-num{overflow:hidden;text-overflow:ellipsis}.kpi-trend{font-size:11px;font-weight:800;flex:none}.kpi-sub{font-size:9px;color:var(--soft);margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kpi-info{position:absolute;right:8px;bottom:7px;width:16px;height:16px;border:1px solid var(--border-strong);border-radius:50%;display:grid;place-items:center;color:var(--muted);background:var(--surface-2);font-size:9px;font-weight:800;line-height:1}.kpi-explainer{position:absolute;inset:0;z-index:4;display:flex;align-items:center;padding:17px;background:color-mix(in srgb,var(--surface) 96%,var(--kpi-accent,var(--muted)) 4%);color:var(--text);font-size:10px;font-weight:600;line-height:1.55;letter-spacing:0;white-space:normal;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .18s,visibility .18s}.kpi:hover .kpi-explainer,.kpi:focus .kpi-explainer{opacity:1;visibility:visible}
     section{scroll-margin-top:92px;margin-bottom:28px}.section-head{display:flex;align-items:end;justify-content:space-between;margin-bottom:12px}
-    .dca-head-right{display:flex;align-items:center;gap:9px;flex-wrap:wrap;justify-content:flex-end}.dca-cycle-picker{display:flex;align-items:center;gap:6px}.dca-cycle-picker select{font-family:inherit;font-size:9px;font-weight:750;color:var(--text);background:var(--surface-2);border:1px solid var(--border);border-radius:7px;padding:5px 7px;outline:none;cursor:pointer}.dca-cycle-picker select:focus{border-color:var(--btc)}.dca-phase{display:flex;border:1px solid var(--border);border-radius:7px;overflow:hidden}.dca-phase button{border:0;background:transparent;color:var(--muted);font-family:inherit;font-size:8.5px;font-weight:800;padding:5px 7px;cursor:pointer}.dca-phase button.active{background:var(--surface-3);color:var(--btc)}.section-kicker{color:var(--btc);font-size:9px;font-weight:800;letter-spacing:1px;text-transform:uppercase;margin-bottom:4px}.section-title{font-size:20px;font-weight:780;letter-spacing:-.5px}.section-note{font-size:10px;color:var(--muted)}
+    .dca-head-right{display:flex;align-items:center;gap:9px;flex-wrap:wrap;justify-content:flex-end}.dca-cycle-picker{display:flex;align-items:center;gap:6px}.dca-cycle-select{position:relative;display:inline-flex;align-items:center}.dca-cycle-select select{appearance:none;-webkit-appearance:none;font-family:inherit;font-size:9.5px;font-weight:750;letter-spacing:.1px;color:var(--text);background:linear-gradient(180deg,var(--surface-2),var(--surface));border:1px solid var(--border);border-radius:99px;padding:7px 28px 7px 12px;outline:none;cursor:pointer;transition:border-color .15s,background .15s}.dca-cycle-select select:hover{border-color:var(--border-strong)}.dca-cycle-select select:focus{border-color:var(--btc)}.dca-cycle-select svg{position:absolute;right:10px;width:9px;height:9px;stroke:var(--muted);fill:none;stroke-width:2;pointer-events:none}.dca-cycle-select:after{content:'';position:absolute;left:12px;top:50%;width:4px;height:4px;border-radius:50%;background:var(--btc);transform:translateY(-50%);opacity:.85;pointer-events:none}.dca-cycle-select select{padding-left:20px}.dca-stack-sep{height:12px}.section-kicker{color:var(--btc);font-size:9px;font-weight:800;letter-spacing:1px;text-transform:uppercase;margin-bottom:4px}.section-title{font-size:20px;font-weight:780;letter-spacing:-.5px}.section-note{font-size:10px;color:var(--muted)}
     .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:14px}.card{padding:18px}.chart-card{min-width:0}.card-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:15px;gap:14px}.card-title{font-size:12px;font-weight:720}.card-sub{font-size:9px;color:var(--muted);margin-top:3px}.legend{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:7px 12px;font-size:9px;color:var(--muted)}.legend span{display:flex;align-items:center;gap:5px;white-space:nowrap}.legend i{display:inline-block;flex:none;width:7px;height:7px;border-radius:50%}.legend i.legend-line{width:15px;height:2px;border-radius:99px}.legend i.legend-line.dashed{height:0;background:transparent!important;border-top:2px dashed var(--violet);border-radius:0}.legend i.legend-dot{width:7px;height:7px}.chart-box{height:300px;position:relative}.chart-box.short{height:230px}
     .insight-layout{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}.insights{display:grid;gap:9px}.insight{display:grid;grid-template-columns:34px 1fr;gap:10px;padding:11px 34px 11px 11px;border-radius:13px;background:var(--surface-2);border:1px solid var(--border)}.insight-icon{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;font-size:14px;background:var(--surface-3)}.insight strong{display:block;font-size:11px;margin-bottom:3px}.insight p{font-size:10px;line-height:1.45;color:var(--muted)}
     .risk-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}.risk-item{padding:13px 32px 13px 13px;border-radius:13px;background:var(--surface-2);border:1px solid var(--border)}.risk-item span{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px}.risk-item strong{display:block;font-size:17px;margin-top:8px}.risk-item small{display:block;color:var(--soft);font-size:8px;margin-top:3px}
@@ -213,10 +213,10 @@
     .auto-info{min-width:0}
     .auto-info b{display:block;font-size:11px;font-weight:800;color:var(--text);line-height:1.3}
     .auto-info em{display:block;font-size:9px;color:var(--soft);font-style:normal;line-height:1.45;margin-top:2px;overflow-wrap:anywhere}
-    .auto-status{font-size:8px;font-weight:800;text-transform:uppercase;letter-spacing:.35px;padding:3px 7px;border-radius:6px;white-space:nowrap;border:1px solid transparent}
-    .auto-status.green{color:var(--green);background:color-mix(in srgb,var(--green) 11%,transparent);border-color:color-mix(in srgb,var(--green) 26%,transparent)}
-    .auto-status.yellow{color:#f59e0b;background:color-mix(in srgb,#f59e0b 11%,transparent);border-color:color-mix(in srgb,#f59e0b 26%,transparent)}
-    .auto-status.red{color:var(--red);background:color-mix(in srgb,var(--red) 11%,transparent);border-color:color-mix(in srgb,var(--red) 26%,transparent)}
+    .auto-status{font-size:8px;font-weight:800;text-transform:uppercase;letter-spacing:.35px;padding:0;border:0;border-radius:0;background:none;white-space:nowrap}
+    .auto-status.green{color:var(--green)}
+    .auto-status.yellow{color:#f59e0b}
+    .auto-status.red{color:var(--red)}
     .auto-run{grid-column:2 / 4;justify-self:end;padding:5px 9px}
     .auto-history{margin-top:14px;border-top:1px solid var(--border);padding-top:12px}
     .auto-history h4{font-size:8.5px;font-weight:800;letter-spacing:.7px;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
@@ -227,14 +227,15 @@
     .auto-hrow .what{min-width:0;overflow-wrap:anywhere}
     .auto-hrow .what b{display:block;font-size:9.5px;color:var(--text)}
     .auto-hrow .what em{display:block;font-size:8.5px;color:var(--soft);font-style:normal;margin-top:1px;line-height:1.4}
-    .auto-badge{font-size:8px;font-weight:800;text-transform:uppercase;letter-spacing:.3px;padding:2px 6px;border-radius:5px;white-space:nowrap;justify-self:end}
-    .auto-badge.ok,.auto-badge.entregue{color:var(--green);background:color-mix(in srgb,var(--green) 11%,transparent)}
-    .auto-badge.erro,.auto-badge.falhou{color:var(--red);background:color-mix(in srgb,var(--red) 11%,transparent)}
-    .auto-badge.ignorado{color:var(--soft);background:var(--surface-2)}
+    .auto-badge{font-size:8px;font-weight:800;text-transform:uppercase;letter-spacing:.3px;padding:0;border:0;border-radius:0;background:none;white-space:nowrap;justify-self:start;display:inline-flex;align-items:center;gap:4px}
+    .auto-badge:before{content:'';width:4px;height:4px;border-radius:50%;background:currentColor;opacity:.75;flex:none}
+    .auto-badge.ok,.auto-badge.entregue{color:var(--green)}
+    .auto-badge.erro,.auto-badge.falhou{color:var(--red)}
+    .auto-badge.ignorado{color:var(--soft)}
     .auto-channel{display:inline-block;font-size:7.5px;font-weight:700;color:var(--muted);border:1px solid var(--border);border-radius:4px;padding:1px 4px;margin-left:4px;letter-spacing:0;text-transform:none}
     .auto-empty{font-size:10px;color:var(--soft);padding:10px 0}
     .auto-last{display:flex;flex-direction:column}
-    .auto-last-row{display:grid;grid-template-columns:minmax(0,1fr) auto 62px;gap:5px 10px;align-items:start;padding:8px 0;border-bottom:1px solid var(--border);font-size:9px}
+    .auto-last-row{display:grid;grid-template-columns:minmax(0,1fr) 92px 58px;gap:5px 10px;align-items:start;padding:8px 0;border-bottom:1px solid var(--border);font-size:9px}
     .auto-last-row:last-child{border-bottom:0}
     .auto-last-name b{display:block;font-size:9.5px;color:var(--text);line-height:1.35}
     .auto-last-name em{display:block;font-size:8.5px;color:var(--soft);font-style:normal;margin-top:1px;overflow-wrap:anywhere}
@@ -851,7 +852,7 @@
     #relModal .modal-box{display:flex;flex-direction:column;overflow:hidden;max-height:92vh}
     #relModal .rel-list{flex:1 1 auto;min-height:0;max-height:none;overflow-y:auto;overflow-x:hidden;padding-right:6px;margin-top:4px}
     #relModal .modal-actions{flex:none;margin-top:14px}
-    .rel-item{display:flex;gap:11px;padding:11px 0;border-bottom:1px solid var(--border)}
+    .rel-more{padding:12px 0 4px;font-size:10px}.rel-more a{color:var(--btc);font-weight:750;text-decoration:none}.rel-more a:hover{text-decoration:underline}.rel-item{display:flex;gap:11px;padding:11px 0;border-bottom:1px solid var(--border)}
     .rel-item:last-child{border-bottom:0}
     .rel-ver{flex:none;width:58px;text-align:right}
     .rel-ver b{display:block;font-size:10.5px;font-weight:800;color:var(--btc);font-variant-numeric:tabular-nums}
@@ -1189,7 +1190,7 @@
       </section>
 
       <section id="dca" class="hidden">
-        <div class="section-head"><div><div class="section-kicker">Aportes recorrentes</div><h2 class="section-title">Meu DCA <button type="button" class="dca-help-btn" onclick="openDcaHelp()" aria-label="Como funciona o DCA por intensidade">?</button></h2></div><div class="dca-head-right"><div class="section-note" id="dcaNote">Ciclo de compras semanais ativo</div><div id="dcaCyclePicker" class="dca-cycle-picker"></div></div></div>
+        <div class="section-head"><div><div class="section-kicker">Aportes recorrentes</div><h2 class="section-title">Meu DCA <button type="button" class="dca-help-btn" onclick="openDcaHelp()" aria-label="Como funciona o DCA por intensidade">?</button></h2></div><div class="dca-head-right"><div id="dcaCyclePicker" class="dca-cycle-picker"></div></div></div>
         <div id="dcaPlan"></div>
 
       </section>
@@ -1217,7 +1218,7 @@
   <nav class="mobile-nav"><a href="javascript:void(0)" onclick="goToSection('overview')"><svg viewBox="0 0 24 24"><path d="M3 13h8V3H3v10Zm10 8h8V11h-8v10ZM3 21h8v-6H3v6Zm10-12h8V3h-8v6Z"/></svg>Resumo</a><a href="javascript:void(0)" onclick="goToSection('performance')"><svg viewBox="0 0 24 24"><path d="m3 17 6-6 4 4 8-9"/><path d="M17 6h4v4"/></svg>Performance</a><a href="javascript:void(0)" id="navDcaMobile" class="hidden" onclick="goToSection('dca')"><svg viewBox="0 0 24 24"><path d="M4 19V5m0 14 4-4m-4 4-4-4M20 5v14m0-14-4 4m4-4 4 4"/></svg>DCA</a><a href="javascript:void(0)" onclick="goToSection('monthly')"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M8 14h2M14 14h2M8 18h2M14 18h2"/></svg>Mensal</a><a href="javascript:void(0)" onclick="goToSection('activity')"><svg viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h10"/></svg>Ledger</a></nav>
 
   <div class="modal" id="tradeModal" onclick="modalBackdrop(event,'tradeModal')"><div class="modal-box"><div class="modal-head"><h3 id="tradeModalTitle">Nova movimentação</h3><button class="close-btn" onclick="closeModal('tradeModal')">×</button></div><input type="hidden" id="tradeRow"><div class="form-grid">
-    <div class="field"><label>Data</label><input type="date" id="tradeDate"></div><div class="field"><label>Operação</label><select id="tradeType"><option value="buy">Compra / aporte</option><option value="sell">Venda / resgate</option></select></div>
+    <div class="field"><label>Data</label><input type="date" id="tradeDate"></div><div class="field"><label>Operação</label><select id="tradeType"><option value="buy">Compra</option><option value="sell">Venda</option></select></div>
     <div class="field full" id="tradeOriginField"><label>Origem do aporte</label>
       <div class="origin-toggle origin-toggle-3" id="tradeOriginToggle" role="group" aria-label="Origem do aporte">
         <button type="button" class="origin-opt active" data-value="Novo" onclick="setTradeOrigin('Novo')">Saldo novo</button>
@@ -1459,7 +1460,7 @@
   })();
 </script>
 <script>
-  const state={data:null,currency:'USD',period:'all',rangeStart:null,rangeEnd:null,investor:'all',tradeRange:'30',tradeOp:'all',privacy:false,theme:'dark',charts:{},view:null,goalBtc:0,fullChart:null,tradeRequestId:null,irpfRequestId:null,tradeLimit:120,dcaCycleYear:null,dcaPhase:'buy',dcaCurrentYear:null};
+  const state={data:null,currency:'USD',period:'all',rangeStart:null,rangeEnd:null,investor:'all',tradeRange:'30',tradeOp:'all',privacy:false,theme:'dark',charts:{},view:null,goalBtc:0,fullChart:null,tradeRequestId:null,irpfRequestId:null,tradeLimit:120,dcaCycleYear:null,dcaCurrentYear:null};
   const $=id=>document.getElementById(id); const n=v=>Number(v)||0;
   const icons={wallet:'<svg viewBox="0 0 24 24"><path d="M3 6h16v13H3zM3 6l13-3v3m0 6h3"/></svg>',cost:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15 8.5c-.8-.7-1.8-1-3-1-1.7 0-3 .8-3 2s1.1 1.8 3 2 3 .8 3 2-1.3 2-3 2c-1.2 0-2.4-.4-3-1.1M12 5v14"/></svg>',pnl:'<svg viewBox="0 0 24 24"><path d="m3 17 6-6 4 4 8-9"/><path d="M17 6h4v4"/></svg>',avg:'<svg viewBox="0 0 24 24"><path d="M4 18V9m5 9V5m6 13v-7m5 7V3"/></svg>',flow:'<svg viewBox="0 0 24 24"><path d="M7 7h12l-3-3m3 3-3 3M17 17H5l3 3m-3-3 3-3"/></svg>',return:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 14l3-3 2 2 3-4"/></svg>'};
 
@@ -3294,6 +3295,22 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     });
     return {quantityBtc:qty,averagePrice:qty>0?cost/qty:0,costBasisUsd:cost};
   }
+  function dcaSeriesFor_(buys){
+    if(!buys.length)return[];
+    const priceByDate={};(state.data.dailyHistory||[]).forEach(function(d){if(d&&d.date)priceByDate[String(d.date).slice(0,10)]=n(d.btcUsd)});
+    const spot=n(state.data.market&&state.data.market.btcUsd)||n(buys[buys.length-1].priceUsd)||1;
+    let cursor=new Date(parseDate(buys[0].date).getTime());cursor=new Date(cursor.getFullYear(),cursor.getMonth(),cursor.getDate());
+    const end=new Date();let invested=0,btc=0,lastPrice=n(buys[0].priceUsd)||spot,bi=0;const out=[];
+    while(cursor<=end){
+      const iso=dcaIso(cursor);
+      while(bi<buys.length&&buys[bi].date<=cursor){invested+=n(buys[bi].amountUsd);btc+=n(buys[bi].quantity);lastPrice=n(buys[bi].priceUsd)||lastPrice;bi++}
+      if(priceByDate[iso])lastPrice=priceByDate[iso];
+      out.push({date:iso,invested:invested,value:btc*lastPrice,btc:btc,price:lastPrice,pm:btc>0?invested/btc:null,invNovo:invested,invCaixa:0});
+      cursor=new Date(cursor.getTime()+86400000);
+    }
+    if(out.length){out[out.length-1].value=btc*spot;out[out.length-1].invested=invested;out[out.length-1].btc=btc;out[out.length-1].price=spot;out[out.length-1].pm=btc>0?invested/btc:null}
+    return out;
+  }
   function dcaCycleData_(c){
     const spot=n(state.data.market.btcUsd)||1;
     let dca=buildDca({transactions:c.buys});
@@ -3303,6 +3320,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
       const novo=c.buys.filter(b=>b.origem!=='Caixa'&&b.origem!=='Especial').reduce((s2,b)=>s2+n(b.amountUsd),0);
       dca={active:true,paused:true,cycleStartIso:c.buys[0].date,buys:c.buys.length,investedUsd:invested,investedNovo:novo,investedCaixa:invested-novo,btcInCycle:btc,currentValueUsd:btc*spot,pnlUsd:btc*spot-invested,pnlPct:invested>0?(btc*spot-invested)/invested*100:0,series:[]};
     }
+    if(!dca.series||!dca.series.length)dca.series=dcaSeriesFor_(c.buys);
     const afterBuys=c.buys.filter(b=>b.date>c.buyEnd);
     const totalWeeks=Math.round((DCA_CYCLE_DAYS.beforeStart-DCA_CYCLE_DAYS.beforeEnd)/7);
     const buyPlan={historical:true,reason:'after-window',windowStartIso:c.buyStart,windowEndIso:c.buyEnd,totalWeeks:totalWeeks,weeksDone:totalWeeks,weeksRemaining:0,inWindow:false,afterWindowCount:afterBuys.length,afterWindowUsd:afterBuys.reduce((s2,b)=>s2+n(b.amountUsd),0),afterWindowBtc:afterBuys.reduce((s2,b)=>s2+n(b.quantity),0),cashUsd:0,totalCashUsd:0,specialUsd:0,specialPctOfTotal:0,suggestedUsd:0,suggestedBtc:0,weeklyTargetUsd:0,doneThisWeekUsd:0,weekComplete:false};
@@ -3324,33 +3342,31 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     const el=$('dcaCyclePicker');if(!el)return;
     if(!cycles.length){el.innerHTML='';return}
     const opts=cycles.map(c=>'<option value="'+c.year+'"'+(c.year===sel.year?' selected':'')+'>Ciclo '+c.year+'</option>').join('');
-    const phase=sel.hasBuy&&sel.hasSell
-      ? '<div class="dca-phase"><button type="button" class="'+(state.dcaPhase==='buy'?'active':'')+'" onclick="selectDcaPhase(\'buy\')">Compra</button><button type="button" class="'+(state.dcaPhase==='sell'?'active':'')+'" onclick="selectDcaPhase(\'sell\')">Venda</button></div>'
-      : '';
-    el.innerHTML='<select aria-label="Selecionar ciclo do DCA" onchange="selectDcaCycle(this.value)">'+opts+'</select>'+phase;
+    el.innerHTML='<div class="dca-cycle-select"><select aria-label="Selecionar ciclo do DCA" onchange="selectDcaCycle(this.value)">'+opts+'</select><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></div>';
   }
   function selectDcaCycle(year){
     const c=dcaCycleDefs_().find(x=>x.year===Number(year));if(!c)return;
     state.dcaCycleYear=c.year;
-    state.dcaPhase=c.hasBuy?'buy':(c.hasSell?'sell':'buy');
     renderDca();
   }
-  function selectDcaPhase(phase){
-    state.dcaPhase=phase==='sell'?'sell':'buy';
-    renderDca();
+  function renderDcaStack_(buyPlan,sellPlan,dca){
+    const el=$('dcaPlan');if(!el)return;
+    renderDcaPlan(buyPlan);
+    const buyHtml=el.innerHTML;
+    renderDcaPlanVenda(sellPlan);
+    const sellHtml=el.innerHTML;
+    el.innerHTML=buyHtml+'<div class="dca-stack-sep"></div>'+sellHtml;
+    if(dca&&dca.active)renderDcaChart();
+    renderDcaChartVenda();
   }
   function renderDcaHistorical_(c){
     const data=dcaCycleData_(c);
     if(!data.hasBuy&&!data.hasSell){$('dcaPlan').innerHTML='';return}
-    if(state.dcaPhase==='sell'&&!data.hasSell)state.dcaPhase='buy';
-    if(state.dcaPhase==='buy'&&!data.hasBuy)state.dcaPhase='sell';
     const oldDca=state.view.dca,oldTx=state.view.transactions,oldSell=state.dcaSellPlan;
     state.view.dca=data.dca;state.view.transactions=c.txs;state.dcaSellPlan=data.sellPlan;
-    if(state.dcaPhase==='sell'){
-      renderDcaPlanVenda(data.sellPlan);renderDcaChartVenda();
-    }else{
-      renderDcaPlan(data.buyPlan);renderDcaChart();
-    }
+    if(data.hasBuy&&data.hasSell)renderDcaStack_(data.buyPlan,data.sellPlan,data.dca);
+    else if(data.hasSell){renderDcaPlanVenda(data.sellPlan);renderDcaChartVenda();}
+    else{renderDcaPlan(data.buyPlan);renderDcaChart();}
     state.view.dca=oldDca;state.view.transactions=oldTx;state.dcaSellPlan=oldSell;
   }
 
@@ -3361,55 +3377,44 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     const cycles=dcaCycleDefs_();
     if(!cycles.length){if(section)section.classList.add('hidden');return}
     const atual=cycles.find(function(c){return c.current})||null;
-    if(atual&&state.dcaCurrentYear&&state.dcaCurrentYear!==atual.year){
-      state.dcaCycleYear=atual.year;
-      state.dcaPhase=atual.hasBuy?'buy':(atual.hasSell?'sell':'buy');
-    }
+    if(atual&&state.dcaCurrentYear&&state.dcaCurrentYear!==atual.year)state.dcaCycleYear=atual.year;
     if(atual)state.dcaCurrentYear=atual.year;
-    const primeiraSelecao=!state.dcaCycleYear;
     let sel=cycles.find(function(c){return c.year===state.dcaCycleYear})||cycles.find(function(c){return c.current})||cycles[0];
     state.dcaCycleYear=sel.year;
-    if(primeiraSelecao&&sel.current&&sp&&sp.reason==='in-window')state.dcaPhase='sell';
-    if(!state.dcaPhase||(state.dcaPhase==='buy'&&!sel.hasBuy)||(state.dcaPhase==='sell'&&!sel.hasSell))state.dcaPhase=sel.hasBuy?'buy':(sel.hasSell?'sell':'buy');
     renderDcaCyclePicker_(cycles,sel);
     if(!sel.current){
       if(section)section.classList.remove('hidden');
       if(nav)nav.classList.remove('hidden');
       if(navM)navM.classList.remove('hidden');
-      if($('dcaNote'))$('dcaNote').textContent='Ciclo '+sel.year+' · '+(state.dcaPhase==='sell'?'venda':'compra');
       renderDcaHistorical_(sel);
       return;
     }
-    // Dentro da janela de venda, o card de venda substitui o de compra.
-    const modoVenda=state.dcaPhase==='sell'&&sel.hasSell&&!!sp;
-    if(modoVenda){
-      if(section)section.classList.remove('hidden');
-      if(nav)nav.classList.remove('hidden');
-      if(navM)navM.classList.remove('hidden');
-      destroyChart('dca');
-      renderDcaPlanVenda(sp);
-      renderDcaChartVenda();
-      if($('dcaNote'))$('dcaNote').textContent='Ciclo '+sel.year+' · venda';
-      return;
-    }
+    const cycleActive=dca&&dca.active;
     const planActive=plan&&plan.active;
     const noCashInWindow=plan&&plan.reason==='no-cash'&&plan.inWindow;
-    const cycleActive=dca&&dca.active;
-    if(!cycleActive&&!planActive&&!noCashInWindow){
+    const planEncerrado=!!(plan&&plan.reason==='after-window'&&cycleActive);
+    const buyOk=!!(cycleActive||planActive||noCashInWindow||planEncerrado);
+    const sellOk=!!(sp&&(sp.reason==='in-window'||sp.reason==='after-window')&&(sel.hasSell||sp.reason==='in-window'));
+    if(!buyOk&&!sellOk){
       if(section)section.classList.add('hidden');
       if(nav)nav.classList.add('hidden');
       if(navM)navM.classList.add('hidden');
-      destroyChart('dca');renderDcaPlan(null);return;
+      destroyChart('dca');destroyChart('sell');renderDcaPlan(null);return;
     }
     if(section)section.classList.remove('hidden');
     if(nav)nav.classList.remove('hidden');
     if(navM)navM.classList.remove('hidden');
-
-    // Fora da janela o card continua no ar em modo "resumo do ciclo" — é ele que
-    // hospeda o canvas do gráfico "Aportado × valor".
-    const planEncerrado=!!(plan&&plan.reason==='after-window'&&cycleActive);
+    if(buyOk&&sellOk){
+      renderDcaStack_(plan,sp,dca);
+      return;
+    }
+    if(sellOk){
+      destroyChart('dca');
+      renderDcaPlanVenda(sp);
+      renderDcaChartVenda();
+      return;
+    }
     renderDcaPlan((planActive||noCashInWindow||planEncerrado)?plan:null);
-    if($('dcaNote'))$('dcaNote').textContent='Ciclo '+sel.year+' · compra';
     if(!cycleActive){destroyChart('dca');return}
     renderDcaChart();
   }
@@ -3421,7 +3426,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     if(!dca||!dca.active||!canvas)return;
     const curr=state.currency==='BTC'?'USD':state.currency;
     const mult=curr==='BRL'?state.data.market.usdBrl:1;
-    const hist=rangeRows(dca.series||[]);
+    const hist=target?rangeRows(dca.series||[]):(dca.series||[]);
     const labels=hist.map(p=>fmtDate(p.date));
     const invested=hist.map(p=>p.invested*mult);
     const value=hist.map(p=>p.value*mult);
@@ -4009,6 +4014,12 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   // Só entra aqui o que muda o USO: recurso novo, funcionalidade, regra de
   // cálculo. Ajuste de cor, botão, espaçamento e afins fica no CHANGELOG.
   const NOVIDADES=[
+    {v:'2.82.1',d:'09/12',t:'Ajustes de DCA, automações e Sobre',b:[
+      'DCA: compra e venda aparecem juntas quando existem; ao abrir a janela de venda, ela entra abaixo da compra.',
+      'O gráfico dos ciclos passados usa toda a série do ciclo, igual ao ciclo atual.',
+      'Automações: status sem tags coloridas, alinhamento corrigido e botão de reinstalar gatilhos sempre visível.',
+      'Sobre mostra as últimas 10 atualizações; o histórico completo fica no GitHub.',
+      'Movimentação: a operação agora é só Compra ou Venda.']},
     {v:'2.82.0',d:'09/12',t:'DCA por ciclo do halving',b:[
       'Seletor discreto no card Meu DCA com os ciclos pelo ano do halving; padrão é o ciclo atual.',
       'Cada ciclo mostra total aportado, preço médio, semanas, progresso e gráfico no mesmo layout.',
@@ -4213,10 +4224,10 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   function openReleaseNotes(){
     const box=$('relList');
     if(box&&!box.dataset.pronto){
-      box.innerHTML=NOVIDADES.map(function(n){
+      box.innerHTML=NOVIDADES.slice(0,10).map(function(n){
         return '<div class="rel-item"><div class="rel-ver"><b>v'+n.v+'</b><span>'+n.d+'</span></div>'+
           '<div class="rel-body"><strong>'+esc(n.t)+'</strong><ul>'+n.b.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul></div></div>';
-      }).join('');
+      }).join('')+'<div class="rel-more"><a href="https://github.com/eduardodba/satoshi-ledger-guia/blob/main/CHANGELOG.md" target="_blank" rel="noopener">Ver todas as atualizações no GitHub ↗</a></div>';
       box.dataset.pronto='1';
     }
     openModal('relModal');
@@ -4489,7 +4500,7 @@ let _settingsPrefetched = false;
     $('autoBody').innerHTML =
       '<div class="auto-head"><div class="auto-summary"><b>' + (sum.green || 0) + ' de ' + (sum.total || jobs.length) + '</b> ativos · ' + (sum.yellow || 0) + ' aguardando/atrasado(s) · ' + (sum.red || 0) + ' com problema</div>' +
         '<div class="auto-actions"><button type="button" class="auto-btn" onclick="loadAutomations(true)">Atualizar</button>' +
-        (missing ? '<button type="button" class="auto-btn" onclick="reinstalarGatilhos(this)">Reinstalar gatilhos</button>' : '') + '</div></div>' +
+        '<button type="button" class="auto-btn" onclick="reinstalarGatilhos(this)">Reinstalar gatilhos</button>' + '</div></div>' +
       (since ? '<div class="auto-hint">Histórico ativado em ' + esc(since) + ' · jobs sem execução aparecem como “Aguardando 1ª execução”.</div>' : '') +
       '<div class="auto-groups">' + gruposHtml + '</div>' +
       '<div class="auto-history"><h4>Último status por gatilho/alerta</h4><div class="auto-last">' + lastRows + '</div></div>';

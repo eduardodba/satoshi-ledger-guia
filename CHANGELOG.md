@@ -19,6 +19,16 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 2.82.1 · 09/12/2026 — Ajustes de DCA, automações e Sobre
+
+- **DCA**: quando o ciclo tem compra e venda, as duas aparecem juntas; a venda entra abaixo da compra ao abrir a janela de venda. Sem toggle.
+- **Gráfico de ciclos passados** usa a série completa do ciclo, não o período do dashboard.
+- **Automações**: status sem tags coloridas (texto + ponto), colunas alinhadas e botão **Reinstalar gatilhos** sempre visível.
+- **Sobre**: somente as últimas 10 releases; link para o histórico completo no GitHub.
+- **Movimentação**: operação exibida apenas como **Compra** ou **Venda**.
+- Seletor de ciclo do DCA mais discreto, sem o texto duplicado “Ciclo XXXX · compra”.
+- Ciclos passados seguem somente leitura e mostram as fases conforme o que foi executado.
+
 ## 2.82.0 · 09/12/2026 — DCA por ciclo do halving
 
 - **Seletor de ciclo** no card Meu DCA, discreto no canto superior, com os ciclos identificados pelo ano do halving.

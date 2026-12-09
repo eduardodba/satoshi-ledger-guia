@@ -1,6 +1,6 @@
 # Bateria de testes — Satoshi Ledger
 
-**Versão alvo:** 2.82.0  
+**Versão alvo:** 2.82.1  
 **Última atualização:** 09/12/2026  
 **Tipo:** roteiro manual e semi-automatizado, para projeto de teste com dados fictícios.  
 **Estado:** documento de planejamento. Nenhum teste abaixo foi executado na criação deste arquivo.
@@ -328,7 +328,8 @@ Observações:
 | T-7.21 | P0 | U | Venda acima do limite | Vender acima de R$ 35.000 no mês. | Alerta e imposto estimado aparecem no topo do resumo. |
 | T-7.19 | P0 | D | Aviso antes de vender | Venda que ultrapassa R$ 35.000 no mês. | Aviso antes de salvar; se continuar, total/limite e estimativa de imposto aparecem. |
 | T-7.22 | P0 | U | Seletor de ciclo do DCA | Abrir Meu DCA e trocar entre ciclos. | Padrão ciclo atual; card muda total/PM/semanas/progresso; ciclo passado não grava. |
-| T-7.23 | P0 | U | Compra/venda condicional | Ciclo com venda, sem venda e sem compra. | Mostra só as fases existentes; sem seção vazia; toggle quando as duas existem. |
+| T-7.23 | P0 | U | Compra/venda condicional | Ciclo com venda, sem venda e sem compra. | Mostra só as fases existentes; com as duas, aparecem compra e venda empilhadas; sem seção vazia. |
+| T-7.25 | P1 | U | Venda na janela | Entrar na janela de venda do ciclo atual. | Venda aparece automaticamente abaixo da compra; a compra continua visível. |
 | T-7.24 | P1 | U | Virada de ciclo | Simular início do próximo ciclo. | Card assume o novo ciclo; o anterior continua acessível no seletor. |
 
 ---
@@ -408,6 +409,9 @@ Observações:
 | T-10.18 | P1 | U | Automações em lista | Abrir Automações. | Sem cards; linhas compactas; último status por gatilho/alerta com dia/hora e descrição. |
 | T-10.19 | P1 | U | Token/Chat lado a lado | Abrir Notificações. | Campos lado a lado; sem linha “Configurado”. |
 | T-10.20 | P2 | U | Scrollbar | Rolar Configurações até o fim. | Barra com folga; não cobre o texto da direita. |
+| T-10.21 | P1 | U | Status sem tags | Abrir Automações e o último status. | Status em texto/ponto, sem pílulas coloridas; colunas alinhadas; Reinstalar sempre visível. |
+| T-10.22 | P2 | U | Sobre com 10 releases | Abrir Sobre. | Mostra 10 releases e link para o histórico completo no GitHub. |
+| T-10.23 | P1 | U | Operação Compra/Venda | Abrir Nova movimentação. | Select mostra apenas Compra e Venda. |
 | T-10.17 | P1 | S | Cache com valores | Inspecionar `localStorage` após abrir Automações. | Sem histórico financeiro/valores; expiração de 1h. |
 
 ---
