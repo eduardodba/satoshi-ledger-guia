@@ -1,0 +1,592 @@
+# Bateria de testes — Satoshi Ledger
+
+**Versão alvo:** 2.78.0  
+**Última atualização:** 09/12/2026  
+**Tipo:** roteiro manual e semi-automatizado, para projeto de teste com dados fictícios.  
+**Estado:** documento de planejamento. Nenhum teste abaixo foi executado na criação deste arquivo.
+
+---
+
+## 0. Como usar este roteiro
+
+### 0.1 Regras de segurança
+
+1. **Nunca execute os testes destrutivos na planilha de produção.** Crie uma cópia da planilha e use o projeto de teste vinculado a ela.
+2. Antes de qualquer rodada destrutiva, faça:
+   - backup pelo menu **₿ Satoshi Ledger → Backup e restauração → Fazer backup agora**;
+   - cópia da planilha no Drive;
+   - anote a versão (`2.78.0`), o commit e o horário.
+3. Use somente dados fictícios. Não use e-mail pessoal, chat ID real, token real, valores reais ou nomes de terceiros.
+4. Os testes marcados como **DESTRUTIVO** só podem ser feitos na cópia descartável.
+5. Ao final, restaure a cópia limpa ou apague a cópia de teste.
+6. Evidência obrigatória: print/vídeo, versão, horário, estado do cache (frio/quente), planilha usada e resultado.
+
+### 0.2 Ambiente mínimo
+
+- Conta Google de teste (dono do projeto).
+- Planilha de teste com o script vinculado.
+- Web app implantado com acesso **Somente eu**.
+- Git/CI funcionando, se for testar implantação.
+- Navegador desktop (Chrome atual) e um celular ou emulação móvel.
+- Acesso à pasta **Backup** no Drive.
+- Um segundo navegador/perfil anônimo para os testes de acesso.
+
+### 0.3 Dados fictícios sugeridos
+
+Use um dos fixtures abaixo por rodada. Não misture fixtures sem registrar.
+
+**Fixture A — vazio**
+- Sem movimentações, sem caixa, sem Aave, sem IRPF.
+
+**Fixture B — básico**
+- Compra 1: 0,02000000 BTC, US$ 1.000,00, preço US$ 50.000,00, origem Novo, investidor Teste.
+- Compra 2: 0,01000000 BTC, US$ 600,00, preço US$ 60.000,00, origem Novo, investidor Teste.
+- Venda 1: 0,00500000 BTC, US$ 400,00, preço US$ 80.000,00.
+- Caixa inicial: US$ 0,00.
+- Dólar do dia: R$ 5,00.
+
+**Fixture C — caixa e especial**
+- Caixa normal: US$ 1.000,00.
+- Compra com caixa: 0,01000000 BTC, US$ 500,00.
+- Caixa especial: US$ 200,00.
+- Compra com especial: 0,00200000 BTC, US$ 100,00.
+
+**Fixture D — Aave**
+- Lote 1: 0,01000000 BTC, US$ 500,00, preço US$ 50.000,00, data 01/11/2026.
+- Dívida: US$ 100,00, taxa 4% ao ano.
+- Liquidar em 09/12/2026 com registro no ledger e IRPF desmarcado.
+
+**Fixture E — IRPF**
+- Compra marcada “Reportar para a Receita”: 0,01000000 BTC, US$ 500,00.
+- Compra não marcada: 0,00500000 BTC, US$ 300,00.
+- Compra fiscal extra: 0,00200000 BTC, US$ 120,00.
+
+**Fixture F — histórico longo**
+- 1.000 dias de Histórico Diário e 300 movimentações.
+- Serve para performance, rebuild, payload e gráficos.
+
+**Fixture G — muitos lançamentos**
+- 500 movimentações em 24 meses, incluindo compras, vendas, ajustes, caixa e Aave.
+- Serve para limite de tabela, paginação, payload, monthly e busca.
+
+### 0.4 Legenda
+
+| Código | Significado |
+|---|---|
+| **P0** | Bloqueia release ou pode causar perda/decisão errada |
+| **P1** | Importante; corrigir antes do próximo ciclo |
+| **P2** | Cosmético, raro ou melhoria |
+| **F** | Funcional |
+| **D** | Integridade de dados/contábil |
+| **S** | Segurança/privacidade |
+| **P** | Performance |
+| **U** | UX/mobile/responsivo |
+| **I** | Integração externa |
+| **R** | Recuperação/backup/restore |
+| **DESTRUTIVO** | Só na cópia descartável |
+
+### 0.5 Template de registro
+
+```
+ID:
+Versão/commit:
+Ambiente:
+Fixture:
+Cache: frio / quente
+Início/fim:
+Resultado: PASSOU / FALHOU / BLOQUEADO / NÃO EXECUTADO
+Esperado:
+Obtido:
+Evidência:
+Observações:
+```
+
+---
+
+## 1. Preparação e baseline
+
+| ID | Pri. | Tipo | Cenário | Passos | Esperado |
+|---|---|---|---|---|---|
+| T-1.01 | P0 | R | Cópia de teste | Copiar a planilha de produção para “Satoshi Ledger — TESTE”. Confirmar que o script está vinculado à cópia. | Produção intacta; cópia abre com os dados. |
+| T-1.02 | P0 | R | Backup inicial | Menu → Fazer backup agora. Abrir a pasta Backup. | Zip do dia criado; contém `dados.json`, `propriedades.json`, `planilha.xlsx` e código. |
+| T-1.03 | P0 | S | Versão e ambiente | Conferir `APP.VERSION`, web app e commit. | Versão `2.78.0`; link de teste; acesso “Somente eu”. |
+| T-1.04 | P0 | F | Abas obrigatórias | Conferir Aportes, Histórico Diário, Histórico Mensal, Moedas, IRPF, Aave Histórico, Execuções. | Todas existem; cabeçalhos legíveis; sem linhas quebradas. |
+| T-1.05 | P0 | F | Gatilhos | Abrir Configurações → Automações. Conferir a lista. | 7 jobs: Snapshot, Backup, DCA, Resumo semanal, Relatório mensal, Aave e Cotação do halving. |
+| T-1.06 | P0 | F | Gatilho do halving | Conferir o card “Cotação do halving”. | Agenda “A cada 15 min”; último status; sem botão “Executar agora”. |
+| T-1.07 | P0 | F | Primeira execução do halving | Clicar em Reinstalar gatilhos. Confirmar. | Trigger criado; cache aquecido; card sai de “Aguardando 1ª execução” para “Ativo” ou mostra erro com detalhe. |
+| T-1.08 | P1 | F | Cache limpo | Limpar cache do navegador e recarregar. | Dashboard carrega; DCA mostra “estimada” se o cache do halving estiver frio; depois o trigger atualiza. |
+| T-1.09 | P1 | D | Valores de baseline | Anotar posição, custo, PM, caixa, patrimônio, diário, mensal, IRPF e Aave. | Baseline registrado para comparar depois. |
+| T-1.10 | P1 | F | Reset | Restaurar a cópia limpa antes de cada fixture destrutiva. | Estado voltou ao baseline; sem sobra de execuções. |
+
+---
+
+## 2. Acesso, segurança e privacidade
+
+| ID | Pri. | Tipo | Cenário | Passos | Esperado |
+|---|---|---|---|---|---|
+| T-2.01 | P0 | S | Link fechado | Abrir o link em janela anônima. | Google exige login; sem dashboard. |
+| T-2.02 | P0 | S | Conta não dona | Entrar com outra conta Google e abrir o link. | “Acesso restrito”; funções não executam. |
+| T-2.03 | P0 | S | Chamada direta | Fora da sessão do dono, tentar `getDashboardData`, `addContribution`, `restaurarBackup` via console. | Erro de acesso; nada é lido/gravado. |
+| T-2.04 | P0 | S | Token do Telegram | Abrir Configurações → Notificações; inspecionar HTML, rede e localStorage. | Token nunca aparece; só “existe/temToken”; chat mascarado. |
+| T-2.05 | P0 | S | E-mail do dono | Conferir o painel e o payload de `getNotificationSettings`. | Sem campo “Enviar para”; sem endereço no retorno; envio só ao dono. |
+| T-2.06 | P0 | S | E-mail para terceiro | Alterar `EMAIL_DESTINO` no projeto de teste para outro e-mail. Tentar enviar. | Envio bloqueado; erro “destino difere do dono”. |
+| T-2.07 | P1 | S | XSS no cache | No console, adulterar o localStorage `satoshi-settings-v2` com HTML/script em `last.whenLabel`, `id`, `light` e `note`. Reabrir Automações. | Nada executa; campos tratados como texto; classes e IDs inválidos neutralizados. |
+| T-2.08 | P1 | S | XSS em campos livres | Criar movimentação com investidor/nota contendo `<img src=x onerror=...>`; abrir tabela, modal e relatório. | Texto exibido literal; nenhum script executa. |
+| T-2.09 | P1 | S | Injeção de fórmula | Criar nota começando com `=`, `+`, `-` ou `@`. Reabrir planilha e backup. | Texto neutralizado como texto; não vira fórmula. |
+| T-2.10 | P1 | S | Restore com arquivo alheio | Chamar `restaurarBackup` com o ID de um arquivo fora da pasta Backup. | Recusa: “não é um backup do sistema na pasta Backup”; nada alterado. |
+| T-2.11 | P1 | S | Backup sem credenciais | Inspecionar `propriedades.json` do zip. | Sem token, sem chat ID, sem e-mail de destino, sem segredos. |
+| T-2.12 | P1 | S | PII no público | Rodar a checagem de PII no repositório público. | Nenhum nome, e-mail, valor real ou ID pessoal. |
+| T-2.13 | P2 | S | Sessão expirada | Deixar a aba aberta até a sessão expirar e executar uma ação. | Erro claro; não grava parcial; pede recarregar/login. |
+| T-2.14 | P2 | S | Duplo clique em excluir | Clicar duas vezes rápido em Excluir/Confirmar. | Uma única exclusão; sem apagar a linha seguinte. |
+| T-2.15 | P2 | S | Duplo clique em salvar | Clicar duas vezes em Salvar. | Um único registro; toast único. |
+
+---
+
+## 3. Carga, navegação e cache
+
+| ID | Pri. | Tipo | Cenário | Passos | Esperado |
+|---|---|---|---|---|---|
+| T-3.01 | P0 | P | Carga fria | Limpar cache do navegador; abrir o link; medir até conteúdo útil. | Meta provisória: ≤ 5 s no desktop; registrar D/N e cache. |
+| T-3.02 | P0 | P | Carga quente | Recarregar 3 vezes; medir. | ≤ 3 s; sem “piscar” de valores; spinner some. |
+| T-3.03 | P0 | U | DCA sem piscar | Recarregar duas vezes e comparar a janela do DCA. | Janela estável na mesma carga; se cache frio, selo “estimada”; sem troca visível no meio. |
+| T-3.04 | P0 | F | DCA com cache quente | Reinstalar gatilhos; aguardar o aquecimento; recarregar. | Janela ao vivo; sem selo “estimada”; fonte do halving coerente. |
+| T-3.05 | P0 | U | Configurações instantâneas | Abrir Configurações; fechar; abrir de novo; recarregar a página e abrir. | Primeira abertura pode carregar; a segunda e as seguintes instantâneas; após reload usa cache local. |
+| T-3.06 | P1 | U | Prefetch | Passar o mouse na engrenagem e abrir antes de 1 s. | Notificações e Automações começam a carregar; modal abre; conteúdo chega rápido. |
+| T-3.07 | P1 | F | Troca de abas | Abrir Notificações, alterar um campo sem salvar, ir para Automações e voltar. | O campo digitado permanece; não há re-render que apague. |
+| T-3.08 | P1 | F | Privacidade | Ligar/desligar privacidade. | Classe aplicada na hora; sem reload; gráficos continuam. |
+| T-3.09 | P1 | F | Tema | Alternar claro/escuro. | Cores de gráficos e texto corretas; sem tela quebrada. |
+| T-3.10 | P1 | F | Abrir modal fiscal | Abrir Análise/IRPF com dados. | Abre com dados existentes; sem “Carregando” eterno. |
+| T-3.11 | P1 | F | Modal Aave | Abrir Editar empréstimo e Liquidar dívida. | Abre em < 1 s; dados do empréstimo corretos. |
+| T-3.12 | P1 | F | Pós-operação | Salvar uma compra; observar tela. | Tela reflete sem “SINCRONIZANDO” eterno; valores e gráficos coerentes. |
+| T-3.13 | P1 | P | On-chain e halving | Abrir com caches frios. | Página não trava > 45 s; fallback com aviso; timeouts de 8 s respeitados. |
+| T-3.14 | P2 | U | Scroll | Rolar o dashboard no desktop e no celular. | Sem engasgo grave; topbar/modais sem blur excessivo no mobile. |
+| T-3.15 | P2 | U | Zoom | Zoom 100%, 125% e 150%. | Layout sem sobreposição; tabela e cards legíveis. |
+
+---
+
+## 4. Movimentações: compras, vendas, edição e exclusão
+
+| ID | Pri. | Tipo | Cenário | Passos | Esperado |
+|---|---|---|---|---|---|
+| T-4.01 | P0 | D | Compra com dinheiro novo | Fixture A; compra 0,02 BTC por US$ 1.000. | Posição +0,02; custo +1.000; PM 50.000; caixa inalterado; diário/mensal atualizados. |
+| T-4.02 | P0 | D | Compra com caixa normal | Caixa 1.000; compra 0,01 BTC por US$ 500, origem Caixa. | Posição +0,01; caixa −500; custo +500; sem dinheiro novo. |
+| T-4.03 | P0 | D | Compra com caixa especial | Especial 200; compra 0,002 BTC por US$ 100, origem Especial. | Posição +0,002; especial −100; normal intacto; custo +100. |
+| T-4.04 | P0 | D | Venda com lucro | Compra 0,02 a 50.000; venda 0,005 a 80.000. | Realizado = 400 − (0,005 × 50.000) = 150; caixa +400; posição −0,005. |
+| T-4.05 | P0 | D | Venda com prejuízo | Venda abaixo do PM. | Realizado negativo correto; caixa +proceeds; sem quebrar PM. |
+| T-4.06 | P0 | D | Edição de compra | Editar valor/preço/data. | Recalcula posição, custo, PM, diário, mensal, IRPF e DCA; sem linha duplicada. |
+| T-4.07 | P0 | D | Edição de venda | Alterar preço/valor. | Realizado e caixa recalculados; se caixa ficaria negativo, bloqueia com aviso. |
+| T-4.08 | P0 | D | Exclusão | Excluir uma compra que não sustenta venda. | Linha removida; totais voltam ao estado anterior; confirmação. |
+| T-4.09 | P0 | D | Compra que sustenta venda | Compra 0,01; venda 0,005; tentar excluir a compra. | Bloqueia com “sustenta uma venda posterior”. |
+| T-4.10 | P0 | D | Compra Aave | Par Aave; tentar excluir a compra do supply. | Bloqueia mesmo com outros BTC cobrindo; mensagem específica. |
+| T-4.11 | P0 | D | Retroativa | Compra com data de 1 ano atrás. | Histórico do dia em diante recalculado; dias anteriores intactos; sem divergência. |
+| T-4.12 | P0 | D | Compra em BRL | Compra R$ 5.000, BTC R$ 250.000, dólar 5,00. | US$ 1.000; 0,02 BTC; PM US$ 50.000; câmbio do dia preservado. |
+| T-4.13 | P0 | F | Validação | Datas inválidas, preço 0, valor 0, tipo inválido, moeda inválida. | Erro claro; nada gravado. |
+| T-4.14 | P0 | F | Duplicidade por timeout | Simular timeout e repetir o mesmo Salvar. | Um único registro; mesmo resultado; sem duplicar. |
+| T-4.15 | P1 | F | Duplicidade manual | Lançar a mesma compra em dois cliques. | Aviso/bloqueio ou um único registro; nunca duas linhas silenciosas. |
+| T-4.16 | P1 | D | Ajuste de moedas | Ajustar quantidade para +0,0001 BTC. | Quantidade muda; custo/PM preservados; caixa inalterado; diário/mensal atualizados. |
+| T-4.17 | P1 | D | Ajuste de caixa | Ajustar caixa para +US$ 500. | Caixa muda; posição/PM/histórico não mudam; sem rebuild desnecessário. |
+| T-4.18 | P1 | F | Selo Aave | Criar liquidação Aave; ver Movimentações. | Linhas com selo “Aave”; origem `Liquidacao Aave`. |
+| T-4.19 | P1 | F | Origem Caixa/Especial | Criar compras com cada origem. | Selos e filtros corretos; a origem não é confundida. |
+| T-4.20 | P1 | D | Limites de data | 29/02 em ano bissexto; 31/01; 01/01; 31/12; 23:59. | Datas gravadas sem deslocar; diário/mensal no mês certo. |
+| T-4.21 | P1 | D | Arredondamento | Valores com 8 casas BTC e 2 casas USD. | Quantidade 8 casas; dinheiro 2 casas; sem drift visível. |
+| T-4.22 | P1 | D | Investidores | Duas compras para investidores diferentes. | Filtro “Todos” soma; filtro individual mostra só o investidor; DCA/IRPF coerentes. |
+| T-4.23 | P1 | D | IRPF na movimentação | Marcar/desmarcar “Reportar para a Receita”. | Aba IRPF reflete; sem rebuild quando não há dado fiscal. |
+| T-4.24 | P2 | F | Texto longo | Investidor/nota no limite. | Trunca no limite; não quebra layout; escapado. |
+| T-4.25 | P2 | F | Muitas linhas | Fixture G; abrir tabela. | Sem travamento; ordem por data; rolagem; sem duplicar. |
+
+---
+
+## 5. Cálculos, consistência e visão
+
+| ID | Pri. | Tipo | Cenário | Passos | Esperado |
+|---|---|---|---|---|---|
+| T-5.01 | P0 | D | Posição e PM | Fixture B; conferir posição, custo, PM. | Quantidade 0,025; custo 1.400; PM 56.000; valor a mercado correto. |
+| T-5.02 | P0 | D | Resultado realizado | Fixture B; conferir realizado. | Proceeds − custo removido; sem contar caixa duas vezes. |
+| T-5.03 | P0 | D | Patrimônio inclui caixa | Caixa 1.000, posição 2.000. | Patrimônio 3.000 (USD) e equivalente em BRL; gráfico reflete. |
+| T-5.04 | P0 | D | Diário × mensal | Após compra/venda, comparar último dia do diário e linha do mensal. | Coincidem; sem buraco de dias; sem linha duplicada. |
+| T-5.05 | P0 | D | Heatmap | Conferir heatmap mensal após operações. | Meses e percentuais coerentes com o mensal. |
+| T-5.06 | P0 | D | Rebuild completo | Menu → Reconstruir históricos. | Valores idênticos ao estado anterior; sem perda. |
+| T-5.07 | P0 | D | Rebuild incremental | Salvar compra de hoje; conferir diário antes/depois. | Só o dia afetado em diante muda; anteriores intactos. |
+| T-5.08 | P0 | D | Rebuild retroativo | Compra de 30 dias atrás. | Do dia da compra em diante recalculado; anteriores intactos. |
+| T-5.09 | P0 | D | Aave sem caixa fantasma | Liquidar Aave; conferir caixa. | Caixa não recebe a venda da dívida; posição líquida correta. |
+| T-5.10 | P0 | D | Aave par protegido | Excluir supply Aave com outros BTC cobrindo. | Bloqueia; venda de liquidação continua com lastro. |
+| T-5.11 | P0 | D | Saldo do ledger | Criar venda maior que a posição. | Bloqueia; não deixa quantidade negativa. |
+| T-5.12 | P1 | D | Caixa negativo | Venda/ajuste que deixaria caixa negativo. | Bloqueia com valor disponível; sem gravar. |
+| T-5.13 | P1 | D | Câmbio histórico | Compra retroativa em BRL. | Usa dólar do dia, não o de hoje; custo USD correto. |
+| T-5.14 | P1 | D | Período | Trocar 30/90/365/tudo/custom. | Totais, gráficos e DCA respeitam o período sem alterar o ledger. |
+| T-5.15 | P1 | D | Moeda | Alternar USD/BRL/BTC. | Conversões coerentes; PM e patrimônio na moeda certa. |
+| T-5.16 | P1 | D | Investidor | Alternar Todos/Investidor. | Posição, IRPF e DCA coerentes; “Todos” = soma. |
+| T-5.17 | P2 | D | Zero movimentações | Fixture A. | Dashboard sem NaN/erro; gráficos vazios tratados; DCA coerente. |
+| T-5.18 | P2 | D | Uma movimentação | Fixture de 1 compra. | Sem divisão por zero; PM correto; mensal com 1 mês. |
+| T-5.19 | P2 | D | Saldo especial | Reservar 10%/50%/100%/fixo. | Normal + especial = caixa total; sem negativo. |
+| T-5.20 | P2 | D | Valores grandes | Compra de 21.000.000 BTC testada no limite. | Rejeita acima do limite; não corrompe. |
+
+---
+
+## 6. Caixa e caixa especial
+
+| ID | Pri. | Tipo | Cenário | Passos | Esperado |
+|---|---|---|---|---|---|
+| T-6.01 | P0 | D | Ajuste para cima | Caixa 0 → 1.000. | Saldo 1.000; histórico não muda. |
+| T-6.02 | P0 | D | Ajuste para baixo | Caixa 1.000 → 200. | Saldo 200; sem posição alterada. |
+| T-6.03 | P0 | D | Compra com caixa | Usar 500 do caixa. | Caixa −500; posição +; sem dinheiro novo. |
+| T-6.04 | P0 | D | Compra acima do caixa | Tentar usar 2.000 com 1.000. | Bloqueia; informa disponível. |
+| T-6.05 | P1 | D | Reservar especial % | Reservar 20%. | Especial = 20% do caixa; normal = 80%. |
+| T-6.06 | P1 | D | Reservar especial fixo | Reservar US$ 200. | Especial 200; normal = total − 200. |
+| T-6.07 | P1 | D | Usar especial | Compra origem Especial. | Debita especial; normal intacto; total coerente. |
+| T-6.08 | P1 | D | Liberar especial | Reservar 0%. | Especial volta ao normal; sem perda. |
+| T-6.09 | P1 | D | DCA sem caixa | Caixa normal 0; especial > 0; abrir DCA. | Aviso “sem caixa normal”; especial não é usado automaticamente. |
+| T-6.10 | P1 | D | Venda e caixa | Venda entra no caixa. | Caixa +proceeds; especial não muda. |
+| T-6.11 | P2 | D | Ajuste negativo | Ajustar caixa para negativo. | Bloqueia ou avisa; não grava estado impossível. |
+| T-6.12 | P2 | D | Consistência visual | Comparar card Caixa, modal e DCA. | Mesmo valor em todos; sem arredondamento divergente. |
+
+---
+
+## 7. DCA e plano de venda
+
+| ID | Pri. | Tipo | Cenário | Passos | Esperado |
+|---|---|---|---|---|---|
+| T-7.01 | P0 | D | Janela ao vivo | Cache do halving quente; abrir DCA. | Janela baseada na estimativa ao vivo; sem selo “estimada”. |
+| T-7.02 | P0 | U | Fallback | Cache frio ou fontes fora; abrir DCA. | Selo “estimada” no card e “· estimativa” no halving; não esconde. |
+| T-7.03 | P0 | F | Trigger do halving | Reinstalar gatilhos; conferir card. | Card “Cotação do halving” criado; cache aquecido; status registrado. |
+| T-7.04 | P0 | D | Semana atual | Compra dentro da semana atual. | “Aporte da semana” reflete; “concluída” quando atinge o alvo. |
+| T-7.05 | P0 | D | Contagem de semanas | Conferir semanas totais/feitas/faltantes. | Coerente com a janela e a data; sem off-by-one. |
+| T-7.06 | P0 | D | Depois da janela | Data após o fim. | “Depois da janela: N aportes · US$ X”; sem sugerir novo aporte. |
+| T-7.07 | P0 | D | Plano de venda | Janela de venda; conferir 20% da posição. | Alvo = 20% da posição no início; semanas e vendas contadas. |
+| T-7.08 | P0 | D | Venda no início da janela | Vender na primeira semana. | Venda conta; não sugere vender de novo o já vendido. |
+| T-7.09 | P0 | D | Congelamento do alvo | Alterar posição durante a janela. | Alvo não muda retroativamente; regra de congelamento respeitada. |
+| T-7.10 | P1 | D | Caixa especial | Aporte com especial. | DCA não usa especial sem ação explícita; card mostra reserva. |
+| T-7.11 | P1 | D | Sem caixa | Normal 0. | Aviso; não calcula aporte impossível. |
+| T-7.12 | P1 | I | Alerta de DCA | Executar `sendWeeklyDcaAlert` em data de janela. | Envia só na janela; mensagem com USD e referência BRL; sem duplicar. |
+| T-7.13 | P1 | I | Alerta fora da janela | Executar fora. | Não envia; registra motivo. |
+| T-7.14 | P2 | U | Mobile | Abrir DCA no celular. | Card legível; gráfico e fita do ciclo; selo visível. |
+| T-7.15 | P2 | D | Virada de semana | Testar domingo/segunda e 13h. | Semana e alerta coerentes com o fuso America/Sao_Paulo. |
+
+---
+
+## 8. Aave
+
+| ID | Pri. | Tipo | Cenário | Passos | Esperado |
+|---|---|---|---|---|---|
+| T-8.01 | P0 | F | Cadastrar | Criar empréstimo com 1 lote e dívida. | Card aparece; valores; sem refresh completo após salvar. |
+| T-8.02 | P0 | D | Adicionar lote | Adicionar 2º lote. | Total de colateral e dívida coerentes; lote virtual na lista. |
+| T-8.03 | P0 | D | Editar taxa/dívida | Alterar taxa e total emprestado. | Health factor e preço de liquidação recalculados; sem gravar lixo. |
+| T-8.04 | P0 | U | Remover 1º lote após cadastrar | Cadastrar e remover o único lote imediatamente. | Tela responde na hora; gravação persiste; sem travar > 60 s. |
+| T-8.05 | P0 | U | Remover último lote | Remover o último aporte. | Empréstimo removido; card/linhas virtuais somem; refresh posterior não traz de volta. |
+| T-8.06 | P0 | D | Liquidar | Liquidar dívida com registro. | Compra do supply + venda da dívida; caixa inalterado; posição líquida correta. |
+| T-8.07 | P0 | D | Idempotência da liquidação | Repetir a liquidação. | Não cria par duplicado; retorna “já registrado”. |
+| T-8.08 | P0 | D | Editar venda de liquidação | Alterar valor da venda Aave. | Origem Aave preservada; sem caixa fantasma; par consistente. |
+| T-8.09 | P0 | D | Excluir supply | Tentar excluir compra do supply. | Bloqueia com mensagem específica mesmo com outros BTC. |
+| T-8.10 | P0 | D | Excluir venda | Excluir a venda de liquidação. | Permitido com aviso; depois permite excluir os supplies. |
+| T-8.11 | P0 | D | Ordem de desfazer | Excluir venda e depois supply. | Funciona; sem linhas órfãs; histórico recalculado. |
+| T-8.12 | P0 | F | Primeira remoção | Cadastrar e remover em seguida, em rede lenta. | Remoção otimista; sem fila de refresh; persiste após recarregar. |
+| T-8.13 | P1 | D | Health factor | Comparar com cálculo manual. | Coerente com colateral/dívida; aviso quando perto da liquidação. |
+| T-8.14 | P1 | I | Alerta Aave | Forçar health abaixo do limite; executar alerta. | Envia uma vez por ciclo; não repete; registra entrega. |
+| T-8.15 | P1 | F | Aave sem dívida | Empréstimo com dívida 0. | Card sem divisão por zero; sem alerta falso. |
+| T-8.16 | P1 | F | Aave sem lotes | Remover todos. | Card/empréstimo limpo; sem erro. |
+| T-8.17 | P2 | D | Modelo de dívida | Taxa sobe e período longo. | Documentar limitação: taxa atual retroativa; comparar com dívida real. |
+| T-8.18 | P2 | R | Aave no restore | Backup com empréstimo; restaurar. | Empréstimo do backup; não mistura com o atual. |
+
+---
+
+## 9. IRPF e fiscal
+
+| ID | Pri. | Tipo | Cenário | Passos | Esperado |
+|---|---|---|---|---|---|
+| T-9.01 | P0 | D | Marcar compra | Marcar “Reportar para a Receita”. | Aba IRPF inclui; dashboard normal não muda. |
+| T-9.02 | P0 | D | Desmarcar | Desmarcar. | Aba IRPF remove; sem rebuild desnecessário. |
+| T-9.03 | P0 | D | Venda marcada | Marcar venda. | IRPF mostra venda; sem quebrar posição. |
+| T-9.04 | P0 | D | Override | Editar valor/PM de uma linha no fiscal. | Só visão fiscal muda; ledger intacto. |
+| T-9.05 | P0 | D | Ocultar/restaurar | Ocultar linha; restaurar. | Some/volta; persistência correta. |
+| T-9.06 | P0 | D | Compra fiscal extra | Adicionar compra só no caderno fiscal. | Não entra em posição/PM/patrimônio; aparece no fiscal. |
+| T-9.07 | P0 | D | PM fiscal | Salvar PM manual. | Relatório usa o PM; ledger não muda. |
+| T-9.08 | P0 | D | Editar linha marcada | Alterar valor/data de compra marcada. | IRPF recalcula; linha certa; sem duplicar. |
+| T-9.09 | P0 | D | Excluir linha antes | Excluir movimentação acima de uma marcada. | Número da linha da marcada ajusta; IRPF continua correta. |
+| T-9.10 | P0 | F | Sem dados fiscais | Salvar compra comum sem marcar. | Não reconstrói IRPF à toa; aba vazia/consistente. |
+| T-9.11 | P1 | F | Relatório | Abrir/gerar relatório fiscal. | Totais, PM, compras/vendas coerentes; sem NaN. |
+| T-9.12 | P1 | F | Idempotência fiscal | Salvar compra fiscal nova e repetir. | Um único item; mesmo ID/resultado. |
+| T-9.13 | P1 | D | IRPF e restore | Restaurar backup com IRPF. | Flags, overrides, ocultos e extras do backup; sem sobra do atual. |
+| T-9.14 | P2 | F | Exportação/impressão | Imprimir/salvar PDF. | Layout legível; sem dados cortados. |
+| T-9.15 | P2 | D | Valores fiscais | Compra fiscal com preço/qtd inválidos. | Bloqueia; nada gravado. |
+
+---
+
+## 10. Configurações e notificações
+
+| ID | Pri. | Tipo | Cenário | Passos | Esperado |
+|---|---|---|---|---|---|
+| T-10.01 | P0 | F | Abrir configurações | Abrir Notificações. | Modal abre; conteúdo do cache ou carrega uma vez. |
+| T-10.02 | P0 | F | Cache após reload | Abrir, fechar, recarregar a página e abrir de novo. | Sem nova chamada ao servidor para Notificações/Automações; abre instantâneo. |
+| T-10.03 | P0 | F | Chave-mestra | Desligar Telegram; salvar; reabrir. | Tipos continuam guardados; somente envio pausado. |
+| T-10.04 | P0 | F | Religar mestre | Religar Telegram; salvar. | Tipos que estavam ligados voltam a enviar; não foram apagados. |
+| T-10.05 | P0 | F | Canais por tipo | DCA/Aave só Telegram; semanal Telegram+email. | Persiste; testes usam o canal correto. |
+| T-10.06 | P0 | F | Aba velha | Abrir duas abas; salvar em uma; salvar na outra com cache velho. | Segunda recusa com “configurações mudaram”; não sobrescreve. |
+| T-10.07 | P0 | F | Testar tipo | Clicar “Testar” em cada tipo. | Envia para o dono; não para terceiro; feedback. |
+| T-10.08 | P0 | F | Token/chat | Salvar token inválido/chat inválido. | Rejeita; não grava; token nunca é exibido. |
+| T-10.09 | P0 | F | E-mail do dono | Conferir painel. | Sem campo de endereço; texto “somente o dono”; envio ao dono. |
+| T-10.10 | P1 | S | Cache local | Inspecionar localStorage. | Sem histórico financeiro; sem token; expira em 1h; sem e-mail. |
+| T-10.11 | P1 | S | Cache adulterado | Alterar campos e reabrir. | Nada executa; campos escapados/sanitizados. |
+| T-10.12 | P1 | F | Refresh em edição | Começar a digitar e esperar refresh em segundo plano. | O que foi digitado não é apagado. |
+| T-10.13 | P1 | F | Salvar sem alterar | Abrir e salvar sem mudar. | Não apaga tipos; mensagem ok. |
+| T-10.14 | P2 | F | Fechar/reabrir rápido | Abrir/fechar 5 vezes. | Sem chamadas duplicadas; sem modal preso. |
+
+---
+
+## 11. Automações e gatilhos
+
+| ID | Pri. | Tipo | Cenário | Passos | Esperado |
+|---|---|---|---|---|---|
+| T-11.01 | P0 | F | Lista de jobs | Abrir Automações. | 7 jobs; “Cotação do halving” presente; categorias corretas. |
+| T-11.02 | P0 | F | Status do halving | Conferir card. | Último status e agenda de 15 min; sem “Executar agora”. |
+| T-11.03 | P0 | F | Reinstalar | Reinstalar gatilhos. | Cria faltantes; não duplica; aquece halving; retorno lista o criado. |
+| T-11.04 | P0 | F | Executar agora | Snapshot → Executar → Confirmar. | Executa; notice “registrado”; histórico atualiza sem clicar em Atualizar. |
+| T-11.05 | P0 | F | Backup manual | Backup → Executar. | Sucesso ou erro real; nunca “Executado” em falha. |
+| T-11.06 | P0 | F | Resumo semanal | Executar. | Envia ou registra motivo; sem duplicar. |
+| T-11.07 | P0 | F | Relatório mensal | Executar em dia que não é o último. | Não envia; registra “não é o último dia”. |
+| T-11.08 | P1 | F | Alerta DCA | Executar em data de janela. | Envia; fora da janela, não. |
+| T-11.09 | P1 | F | Alerta Aave | Forçar risco. | Envia; sem repetir no mesmo ciclo. |
+| T-11.10 | P1 | F | Histórico | Executar job; olhar histórico. | Nova linha aparece na hora; sem cache velho. |
+| T-11.11 | P1 | F | First run | Projeto novo; abrir Automações. | “Aguardando 1ª execução” em vez de “Nunca” antes do prazo. |
+| T-11.12 | P1 | F | Sem gatilho | Apagar um trigger no projeto de teste. | Card vermelho “Sem gatilho”; Reinstalar recria. |
+| T-11.13 | P1 | F | Falha de cache | Simular CacheService indisponível. | Status ainda carrega; sem erro na tela; sem status velho eterno. |
+| T-11.14 | P2 | F | Fuso | Executar perto da meia-noite. | Datas/horários no fuso America/Sao_Paulo. |
+| T-11.15 | P2 | F | Log cheio | Muitas execuções. | Histórico limita; não estoura payload; jobs recentes aparecem. |
+
+---
+
+## 12. Backup e restauração
+
+| ID | Pri. | Tipo | Cenário | Passos | Esperado |
+|---|---|---|---|---|---|
+| T-12.01 | P0 | R | Backup diário | Executar backup. | Zip do dia; dados, propriedades, XLSX e código. |
+| T-12.02 | P0 | R | Não apagar antes | Executar backup duas vezes. | Segundo só substitui depois de validar; sem janela sem backup. |
+| T-12.03 | P0 | R | Zip incompleto | Simular falha de código/XLSX. | Backup falha com erro; não conta como sucesso. |
+| T-12.04 | P0 | R | Lista de backups | Abrir “Ver backups”. | Dias, tamanho, “hoje”; mesmo dia distinguível (inclui “antes de restaurar”). |
+| T-12.05 | P0 | R | Validar | Validar um zip bom. | Abas, linhas, propriedades e código conferidos. |
+| T-12.06 | P0 | R | Validar zip ruim | Corromper zip; validar. | Reprova; nada alterado. |
+| T-12.07 | P0 | R | Restore válido | Restaurar backup de ontem. | Estado final igual ao backup; dashboard coerente; segurança criada. |
+| T-12.08 | P0 | R | Restore com arquivo alheio | Passar ID de arquivo fora da pasta. | Recusa; nada alterado. |
+| T-12.09 | P0 | R | Falha no meio | Simular erro em uma aba. | Rollback das abas/propriedades; mensagem; backup de segurança. |
+| T-12.10 | P0 | R | Propriedades | Backup antes do Aave; restaurar. | Empréstimo do backup (ou ausente), não o atual; sem mistura. |
+| T-12.11 | P0 | R | Aportes ausente | Renomear “Aportes” e rodar setup. | Setup aborta; histórico intacto. |
+| T-12.12 | P0 | R | Restore com Aportes vazio | Backup com Aportes vazio. | Recusa; nada alterado. |
+| T-12.13 | P1 | R | Mesmo dia | Dois backups no mesmo dia. | Lista distingue; restore escolhe o correto. |
+| T-12.14 | P1 | R | Fórmulas | Célula com fórmula no backup. | Restore preserva valor/fórmula conforme o formato suportado; documentar. |
+| T-12.15 | P1 | R | Restore e triggers | Restaurar; conferir Automações. | Triggers atuais preservados; execuções do backup conforme política. |
+| T-12.16 | P1 | R | Restore e IRPF | Backup com marcas/overrides. | IRPF igual ao backup; sem sobra. |
+| T-12.17 | P1 | R | Restore e cofre | Backup com empréstimo; depois restore. | Aave coerente; sem fantasma. |
+| T-12.18 | P2 | R | Backup antigo | Backup > 7 dias. | Limpeza respeita a política; não apaga o do dia. |
+| T-12.19 | P2 | R | Pasta errada | Mover zip para outra pasta. | Validação/restore recusam; mensagem. |
+| T-12.20 | P2 | R | Credenciais | Restore não altera token/chat/e-mail. | Credenciais atuais preservadas. |
+
+---
+
+## 13. Performance e escala
+
+| ID | Pri. | Tipo | Cenário | Passos | Esperado |
+|---|---|---|---|---|---|
+| T-13.01 | P0 | P | Carga com 1.000 dias | Fixture F; medir carga fria/quente. | Baseline; sem timeout; meta ≤ 5 s frio / ≤ 3 s quente. |
+| T-13.02 | P0 | P | Salvar compra de hoje | Fixture F; medir. | Rebuild só do dia; meta ≤ 6 s; sem travar. |
+| T-13.03 | P0 | P | Compra retroativa | 1 ano atrás; medir. | Rebuild do dia em diante; meta ≤ 7 s; sem timeout. |
+| T-13.04 | P0 | P | Excluir | Excluir compra de teste. | Meta ≤ 6 s; tela reflete. |
+| T-13.05 | P0 | P | Primeira remoção Aave | Cadastrar + remover em rede lenta. | Não trava > 60 s; persiste; sem fila de refresh. |
+| T-13.06 | P1 | P | Configurações | Abrir 5 vezes; segunda em diante. | ≤ 1 s com cache; sem spinner. |
+| T-13.07 | P1 | P | Gráficos | Alternar período/moeda 10 vezes. | Sem travar; sem recriar tudo desnecessariamente. |
+| T-13.08 | P1 | P | Mobile | Emular 4G/CPU 4x. | Sem timeout; layout; modais. |
+| T-13.09 | P1 | P | Muitos lançamentos | Fixture G. | Tabela/heatmap/gráficos sem estouro; paginação/limite. |
+| T-13.10 | P2 | P | Cache frio de APIs | Bloquear Coinbase/halving. | Timeout respeitado; fallback; sem prender 60 s. |
+| T-13.11 | P2 | P | Duas abas | Duas abas abertas; salvar em uma. | A outra não corrompe; refresh coerente. |
+| T-13.12 | P2 | P | Trigger concorrente | Rodar snapshot durante save. | Lock/retry; sem linha duplicada; sem timeout silencioso. |
+
+---
+
+## 14. Integrações externas e falhas
+
+| ID | Pri. | Tipo | Cenário | Passos | Esperado |
+|---|---|---|---|---|---|
+| T-14.01 | P0 | I | Cotação ao vivo | Abrir com API disponível. | BTC/USD e USD/BRL coerentes; fonte exibida. |
+| T-14.02 | P0 | I | API fora | Simular falha da Coinbase. | Usa planilha/último câmbio; marca fallback; não grava como definitivo sem aviso. |
+| T-14.03 | P0 | I | Halving ao vivo | Trigger aquecido. | Fonte ao vivo; janela correta; sem “estimada”. |
+| T-14.04 | P0 | I | Halving fora | Bloquear fontes. | Fallback determinístico; selo “estimativa”; não esconde. |
+| T-14.05 | P0 | I | Timeout | Forçar resposta lenta. | `gas`/fetch respeitam timeout; erro/toast; sem tela travada. |
+| T-14.06 | P1 | I | On-chain | Abrir com on-chain disponível/indisponível. | Card carrega ou fica indisponível sem derrubar o dashboard. |
+| T-14.07 | P1 | I | Câmbio histórico | Data sem cotação. | Fallback documentado; sem NaN. |
+| T-14.08 | P1 | I | Telegram | Token/chat válidos. | Envio; erro tratado; sem expor token. |
+| T-14.09 | P1 | I | E-mail | Enviar para o dono. | Recebe; sem terceiro; sem campo de destino no painel. |
+| T-14.10 | P2 | I | CacheService | Falha/serviço indisponível. | Status ainda carrega; sem erro fatal. |
+| T-14.11 | P2 | I | Sheets API | Falha temporária. | Erro claro; sem gravação parcial. |
+| T-14.12 | P2 | I | GitHub Actions | Push/deploy. | Workflow verde; versão publicada; sem segredo no log. |
+
+---
+
+## 15. Mobile e responsividade
+
+| ID | Pri. | Tipo | Cenário | Passos | Esperado |
+|---|---|---|---|---|---|
+| T-15.01 | P0 | U | Engrenagem | Abrir no celular. | Engrenagem visível e clicável. |
+| T-15.02 | P0 | U | Configurações | Abrir abas no celular. | Modal cabe; abas; salvar/cancelar; sem corte. |
+| T-15.03 | P0 | U | Movimentações | Abrir tabela/modal no celular. | Cards/lista legíveis; editar/excluir acessíveis. |
+| T-15.04 | P1 | U | DCA | Abrir DCA no celular. | Fita, gráfico, selo e botões legíveis. |
+| T-15.05 | P1 | U | Aave | Abrir card/modais. | Lotes, dívida, liquidar e remover acessíveis. |
+| T-15.06 | P1 | U | Gráficos | Tocar nos gráficos. | Tooltip/zoom sem travar; sem scroll preso. |
+| T-15.07 | P1 | U | Privacidade | Alternar no celular. | Valores ocultos; sem reload. |
+| T-15.08 | P2 | U | Tema | Claro/escuro no celular. | Contraste; sem elementos invisíveis. |
+| T-15.09 | P2 | U | Rotação | Retrato/paisagem. | Layout se ajusta; sem overflow. |
+
+---
+
+## 16. E-mails e relatórios
+
+| ID | Pri. | Tipo | Cenário | Passos | Esperado |
+|---|---|---|---|---|---|
+| T-16.01 | P0 | F | E-mail de aporte | Registrar compra; conferir e-mail. | Valor em US$; preço/PM em US$; sem R$ errado. |
+| T-16.02 | P0 | F | DCA sem caixa | Forçar ausência de caixa. | Valores em US$; não “R$ 0,00” como se fosse real. |
+| T-16.03 | P0 | F | Mensal — vendas | Mês com venda. | “Vendas” com valor em BRL preenchido; não R$ 0,00. |
+| T-16.04 | P0 | F | Mensal — totais | Mês com compras/vendas. | Aportes, vendas, patrimônio e PM coerentes; sem trocar moeda. |
+| T-16.05 | P1 | F | Semanal | Executar resumo. | Patrimônio/aportes/DCA em US$; referência BRL quando exibir. |
+| T-16.06 | P1 | F | DCA normal | Executar alerta. | Valor principal US$; referência BRL; texto claro. |
+| T-16.07 | P1 | F | Destinatário | Conferir para quem foi. | Só o dono; sem cópia/terceiro. |
+| T-16.08 | P1 | F | Falha de envio | Simular falha. | Registra falha; não marca “entregue”; não repete sem necessidade. |
+| T-16.09 | P2 | U | Layout | Abrir no celular. | HTML legível; sem tabela estourada. |
+| T-16.10 | P2 | F | Assunto | Conferir assuntos. | Sem “R$” para valor USD; sem texto quebrado. |
+
+---
+
+## 17. Recuperação de desastres e cenários extremos
+
+| ID | Pri. | Tipo | Cenário | Passos | Esperado |
+|---|---|---|---|---|---|
+| T-17.01 | P0 | R | Perda da aba Aportes | Renomear; abrir dashboard. | Dashboard avisa/erro claro; não zera histórico. |
+| T-17.02 | P0 | R | Setup após renomear | Rodar setup. | Aborta; nada alterado. |
+| T-17.03 | P0 | R | Restore após erro | Corromper uma aba; restaurar. | Volta ao backup; sem mistura. |
+| T-17.04 | P0 | R | Timeout no save | Simular > 45 s; repetir. | Idempotência evita duplicata; aviso claro. |
+| T-17.05 | P0 | R | Falha no backup | Cota/rede. | Backup falha; anterior preservado; aviso. |
+| T-17.06 | P1 | R | Planilha somente leitura | Abrir sem permissão de escrita. | Erro claro; sem gravação parcial. |
+| T-17.07 | P1 | R | Script sem autorização | Revogar permissão. | Erro de autorização; não expõe dados. |
+| T-17.08 | P1 | R | Trigger durante restore | Rodar snapshot enquanto restaura. | Lock/ordem; sem corromper; restore íntegro. |
+| T-17.09 | P1 | R | Duas restaurações | Restaurar duas vezes seguidas. | Segunda não mistura; backup de segurança; estado final do último. |
+| T-17.10 | P2 | R | Zip grande | Backup com muitos dados. | Gera/valida sem estourar tempo; documentar limite. |
+| T-17.11 | P2 | R | Data futura | Compra futura. | Bloqueia ou trata claramente; não quebra diário. |
+| T-17.12 | P2 | R | DST/fuso | Virada de horário. | Datas no fuso correto; sem dia duplicado. |
+
+---
+
+## 18. Matriz de regressão por release
+
+Marcar `OK`, `FALHOU` ou `N/A` para cada release.
+
+| Área | Smoke mínimo | Regressão completa |
+|---|---|---|
+| Acesso e segurança | T-2.01, T-2.02, T-2.04, T-2.05 | T-2.01 a T-2.15 |
+| Carga e cache | T-3.01, T-3.03, T-3.05, T-3.12 | T-3.01 a T-3.15 |
+| Movimentações | T-4.01, T-4.04, T-4.06, T-4.08, T-4.14 | T-4.01 a T-4.25 |
+| Cálculos | T-5.01, T-5.03, T-5.04, T-5.09 | T-5.01 a T-5.20 |
+| Caixa | T-6.01, T-6.03, T-6.05, T-6.09 | T-6.01 a T-6.12 |
+| DCA | T-7.01, T-7.02, T-7.03, T-7.06, T-7.07 | T-7.01 a T-7.15 |
+| Aave | T-8.01, T-8.04, T-8.06, T-8.09 | T-8.01 a T-8.18 |
+| IRPF | T-9.01, T-9.06, T-9.08, T-9.09 | T-9.01 a T-9.15 |
+| Configurações | T-10.01, T-10.02, T-10.03, T-10.05, T-10.09 | T-10.01 a T-10.14 |
+| Automações | T-11.01, T-11.03, T-11.04, T-11.10 | T-11.01 a T-11.15 |
+| Backup/restore | T-12.01, T-12.05, T-12.07, T-12.11 | T-12.01 a T-12.20 |
+| Performance | T-13.01, T-13.02, T-13.05, T-13.06 | T-13.01 a T-13.12 |
+| Integrações | T-14.01, T-14.02, T-14.04, T-14.05 | T-14.01 a T-14.12 |
+| Mobile | T-15.01, T-15.02, T-15.03 | T-15.01 a T-15.09 |
+| E-mails | T-16.01, T-16.02, T-16.03, T-16.07 | T-16.01 a T-16.10 |
+
+**Gate mínimo para release:**
+- Todos os P0 da matriz de smoke passando.
+- Nenhuma perda de dado, duplicidade silenciosa ou alerta silencioso.
+- Backup e restore validados em cópia descartável.
+- Nenhum PII no repositório público.
+- Performance registrada; sem regressão grosseira em relação à release anterior.
+
+---
+
+## 19. Anexos
+
+### 19.1 Fixture B — valores esperados
+
+| Item | Valor |
+|---|---|
+| Compra 1 | 0,02000000 BTC · US$ 1.000,00 · preço US$ 50.000,00 |
+| Compra 2 | 0,01000000 BTC · US$ 600,00 · preço US$ 60.000,00 |
+| Posição após compras | 0,03000000 BTC |
+| Custo após compras | US$ 1.600,00 |
+| PM após compras | US$ 53.333,33 |
+| Venda | 0,00500000 BTC · US$ 400,00 · preço US$ 80.000,00 |
+| Custo removido | US$ 266,67 |
+| Resultado realizado | US$ 133,33 |
+| Posição final | 0,02500000 BTC |
+| Custo final | US$ 1.333,33 |
+| Caixa após venda | US$ 400,00 |
+
+> Use os valores como referência; pequenas diferenças de arredondamento de 2 casas são aceitáveis, desde que consistentes entre diário, mensal, dashboard e IRPF.
+
+### 19.2 Fixture D — Aave
+
+| Item | Valor |
+|---|---|
+| Colateral | 0,01000000 BTC · US$ 500,00 |
+| Dívida | US$ 100,00 |
+| Preço BTC | US$ 50.000,00 |
+| Venda da dívida | 0,00200000 BTC · US$ 100,00 |
+| Supply no ledger | 0,01000000 BTC · US$ 500,00 |
+| Posição líquida | 0,00800000 BTC |
+| Caixa | inalterado |
+
+### 19.3 Checklist de evidência
+
+- [ ] Versão/commit.
+- [ ] Link do web app.
+- [ ] Planilha/cópia usada.
+- [ ] Fixture e estado inicial.
+- [ ] Cache frio/quente.
+- [ ] Prints antes/depois.
+- [ ] Log de execução/erro.
+- [ ] Valores de posição, caixa, PM, diário, mensal, IRPF, Aave e DCA.
+- [ ] Resultado e observações.
+
+### 19.4 Template de defeito
+
+```
+Título:
+ID do teste:
+Severidade: P0 / P1 / P2
+Versão:
+Ambiente:
+Fixture:
+Passos para reproduzir:
+Esperado:
+Obtido:
+Evidência:
+Impacto:
+Suspeita (arquivo/função):
+```
+
+### 19.5 Limitações conhecidas (não tratar como falha nova)
+
+- **Dívida Aave**: o modelo usa a taxa atual de forma retroativa e o início no lote mais antigo; não é a dívida real da Aave. Teste o comportamento atual e registre a diferença.
+- **Preço de reserva**: em falha das fontes, o preço de fallback pode ser gravado no snapshot. O comportamento esperado de melhoria é selo/idade e não gravar como fechamento definitivo.
+- **Meta**: salvar a meta pode refletir no medidor somente após o refresh; se o refresh falhar, o medidor fica velho. É cosmético.
+
+---
+
+## 20. Ordem sugerida de execução
+
+1. **Preparação** (seção 1) e backup.
+2. **Segurança** (seção 2) sem alterar dados.
+3. **Carga/cache** (seção 3) com fixture A.
+4. **Configurações/notificações** (seção 10) com dados fictícios.
+5. **Automações** (seção 11), incluindo o card do halving.
+6. **Movimentações** (seção 4) com fixture B.
+7. **Cálculos/caixa/IRPF/DCA** (seções 5–9).
+8. **Aave** (seção 8) com fixture D.
+9. **E-mails/relatórios** (seção 16).
+10. **Mobile** (seção 15).
+11. **Performance** (seção 13).
+12. **Backup/restore e desastres** (seções 12 e 17) — **DESTRUTIVO**, só na cópia.
+13. **Regressão final** e limpeza.
+
+---
+
+*Fim do roteiro. Este arquivo descreve a bateria; a execução e o preenchimento dos resultados são responsabilidade de quem roda os testes.*
