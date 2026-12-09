@@ -19,6 +19,13 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 2.81.2 · 09/12/2026 — Vendas do mês no resumo
+
+- O card separado de vendas do mês saiu; o total agora fica na trilha do resumo, ao lado do Caixa.
+- A métrica mostra total em BRL, falta/limite e barra; fica **oculta** em mês sem venda.
+- Ao passar de R$ 35.000, o aviso e o imposto estimado aparecem no **topo do resumo**, antes do patrimônio.
+- Corrigido o câmbio duplicado na exibição dos valores em reais.
+
 ## 2.81.1 · 09/12/2026 — Aviso de limite na liquidação Aave
 
 - A liquidação Aave que ultrapassa R$ 35.000 no mês também mostra o aviso antes de gravar; o total inclui a venda da dívida.

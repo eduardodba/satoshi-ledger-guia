@@ -1,6 +1,6 @@
 # Bateria de testes — Satoshi Ledger
 
-**Versão alvo:** 2.81.1  
+**Versão alvo:** 2.81.2  
 **Última atualização:** 09/12/2026  
 **Tipo:** roteiro manual e semi-automatizado, para projeto de teste com dados fictícios.  
 **Estado:** documento de planejamento. Nenhum teste abaixo foi executado na criação deste arquivo.
@@ -323,7 +323,9 @@ Observações:
 | T-7.15 | P2 | D | Virada de semana | Testar domingo/segunda e 13h. | Semana e alerta coerentes com o fuso America/Sao_Paulo. |
 | T-7.16 | P1 | D | DCA × alerta | Comparar janela do card com a usada pelo alerta de quarta. | Mesma janela; se fallback, ambos tratam como estimativa. |
 | T-7.17 | P1 | D | Vendas na janela | Vender no início real da janela; conferir plano de venda. | Venda conta; não sugere vender de novo o já vendido. |
-| T-7.18 | P0 | D | Limite de vendas do mês | Vender valores em meses diferentes; conferir card. | Total em BRL pelo câmbio da data; IRPF e Aave incluídos; barra muda em 80%/100%. |
+| T-7.18 | P0 | D | Limite de vendas do mês | Vender valores em meses diferentes; conferir o resumo ao lado do Caixa. | Total em BRL pelo câmbio da data; IRPF e Aave incluídos; barra muda em 80%/100%. |
+| T-7.20 | P0 | U | Mês sem venda | Mês sem venda; conferir hero. | Métrica “Vendas no mês” e alerta ficam ocultos. |
+| T-7.21 | P0 | U | Venda acima do limite | Vender acima de R$ 35.000 no mês. | Alerta e imposto estimado aparecem no topo do resumo. |
 | T-7.19 | P0 | D | Aviso antes de vender | Venda que ultrapassa R$ 35.000 no mês. | Aviso antes de salvar; se continuar, total/limite e estimativa de imposto aparecem. |
 
 ---
