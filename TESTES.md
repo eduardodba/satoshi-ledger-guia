@@ -1,6 +1,6 @@
 # Bateria de testes — Satoshi Ledger
 
-**Versão alvo:** 2.84.0  
+**Versão alvo:** 2.85.0  
 **Última atualização:** 09/12/2026  
 **Tipo:** roteiro manual e semi-automatizado, para projeto de teste com dados fictícios.  
 **Estado:** documento de planejamento. Nenhum teste abaixo foi executado na criação deste arquivo.
@@ -165,7 +165,7 @@ Observações:
 |---|---|---|---|---|---|
 | T-1.01 | P0 | R | Cópia de teste | Copiar a planilha de produção para “Satoshi Ledger — TESTE”. Confirmar que o script está vinculado à cópia. | Produção intacta; cópia abre com os dados. |
 | T-1.02 | P0 | R | Backup inicial | Menu → Fazer backup agora. Abrir a pasta Backup. | Zip do dia criado; contém `dados.json`, `propriedades.json`, `planilha.xlsx` e código. |
-| T-1.03 | P0 | S | Versão e ambiente | Conferir `APP.VERSION`, web app e commit. | Versão `2.78.0`; link de teste; acesso “Somente eu”. |
+| T-1.03 | P0 | S | Versão e ambiente | Conferir `APP.VERSION`, web app e commit. | Versão `2.85.0`; link de teste; acesso “Somente eu”. |
 | T-1.04 | P0 | F | Abas obrigatórias | Conferir Aportes, Histórico Diário, Histórico Mensal, Moedas, IRPF, Aave Histórico, Execuções. | Todas existem; cabeçalhos legíveis; sem linhas quebradas. |
 | T-1.05 | P0 | F | Gatilhos | Abrir Configurações → Automações. Conferir a lista. | 7 jobs: Snapshot, Backup, DCA, Resumo semanal, Relatório mensal, Aave e Cotação do halving. |
 | T-1.06 | P0 | F | Gatilho do halving | Conferir o card “Cotação do halving”. | Agenda “A cada 15 min”; último status; sem botão “Executar agora”. |
@@ -701,6 +701,29 @@ Suspeita (arquivo/função):
 11. **Performance** (seção 13).
 12. **Backup/restore e desastres** (seções 12 e 17) — **DESTRUTIVO**, só na cópia.
 13. **Regressão final** e limpeza. Reavalie os relatórios 04/05 somente depois de confirmar a versão 2.78.0 e repetir os testes de rastreabilidade.
+
+
+---
+
+## 22. Correções da bateria 2.84.0 — **NOVO na 2.85.0**
+
+> Cenários de regressão para os problemas encontrados na bateria 2.84.0. Rode na cópia de teste.
+
+| ID | Pri. | Tipo | Cenário | Passos | Esperado |
+|---|---|---|---|---|---|
+| T-22.01 | P0 | D | Ajuste de BTC filtrado | Filtrar um investidor, ajustar o BTC dele; voltar a Todos. | Só a posição do investidor muda; os demais ficam intactos. |
+| T-22.02 | P0 | D | Aave editar preserva juros | Com juros acumulados, editar taxa/lote e salvar sem mexer na dívida. | Dívida e data da última coleta continuam; só recalibra se a dívida mudar. |
+| T-22.03 | P0 | D | Aave liquidação rateada | Liquidar empréstimo com lotes de dois investidores. | Venda da dívida e IRPF rateados entre os lotes; não bloqueia por saldo de um só. |
+| T-22.04 | P0 | S | Status sem bypass | Chamar `getAutomationStatus` com argumento extra fora da sessão do dono. | Erro de acesso; sem histórico/dívida. |
+| T-22.05 | P0 | R | Restore com props malformadas | Zip válido com `propriedades.json` `{ "foo": "bar" }` ou aba vazia. | Reprova antes de aplicar; nada muda. |
+| T-22.06 | P0 | R | Backup falho não poda | Simular falha de backup por vários dias. | Zips bons anteriores permanecem; poda só após sucesso. |
+| T-22.07 | P0 | D | Retry seguro | Timeout após gravar, repetir a mesma movimentação; repetir com valor corrigido. | Mesma operação não duplica; valor diferente pede recarregar em vez de ignorar. |
+| T-22.08 | P0 | F | Monitor sem Aave/sem gatilho | Sem empréstimo Aave; depois com backup sem gatilho; canal só e-mail. | Sem falso positivo do juros Aave; backup sem gatilho alerta; e-mail-only entrega. |
+| T-22.09 | P0 | D | DCA ciclo anterior | Abrir ciclo 2024 com venda encerrada. | Série histórica correta até o fim do ciclo, alvo com BTC anterior, venda “encerrada”. |
+| T-22.10 | P1 | U | Mobile fiscal/análise | Abrir no celular o menu “Mais”. | Relatório para a Receita e Análise detalhada acessíveis. |
+| T-22.11 | P1 | U | Mobile filtros/modal | Abrir Movimentações e Nova movimentação. | 5 filtros de período na linha; Cancelar/Salvar visíveis sem rolar. |
+| T-22.12 | P2 | U | Mobile bolhas/FAB | Abrir Performance e rolar. | Primeira bolha inteira; FAB não cobre o valor em leitura. |
+
 
 ---
 

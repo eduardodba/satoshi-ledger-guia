@@ -19,6 +19,18 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 2.85.0 · 09/12/2026 — Correções da bateria 2.84.0
+
+- **Ajuste de BTC** por investidor; o caixa global não entra no patrimônio individual e aparece como “Caixa global”.
+- **Aave**: editar preserva os juros acumulados; a coleta acumula com 6 casas; a liquidação rateia a venda entre os investidores.
+- **Segurança**: `getAutomationStatus` não aceita mais bypass interno; o construtor exige token do servidor.
+- **Restore**: valida propriedades e abas antes de aplicar; rollback em falha de formato/rebuild/verificação.
+- **Backup**: poda só depois de um backup válido; valida tamanho real de código e planilha.
+- **Retry**: movimentação e fiscal com marca pendente, hash de payload e trava no fiscal.
+- **Monitor**: não alarma sem dívida Aave; inclui job com scheduler sem gatilho; respeita canal só-e-mail.
+- **DCA histórico**: série com `btcPrice`, fim no encerramento do ciclo, alvo com BTC anterior e venda “encerrada”.
+- **Mobile**: menu “Mais” com fiscal/análise, filtros de movimentação em linha, ações fixas no modal, bolhas menores/FAB discreto.
+
 ## 2.84.0 · 09/12/2026 — Ajustes mobile e limpeza do mensal
 
 - Removidos os chips “melhor”, “pior” e “12 meses” do card de rentabilidade mensal.
