@@ -1,6 +1,6 @@
 # Bateria de testes — Satoshi Ledger
 
-**Versão alvo:** 2.82.1  
+**Versão alvo:** 2.82.2  
 **Última atualização:** 09/12/2026  
 **Tipo:** roteiro manual e semi-automatizado, para projeto de teste com dados fictícios.  
 **Estado:** documento de planejamento. Nenhum teste abaixo foi executado na criação deste arquivo.
@@ -330,6 +330,7 @@ Observações:
 | T-7.22 | P0 | U | Seletor de ciclo do DCA | Abrir Meu DCA e trocar entre ciclos. | Padrão ciclo atual; card muda total/PM/semanas/progresso; ciclo passado não grava. |
 | T-7.23 | P0 | U | Compra/venda condicional | Ciclo com venda, sem venda e sem compra. | Mostra só as fases existentes; com as duas, aparecem compra e venda empilhadas; sem seção vazia. |
 | T-7.25 | P1 | U | Venda na janela | Entrar na janela de venda do ciclo atual. | Venda aparece automaticamente abaixo da compra; a compra continua visível. |
+| T-7.26 | P0 | U | Gráfico do ciclo passado | Abrir ciclo 2024 com aportes antigos. | Gráfico Aportado × valor aparece com a série completa, igual ao ciclo atual. |
 | T-7.24 | P1 | U | Virada de ciclo | Simular início do próximo ciclo. | Card assume o novo ciclo; o anterior continua acessível no seletor. |
 
 ---
@@ -412,6 +413,7 @@ Observações:
 | T-10.21 | P1 | U | Status sem tags | Abrir Automações e o último status. | Status em texto/ponto, sem pílulas coloridas; colunas alinhadas; Reinstalar sempre visível. |
 | T-10.22 | P2 | U | Sobre com 10 releases | Abrir Sobre. | Mostra 10 releases e link para o histórico completo no GitHub. |
 | T-10.23 | P1 | U | Operação Compra/Venda | Abrir Nova movimentação. | Select mostra apenas Compra e Venda. |
+| T-8.24 | P1 | U | Cartão Aave sem invasão | Olhar dívida estimada e liquidação lado a lado. | Textos de coleta/conferência em linhas separadas; sem sobrepor liquidação; sem botão recalibrar. |
 | T-10.17 | P1 | S | Cache com valores | Inspecionar `localStorage` após abrir Automações. | Sem histórico financeiro/valores; expiração de 1h. |
 
 ---

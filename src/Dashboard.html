@@ -1196,7 +1196,7 @@
       </section>
 
       <section id="aave" class="hidden">
-        <div class="section-head"><div><div class="section-kicker">Crédito colateralizado</div><h2 class="section-title">Empréstimo Aave <button type="button" class="aave-help-btn" onclick="openAaveHelp()" title="Como funciona o empréstimo" aria-label="Como funciona o empréstimo">?</button></h2></div><div class="hd-actions" id="aaveActions" style="display:none"><button class="soft-btn" onclick="recalibrarAave()">Recalibrar dívida</button><button class="soft-btn" onclick="openAaveModal()">✎ Editar empréstimo</button><button class="primary-btn" onclick="openAavePayModal()">Liquidar dívida</button></div></div>
+        <div class="section-head"><div><div class="section-kicker">Crédito colateralizado</div><h2 class="section-title">Empréstimo Aave <button type="button" class="aave-help-btn" onclick="openAaveHelp()" title="Como funciona o empréstimo" aria-label="Como funciona o empréstimo">?</button></h2></div><div class="hd-actions" id="aaveActions" style="display:none"><button class="soft-btn" onclick="openAaveModal()">✎ Editar empréstimo</button><button class="primary-btn" onclick="openAavePayModal()">Liquidar dívida</button></div></div>
         <div id="aaveBody"></div>
       </section>
 
@@ -2316,7 +2316,8 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
           '<div class="av-v">'+aaveQty_(c.debt,2)+'</div>'+
           '<div class="av-slot"><div class="av-sub">USDT · <b>'+money(c.debt,cur)+'</b></div>'+
             '<div class="av-sub" style="margin-top:5px">juros <b>'+money(c.juros,cur)+'</b> · '+taxaTxt+'</div>'+
-            '<div class="av-sub" style="margin-top:5px">coleta: <b>'+coletaTxt+'</b> · conferida: <b>'+conferidaTxt+'</b></div>'+
+            '<div class="av-sub" style="margin-top:5px;white-space:normal">coleta: <b>'+coletaTxt+'</b></div>'+
+            '<div class="av-sub" style="margin-top:1px;white-space:normal">conferida: <b>'+conferidaTxt+'</b></div>'+
             (stale?'<div class="av-sub" style="margin-top:5px;color:var(--red)">estimativa desatualizada'+(horasSem<999?' há '+Math.round(horasSem)+'h':'')+' — aguardando coleta</div>':'')+
             (calibDias>30?'<div class="av-sub" style="margin-top:5px;color:#f59e0b">conferência manual há '+calibDias+' dias — recalibre</div>':'')+
           '</div></div>'+
@@ -3303,7 +3304,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     const end=new Date();let invested=0,btc=0,lastPrice=n(buys[0].priceUsd)||spot,bi=0;const out=[];
     while(cursor<=end){
       const iso=dcaIso(cursor);
-      while(bi<buys.length&&buys[bi].date<=cursor){invested+=n(buys[bi].amountUsd);btc+=n(buys[bi].quantity);lastPrice=n(buys[bi].priceUsd)||lastPrice;bi++}
+      while(bi<buys.length&&parseDate(buys[bi].date)<=cursor){invested+=n(buys[bi].amountUsd);btc+=n(buys[bi].quantity);lastPrice=n(buys[bi].priceUsd)||lastPrice;bi++}
       if(priceByDate[iso])lastPrice=priceByDate[iso];
       out.push({date:iso,invested:invested,value:btc*lastPrice,btc:btc,price:lastPrice,pm:btc>0?invested/btc:null,invNovo:invested,invCaixa:0});
       cursor=new Date(cursor.getTime()+86400000);
@@ -3320,7 +3321,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
       const novo=c.buys.filter(b=>b.origem!=='Caixa'&&b.origem!=='Especial').reduce((s2,b)=>s2+n(b.amountUsd),0);
       dca={active:true,paused:true,cycleStartIso:c.buys[0].date,buys:c.buys.length,investedUsd:invested,investedNovo:novo,investedCaixa:invested-novo,btcInCycle:btc,currentValueUsd:btc*spot,pnlUsd:btc*spot-invested,pnlPct:invested>0?(btc*spot-invested)/invested*100:0,series:[]};
     }
-    if(!dca.series||!dca.series.length)dca.series=dcaSeriesFor_(c.buys);
+    dca.series=dcaSeriesFor_(c.buys);
     const afterBuys=c.buys.filter(b=>b.date>c.buyEnd);
     const totalWeeks=Math.round((DCA_CYCLE_DAYS.beforeStart-DCA_CYCLE_DAYS.beforeEnd)/7);
     const buyPlan={historical:true,reason:'after-window',windowStartIso:c.buyStart,windowEndIso:c.buyEnd,totalWeeks:totalWeeks,weeksDone:totalWeeks,weeksRemaining:0,inWindow:false,afterWindowCount:afterBuys.length,afterWindowUsd:afterBuys.reduce((s2,b)=>s2+n(b.amountUsd),0),afterWindowBtc:afterBuys.reduce((s2,b)=>s2+n(b.quantity),0),cashUsd:0,totalCashUsd:0,specialUsd:0,specialPctOfTotal:0,suggestedUsd:0,suggestedBtc:0,weeklyTargetUsd:0,doneThisWeekUsd:0,weekComplete:false};
@@ -4014,6 +4015,10 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   // Só entra aqui o que muda o USO: recurso novo, funcionalidade, regra de
   // cálculo. Ajuste de cor, botão, espaçamento e afins fica no CHANGELOG.
   const NOVIDADES=[
+    {v:'2.82.2',d:'09/12',t:'Ajustes de Aave e gráfico do DCA',b:[
+      'Dívida Aave: coleta e conferência em linhas separadas, sem invadir o card de liquidação.',
+      'Removido o botão “Recalibrar dívida”; a conferência continua em “Editar empréstimo”.',
+      'Gráfico dos ciclos passados corrigido: usa a série completa do ciclo e as datas dos aportes.']},
     {v:'2.82.1',d:'09/12',t:'Ajustes de DCA, automações e Sobre',b:[
       'DCA: compra e venda aparecem juntas quando existem; ao abrir a janela de venda, ela entra abaixo da compra.',
       'O gráfico dos ciclos passados usa toda a série do ciclo, igual ao ciclo atual.',

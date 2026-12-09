@@ -19,6 +19,13 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 2.82.2 · 09/12/2026 — Ajustes de Aave e gráfico do DCA
+
+- **Aave**: “coleta” e “conferida” em linhas separadas; o texto não invade mais o card de liquidação.
+- **Aave**: removido o botão “Recalibrar dívida”; a dívida real continua editável em “Editar empréstimo”.
+- **DCA**: gráfico dos ciclos passados corrigido — a série usa a data real dos aportes e cobre o ciclo inteiro.
+- Cache do gráfico e leitura da série histórica ajustados.
+
 ## 2.82.1 · 09/12/2026 — Ajustes de DCA, automações e Sobre
 
 - **DCA**: quando o ciclo tem compra e venda, as duas aparecem juntas; a venda entra abaixo da compra ao abrir a janela de venda. Sem toggle.
