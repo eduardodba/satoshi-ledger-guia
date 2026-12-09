@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '2.88.0',
+  VERSION: '2.88.1',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -3799,6 +3799,10 @@ function saveContribution_(payload, rowNumber) {
     }
     var targetRow = rowNumber || sheet.getLastRow() + 1;
     var oldItem = rowNumber ? ledger.filter(function (item) { return item.row === rowNumber; })[0] : null;
+    if (retryNovo && origin === CONTRIBUTION_ORIGIN.CASH_SPECIAL && !retrySpecialDone && pendente && pendente.specialBefore !== undefined) {
+      var specialAgora = getSpecialCashUsd_();
+      if (Math.abs(specialAgora - (cleanNumber_(pendente.specialBefore) - Math.abs(amountUsd))) < 0.01) retrySpecialDone = true;
+    }
     var oldSpecial = oldItem && oldItem.origin === CONTRIBUTION_ORIGIN.CASH_SPECIAL ? Math.max(0, cleanNumber_(oldItem.amountUsd)) : 0;
     if (retryNovo && !retrySpecialDone) oldSpecial = 0;
     // A venda de liquidação da Aave é um registro de sistema: não pode virar
@@ -3864,7 +3868,8 @@ function saveContribution_(payload, rowNumber) {
     // Cotação do dólar do dia do aporte (coluna I) — preenchida sozinha.
 
     if (requestId) {
-      try { reqCache.put('contrib_pending_' + requestId, JSON.stringify({row:rowNumber||targetRow,date:payload.date,amountUsd:amountUsd,quantity:quantity,investor:investor,origin:origin,hash:requestHash}), 21600); } catch (ePendPut) {}
+      var specialBeforePend = (retryNovo && pendente && pendente.specialBefore !== undefined) ? pendente.specialBefore : (useSpecial ? getSpecialCashUsd_() : undefined);
+      try { reqCache.put('contrib_pending_' + requestId, JSON.stringify({row:rowNumber||targetRow,date:payload.date,amountUsd:amountUsd,quantity:quantity,investor:investor,origin:origin,hash:requestHash,specialDone:retrySpecialDone,specialBefore:specialBeforePend}), 21600); } catch (ePendPut) {}
     }
     sheet.getRange(targetRow, 1, 1, FX_COLUMN).setValues([[
       date, 'BTC', amountUsd, priceUsd, priceBrl, quantity, investor, origin, dolarDia
@@ -5456,7 +5461,7 @@ function validarConteudoBackup_(blob) {
       var linhasCod = txt.split('\n').length;
       var chavesCod = (txt.match(/[{}]/g) || []).length;
       var minLinhas = lower.indexOf('appsscript') === 0 ? 5 : (lower.indexOf('code') === 0 || lower.indexOf('dashboard') === 0 ? 300 : 20);
-      var minChaves = lower.indexOf('appsscript') === 0 ? 5 : 20;
+      var minChaves = (lower.indexOf('code') === 0 || lower.indexOf('dashboard') === 0) ? 20 : 5;
       if (txt.trim().length >= min && assinatura && linhasCod >= minLinhas && chavesCod >= minChaves) codigo.push(n);
     }
   });

@@ -19,6 +19,13 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 2.88.1 · 09/12/2026 — Fechamento do reteste 2.88.0
+
+- **Ocultas por investidor**: contador e “restaurar” usam `IRPF_HIDDEN_MAP` na visão filtrada.
+- **Extra fiscal**: `irpfItems` preserva `investor`; editar em “Todos” não troca o dono.
+- **Retry Especial**: marcador guarda `specialBefore` e detecta débito já feito, sem debitar duas vezes.
+- **Backup**: `Cotacao.js` tem menos de 20 chaves; o mínimo de chaves do código foi ajustado e o backup deixa de acusar “código incompleto”.
+
 ## 2.88.0 · 09/12/2026 — Fechamento do reteste 2.87.0
 
 - **Limite/fiscal por investidor**: a base pré-salvar usa o investidor da venda; edição desconta a venda antiga só no mesmo mês/investidor. Aviso da liquidação Aave é rateado por investidor.
