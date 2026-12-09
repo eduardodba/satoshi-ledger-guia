@@ -19,6 +19,15 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 2.81.0 · 09/12/2026 — Dívida Aave por coleta e limite mensal de vendas
+
+- **Aave sem carteira**: o empréstimo ganha “Dívida real atual” + “Conferida em”; a dívida estimada é a calibrada mais os juros acumulados.
+- **Coleta horária**: trigger consulta a taxa pública USDT/USDT da Aave (sem endereço), acumula juros pelo tempo real desde a última coleta e grava a aba **Aave Dívida** (data/hora, taxa, dívida, origem).
+- **Atraso/falha**: a próxima coleta compensa o tempo decorrido; a tela avisa quando a estimativa está desatualizada (> 6h) ou a conferência manual tem > 30 dias.
+- **Health factor e liquidação** usam a dívida estimada.
+- **Limite mensal**: card com vendas do mês em BRL pelo câmbio de cada venda, isenção de R$ 35.000, IRPF/Aave no total, barra e aviso de estimativa.
+- **Aviso antes de salvar** venda que ultrapassa o limite; estimativa de imposto de 15% apenas como referência.
+
 ## 2.80.0 · 09/12/2026 — Restore/backup e performance
 
 - **Restore robusto**: valida `backup-meta`, abas obrigatórias, Aportes, XLSX de verdade e código; rollback reporta falha parcial; falha de formato/rebuild não retorna “ok” com estado misto; confere a contagem final de Aportes.

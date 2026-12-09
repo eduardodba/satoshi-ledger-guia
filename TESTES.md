@@ -1,6 +1,6 @@
 # Bateria de testes — Satoshi Ledger
 
-**Versão alvo:** 2.80.0  
+**Versão alvo:** 2.81.0  
 **Última atualização:** 09/12/2026  
 **Tipo:** roteiro manual e semi-automatizado, para projeto de teste com dados fictícios.  
 **Estado:** documento de planejamento. Nenhum teste abaixo foi executado na criação deste arquivo.
@@ -36,7 +36,7 @@ Regra de ouro: **primeiro confirme a versão em T-1.03**. Se o projeto de teste 
 | 05 · 3c | Histórico de automações velho | T-11.10, T-11.13 | **Corrigido em 2.78.0** | `AUTO_STATUS` declarado, leitura protegida e força sem prefetch em voo. |
 | 05 · 3d | Meta só atualiza ao recarregar | T-10.15 | **Não reproduzido na 2.78.0** | Medidor atualizou sem reload; manter regressão. |
 | 05 · 4a | Dólar como real / vendas R$ 0 | T-16.01 a T-16.04 | **Corrigido em 2.78.0** | `resgatesBrl` + rótulos US$. |
-| 05 · 4b | Dívida Aave retroativa | T-8.19, T-8.20 | **Aberto (produto)** | Modelo continua estimativo; precisa decisão de dívida real/abertura. |
+| 05 · 4b | Dívida Aave retroativa | T-8.19, T-8.20, T-8.21, T-8.22 | **Implementado em 2.81.0** | Dívida calibrada + coleta horária + auditoria; ainda é estimativa, não leitura on-chain. |
 | 05 · 4c | Fallback gravado no snapshot | T-14.13 | **Aberto (raro)** | Ainda pode gravar preço de reserva sem selo/idade. |
 
 ### O que a rodada anterior já validou como OK
@@ -323,6 +323,8 @@ Observações:
 | T-7.15 | P2 | D | Virada de semana | Testar domingo/segunda e 13h. | Semana e alerta coerentes com o fuso America/Sao_Paulo. |
 | T-7.16 | P1 | D | DCA × alerta | Comparar janela do card com a usada pelo alerta de quarta. | Mesma janela; se fallback, ambos tratam como estimativa. |
 | T-7.17 | P1 | D | Vendas na janela | Vender no início real da janela; conferir plano de venda. | Venda conta; não sugere vender de novo o já vendido. |
+| T-7.18 | P0 | D | Limite de vendas do mês | Vender valores em meses diferentes; conferir card. | Total em BRL pelo câmbio da data; IRPF e Aave incluídos; barra muda em 80%/100%. |
+| T-7.19 | P0 | D | Aviso antes de vender | Venda que ultrapassa R$ 35.000 no mês. | Aviso antes de salvar; se continuar, total/limite e estimativa de imposto aparecem. |
 
 ---
 
@@ -350,6 +352,9 @@ Observações:
 | T-8.18 | P2 | R | Aave no restore | Backup com empréstimo; restaurar. | Empréstimo do backup; não mistura com o atual. |
 | T-8.19 | P1 | D | Dívida real | Comparar dívida exibida com a dívida real da Aave; tentar informar dívida/data de abertura. | Documentar a diferença; hoje o modelo é estimativo e a tela não tem campo de dívida real. |
 | T-8.20 | P1 | D | Taxa retroativa | Abrir edição com taxa atual; salvar; comparar o passado. | Documentar se a taxa de hoje é aplicada retroativamente; não tratar como precisão real. |
+| T-8.21 | P0 | D | Dívida real calibrada | Informar dívida real e data/hora da conferência; salvar. | Card mostra dívida estimada, taxa, última coleta e conferência; health/liq usam o valor. |
+| T-8.22 | P0 | D | Coleta horária | Rodar `accrualAaveDebt` após 2h com taxa conhecida. | Dívida = anterior × (1 + taxa × dias/365); aba Aave Dívida recebe a linha. |
+| T-8.23 | P1 | D | Atraso/falha da coleta | Pular horas ou falhar a taxa; rodar de novo. | Próxima coleta compensa o tempo; tela avisa estimativa desatualizada > 6h. |
 
 ---
 
@@ -647,7 +652,7 @@ Suspeita (arquivo/função):
 
 ### 19.5 Limitações conhecidas (não tratar como falha nova sem reteste)
 
-- **Dívida Aave**: o modelo usa a taxa atual de forma retroativa e o início no lote mais antigo; não é a dívida real da Aave. Teste o comportamento atual e registre a diferença.
+- **Dívida Aave**: agora é calibrada manualmente + acumulada pela coleta horária; não é leitura on-chain da sua posição. Teste T-8.21–T-8.23.
 - **Preço de reserva**: em falha das fontes, o preço de fallback pode ser gravado no snapshot. O comportamento esperado de melhoria é selo/idade e não gravar como fechamento definitivo.
 - **Meta**: salvar a meta pode refletir no medidor somente após o refresh; se o refresh falhar, o medidor fica velho. É cosmético.
 - **Performance residual**: o rebuild diário é incremental, mas o refresh completo pós-escrita, o render total, o payload diário e a tabela sem teto ainda existem. Meça com T-13.13 a T-13.15; não confunda com regressão nova.

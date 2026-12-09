@@ -10,21 +10,23 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '2.80.0',
+  VERSION: '2.81.0',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
     DAILY: 'Histórico Diário',
     MONTHLY: 'Histórico Mensal',
     CURRENCIES: 'Moedas',
-    RUNS: 'Execuções'
+    RUNS: 'Execuções',
+    AAVE_DEBT: 'Aave Dívida'
   },
   HEADERS: {
     CONTRIBUTIONS: ['Aporte', 'Token', 'Aporte $', 'Cotação $', 'Cotação R$', 'Qtd', 'Investidor', 'Origem'],
     DAILY: ['Data', 'Saldo USD', 'Saldo R$', 'QTD BTC', 'PM BTC', 'COTAÇÃO BTC'],
     MONTHLY: ['Mês', 'Saldo USD Primeiro Dia (Mês)', 'Saldo USD Último Dia (Mês)', 'Saldo R$ Primeiro Dia (Mês)', 'Saldo R$ Último Dia (Mês)', 'Aporte / Resgate'],
     CURRENCIES: ['Ativo', 'Cotação', 'Símbolo'],
-    RUNS: ['Data/Hora', 'Tipo', 'Job', 'Status', 'Detalhe', 'Canal', 'Duração (ms)']
+    RUNS: ['Data/Hora', 'Tipo', 'Job', 'Status', 'Detalhe', 'Canal', 'Duração (ms)'],
+    AAVE_DEBT: ['Data/Hora', 'Taxa APY (%)', 'Dívida US$', 'Origem']
   },
   CACHE: {
     MARKET: 'btc_market_v2',
@@ -250,6 +252,7 @@ function setupProject() {
   ensureSheet_(ss, APP.SHEETS.MONTHLY, APP.HEADERS.MONTHLY);
   ensureSheet_(ss, APP.SHEETS.CURRENCIES, APP.HEADERS.CURRENCIES);
   ensureSheet_(ss, APP.SHEETS.RUNS, APP.HEADERS.RUNS);
+  ensureSheet_(ss, APP.SHEETS.AAVE_DEBT, APP.HEADERS.AAVE_DEBT);
   ensureOriginColumn_(ss);
   ensureDolarColumn_(ss);
   formatSheets_(ss);
@@ -455,6 +458,9 @@ function installTriggers_() {
   // ao vivo, mas a carga do dashboard continua instantânea (cache/fallback + selo).
   ensureTrigger_('aquecerHalving', function () {
     ScriptApp.newTrigger('aquecerHalving').timeBased().everyMinutes(15).create();
+  });
+  ensureTrigger_('accrualAaveDebt', function () {
+    ScriptApp.newTrigger('accrualAaveDebt').timeBased().everyHours(1).create();
   });
   // Caixa especial é manual (botões no card) — sem trigger de rebalanceamento.
 
@@ -879,7 +885,7 @@ function getAaveLoan_() {
     if (!normalized) return null;
     // Converte uma única vez o formato antigo (lotes + agregados) no schema 2.
     var temSourceAntigo = !!(loan && loan.lots && loan.lots.some(function (l) { return l && l.source !== undefined; }));
-    if (!loan || loan.schema !== 3 || loan.debtManual !== undefined || temSourceAntigo) {
+    if (!loan || loan.schema !== 4 || loan.debtCalibratedUsd === undefined || temSourceAntigo) {
       try { props.setProperty(APP.PROPERTIES.AAVE_LOAN, JSON.stringify(aaveLoanBase_(normalized))); } catch (eMig) {}
     }
     return normalized;
@@ -946,7 +952,7 @@ function aaveLoanStart_(openedAt, lots) {
 /** Normaliza os aportes e calcula os totais do empréstimo. */
 function normalizeAaveLoan_(raw) {
   if (!raw) return null;
-  var base = (raw.schema === 3) ? raw : migrateAaveLoan_(raw);
+  var base = (raw.schema === 4 || raw.schema === 3) ? raw : migrateAaveLoan_(raw);
   var investorPadrao = String(base.investor || 'Principal').slice(0, 50).trim() || 'Principal';
   var lots = [];
   (base.lots || []).slice(0, AAVE_LIMITS.MAX_LOTS).forEach(function (item) {
@@ -978,10 +984,28 @@ function normalizeAaveLoan_(raw) {
   if (rate > AAVE_LIMITS.MAX_RATE) rate = AAVE_LIMITS.MAX_RATE;
   var start = aaveLoanStart_(base.openedAt, lots);
   var debtAuto = Math.round(computeAaveDebt_(borrowedUsd, rate, start) * 100) / 100;
-  var debtUsd = debtAuto;
+  var debtCalibratedUsd = cleanNumber_(base.debtCalibratedUsd);
+  var debtCalibratedAt = String(base.debtCalibratedAt || '').slice(0, 30);
+  var lastAccrualAt = String(base.lastAccrualAt || '').slice(0, 30);
+  var debtUsd = cleanNumber_(base.debtUsd);
+  var debtSource = String(base.debtSource || '');
+  var temDebtCalibrado = (base.schema === 4 || base.schema === 3) && base.debtUsd !== undefined && base.debtUsd !== null && base.debtUsd !== '';
+  if (temDebtCalibrado) {
+    if (debtUsd < 0) debtUsd = 0;
+    if (!(debtCalibratedUsd > 0)) debtCalibratedUsd = debtUsd;
+    if (!debtCalibratedAt) debtCalibratedAt = new Date().toISOString();
+    if (!lastAccrualAt) lastAccrualAt = debtCalibratedAt;
+    if (!debtSource) debtSource = 'calibrated';
+  } else {
+    debtUsd = debtAuto;
+    debtCalibratedUsd = debtAuto;
+    debtCalibratedAt = start ? (start + 'T12:00:00.000Z') : new Date().toISOString();
+    lastAccrualAt = new Date().toISOString();
+    debtSource = 'legacy';
+  }
 
   return {
-    schema: 3,
+    schema: 4,
     lots: lots,
     rate: rate,
     rateSource: base.rateSource || 'manual',
@@ -994,7 +1018,10 @@ function normalizeAaveLoan_(raw) {
     pricePaidUsd: pricePaidUsd,
     debtUsd: debtUsd,
     debtAuto: debtAuto,
-    debtSource: 'auto',
+    debtCalibratedUsd: debtCalibratedUsd,
+    debtCalibratedAt: debtCalibratedAt,
+    lastAccrualAt: lastAccrualAt,
+    debtSource: debtSource,
     interestUsd: Math.max(0, debtUsd - borrowedUsd),
     ltvMax: cleanNumber_(base.ltvMax) || 81,
     liqThreshold: cleanNumber_(base.liqThreshold) || 85,
@@ -1007,11 +1034,16 @@ function normalizeAaveLoan_(raw) {
 /** Objeto enxuto que fica salvo (sem totais derivados, que são recalculados). */
 function aaveLoanBase_(loan) {
   return {
-    schema: 3,
+    schema: 4,
     lots: (loan.lots || []).map(function (l) {
       return { date: l.date, btc: l.btc, usd: l.usd, price: l.price, investor: l.investor };
     }),
     borrowedUsd: loan.borrowedUsd,
+    debtUsd: loan.debtUsd,
+    debtCalibratedUsd: loan.debtCalibratedUsd,
+    debtCalibratedAt: loan.debtCalibratedAt,
+    lastAccrualAt: loan.lastAccrualAt,
+    debtSource: loan.debtSource,
     rate: loan.rate,
     rateSource: loan.rateSource,
     rateUpdatedAt: loan.rateUpdatedAt,
@@ -1040,6 +1072,28 @@ function computeAaveDebt_(borrowedUsd, rate, startIso) {
   var taxa = Math.max(0, cleanNumber_(rate)) / 100;
   var dias = aaveDaysSince_(startIso);
   return b * Math.pow(1 + taxa, dias / 365);
+}
+
+/** Converte datetime-local/date em ISO; vazio/inválido vira ''. */
+function aaveCheckedIso_(value) {
+  var raw = String(value || '').trim();
+  if (!raw) return '';
+  var d = new Date(raw);
+  return isNaN(d.getTime()) ? '' : d.toISOString();
+}
+
+/** Registra uma coleta/calibração na aba Aave Dívida (auditoria). */
+function registrarAaveDebt_(rate, debt, origem) {
+  try {
+    var ss = getSpreadsheet_();
+    var sheet = ss.getSheetByName(APP.SHEETS.AAVE_DEBT) || ensureSheet_(ss, APP.SHEETS.AAVE_DEBT, APP.HEADERS.AAVE_DEBT);
+    var row = sheet.getLastRow() + 1;
+    sheet.getRange(row, 1, 1, 4).setValues([[
+      new Date(), Math.round((Number(rate) || 0) * 100) / 100, Math.round((Number(debt) || 0) * 100) / 100, String(origem || 'trigger')
+    ]]);
+    sheet.getRange(row, 1).setNumberFormat('dd/MM/yyyy HH:mm');
+    sheet.getRange(row, 3).setNumberFormat('$#,##0.00');
+  } catch (e) { console.warn('Aave Dívida: ' + e.message); }
 }
 
 /** Cria/atualiza o empréstimo acompanhado. */
@@ -1077,13 +1131,26 @@ function saveAaveLoan(payload) {
   var rateSource = payload.rateSource === 'aave' ? 'aave' : (rate > 0 ? 'manual' : '');
   var rateUpdatedAt = String(payload.rateUpdatedAt || '').slice(0, 40);
 
+  var existente = getAaveLoan_();
+  var debtReal = payload.debtUsd !== undefined && payload.debtUsd !== null && String(payload.debtUsd).trim() !== ''
+    ? cleanNumber_(payload.debtUsd)
+    : cleanNumber_(existente && existente.debtUsd);
+  if (debtReal < 0 || debtReal > AAVE_LIMITS.MAX_USD) throw new Error('Dívida real inválida.');
+  var debtCheckedAt = aaveCheckedIso_(payload.debtCheckedAt) ||
+    (existente && existente.debtCalibratedAt) || new Date().toISOString();
+
   var loan = {
-    schema: 3,
+    schema: 4,
     lots: lots,
     borrowedUsd: borrowedUsd,
+    debtUsd: debtReal,
+    debtCalibratedUsd: debtReal,
+    debtCalibratedAt: debtCheckedAt,
+    lastAccrualAt: debtCheckedAt,
+    debtSource: 'calibrated',
     rate: rate,
     rateSource: rateSource,
-    rateUpdatedAt: rateUpdatedAt,
+    rateUpdatedAt: rateUpdatedAt || new Date().toISOString(),
     ltvMax: 81,
     liqThreshold: 85,
     investor: investor,
@@ -1095,6 +1162,7 @@ function saveAaveLoan(payload) {
   if (!normalized) throw new Error('Aportes inválidos.');
 
   PropertiesService.getScriptProperties().setProperty(APP.PROPERTIES.AAVE_LOAN, JSON.stringify(aaveLoanBase_(normalized)));
+  registrarAaveDebt_(normalized.rate, normalized.debtUsd, 'conferência manual');
   return { success: true, message: 'Empréstimo salvo.', aaveLoan: normalized };
 }
 
@@ -1237,6 +1305,11 @@ function settleAaveLoan(payload) {
  */
 function getAaveUsdtRate() {
   exigirDonoWeb_();
+  return getAaveUsdtRate_();
+}
+
+/** Versão sem sessão, para a trigger horária. */
+function getAaveUsdtRate_() {
   var cache = CacheService.getScriptCache();
   var cached = cache.get(AAVE_MARKET.CACHE_KEY);
   if (cached) {
@@ -1294,6 +1367,73 @@ function getAaveUsdtRate() {
   };
 }
 
+/** Trigger horária: acumula juros pela taxa pública USDT/USD e grava a coleta. */
+function accrualAaveDebt() {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    var loan = getAaveLoan_();
+    if (!loan || !(cleanNumber_(loan.debtUsd) > 0)) {
+      return { skipped: true, message: 'Sem empréstimo/dívida para acumular.' };
+    }
+    var rateObj = getAaveUsdtRate_();
+    if (!rateObj || !rateObj.ok) {
+      var msg = (rateObj && rateObj.message) || 'Taxa da Aave indisponível.';
+      try { registrarExecucao_('job', 'aaveDebt', 'erro', msg, '', 0); } catch (eLog) {}
+      return { success: false, message: msg };
+    }
+    var now = new Date();
+    var lastRaw = loan.lastAccrualAt || loan.debtCalibratedAt;
+    var last = lastRaw ? new Date(lastRaw) : now;
+    if (isNaN(last.getTime()) || last.getTime() > now.getTime()) last = now;
+    var elapsedDias = Math.max(0, (now.getTime() - last.getTime()) / 86400000);
+    var taxa = cleanNumber_(rateObj.rate);
+    if (!(taxa >= 0)) taxa = cleanNumber_(loan.rate);
+    var debtAntes = cleanNumber_(loan.debtUsd);
+    var debtNovo = Math.round(debtAntes * (1 + (taxa / 100) * elapsedDias / 365) * 100) / 100;
+    var atualizado = Object.assign({}, loan, {
+      schema: 4,
+      debtUsd: debtNovo,
+      debtCalibratedUsd: loan.debtCalibratedUsd || debtAntes,
+      debtCalibratedAt: loan.debtCalibratedAt || last.toISOString(),
+      lastAccrualAt: now.toISOString(),
+      debtSource: 'estimated',
+      rate: taxa,
+      rateSource: 'aave',
+      rateUpdatedAt: now.toISOString(),
+      updatedAt: now.toISOString()
+    });
+    var normalized = normalizeAaveLoan_(atualizado);
+    if (!normalized) throw new Error('Empréstimo inválido ao acumular.');
+    PropertiesService.getScriptProperties().setProperty(APP.PROPERTIES.AAVE_LOAN, JSON.stringify(aaveLoanBase_(normalized)));
+    registrarAaveDebt_(taxa, debtNovo, 'trigger');
+    try {
+      registrarExecucao_('job', 'aaveDebt', 'ok', 'Dívida estimada: ' + formatMoney_(debtNovo, 'USD') + ' · ' + taxa.toFixed(2) + '% a.a. · ' + elapsedDias.toFixed(3) + ' dia(s)', '', 0);
+    } catch (eLog2) {}
+    return { success: true, debtUsd: debtNovo, rate: taxa, elapsedDias: elapsedDias };
+  } catch (e) {
+    try { registrarExecucao_('job', 'aaveDebt', 'erro', e.message, '', 0); } catch (eLog3) {}
+    return { success: false, message: e.message };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/** Garante o gatilho horário de juros da Aave em instalações existentes. */
+function garantirTriggerAaveDebt_() {
+  try {
+    var triggers = ScriptApp.getProjectTriggers();
+    for (var i = 0; i < triggers.length; i++) {
+      if (triggers[i].getHandlerFunction() === 'accrualAaveDebt') return false;
+    }
+    ScriptApp.newTrigger('accrualAaveDebt').timeBased().everyHours(1).create();
+    return true;
+  } catch (e) {
+    console.warn('Não consegui instalar o trigger de juros da Aave: ' + e.message);
+    return false;
+  }
+}
+
 /** Recebe segredos pelo painel e os armazena em Script Properties; nunca os devolve ao navegador. */
 function saveIntegrationSettings(settings) {
   exigirDonoWeb_();
@@ -1337,7 +1477,8 @@ var AUTOMATION_JOBS = Object.freeze([
   { id: 'weekly', nome: 'Resumo semanal', categoria: 'relatorios', fn: 'sendWeeklySummary', schedule: { type: 'weekly', weekday: 0, hour: 20 }, scheduleText: 'Domingo · 20:00', expected: 7 * 24, warn: 7.5 * 24, red: 8 * 24, runNow: true, note: '' },
   { id: 'monthly', nome: 'Relatório mensal', categoria: 'relatorios', fn: 'sendMonthlyReportIfNeeded', schedule: { type: 'daily', hour: 22 }, scheduleText: 'Checagem diária · 22:00', expected: 24, warn: 30, red: 36, runNow: false, note: 'Envia no último dia do mês.' },
   { id: 'aave', nome: 'Alerta de risco Aave', categoria: 'alertas', fn: 'sendAaveLoanAlert', schedule: { type: 'hourly' }, scheduleText: 'A cada hora', expected: 1, warn: 2, red: 3, runNow: false, note: '' },
-  { id: 'halving', nome: 'Cotação do halving', categoria: 'dados', fn: 'aquecerHalving', schedule: { type: 'minutes', minutes: 15 }, scheduleText: 'A cada 15 min', expected: 0.25, warn: 0.5, red: 1, runNow: false, note: 'Mantém a janela do DCA atualizada.' }
+  { id: 'halving', nome: 'Cotação do halving', categoria: 'dados', fn: 'aquecerHalving', schedule: { type: 'minutes', minutes: 15 }, scheduleText: 'A cada 15 min', expected: 0.25, warn: 0.5, red: 1, runNow: false, note: 'Mantém a janela do DCA atualizada.' },
+  { id: 'aaveDebt', nome: 'Juros Aave (coleta)', categoria: 'dados', fn: 'accrualAaveDebt', schedule: { type: 'hourly' }, scheduleText: 'A cada hora', expected: 1, warn: 2, red: 3, runNow: false, note: 'Acumula juros pela taxa pública USDT.' }
 ]);
 
 /** Garante a aba Execuções com um cabeçalho legível, mesmo em projetos antigos. */
@@ -1454,6 +1595,7 @@ function proximaExecucao_(job, now) {
 function getAutomationStatus(force) {
   exigirDonoWeb_();
   garantirTriggerHalving_();
+  garantirTriggerAaveDebt_();
   var cache = CacheService.getScriptCache();
   var statusKey = APP.CACHE.AUTO_STATUS;
   if (!force && statusKey) {
@@ -1600,6 +1742,7 @@ function reinstalarGatilhos() {
   try { if (garantirTriggerBackup_()) created.push('backupDiario'); } catch (e2) { failed.push('backupDiario: ' + e2.message); }
   try { ensureAaveTrigger_(); } catch (e3) { failed.push('sendAaveLoanAlert: ' + e3.message); }
   try { aquecerHalving(); } catch (e4) { failed.push('aquecerHalving: ' + e4.message); }
+  try { garantirTriggerAaveDebt_(); } catch (e5) { failed.push('accrualAaveDebt: ' + e5.message); }
   try { if (APP.CACHE.AUTO_STATUS) CacheService.getScriptCache().remove(APP.CACHE.AUTO_STATUS); } catch (eCache) {}
   return { success: failed.length === 0, created: created, failed: failed, status: getAutomationStatus(true) };
 }
@@ -1611,6 +1754,7 @@ function reinstalarGatilhos() {
 function getDashboardData() {
   exigirDonoWeb_();
   garantirTriggerHalving_();
+  garantirTriggerAaveDebt_();
   var ss = getSpreadsheet_();
   var market = getMarketSnapshot_();
   var contributions = readContributions_(ss);
@@ -2660,6 +2804,7 @@ function recordDailySnapshot() {
 
 function recordDailySnapshot_() {
   garantirTriggerHalving_();
+  garantirTriggerAaveDebt_();
   var lock = LockService.getScriptLock();
   lock.waitLock(30000);
   try {
@@ -5015,7 +5160,7 @@ function abrirBackup() {
  * Devolve {ok, mensagem}.
  */
 /** Abas que o restore pode tocar. O resto nunca é sobrescrito. */
-var RESTORE_ABAS = Object.freeze(['Aportes', 'Histórico Diário', 'Histórico Mensal', 'Moedas', 'IRPF', 'Aave Histórico', 'Execuções']);
+var RESTORE_ABAS = Object.freeze(['Aportes', 'Histórico Diário', 'Histórico Mensal', 'Moedas', 'IRPF', 'Aave Histórico', 'Aave Dívida', 'Execuções']);
 
 /** Converte "2026-12-07T03:00:00.000Z" de volta para Date. */
 function reidratarData_(v) {

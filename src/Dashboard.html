@@ -121,6 +121,7 @@
 .cr-row.now .k{color:var(--text)}
 .market-map{margin-top:14px;padding:20px}.map-scale{height:10px;border-radius:99px;background:linear-gradient(90deg,#10b981,#f59e0b,#f43f5e);position:relative;margin:30px 6px 20px}.map-pin{position:absolute;top:50%;transform:translate(-50%,-50%);width:16px;height:16px;background:var(--surface);border:3px solid #fff;border-radius:50%;box-shadow:0 3px 12px rgba(0,0,0,.3)}.map-pin:after{content:attr(data-label);position:absolute;bottom:18px;left:50%;transform:translateX(-50%);font-size:8px;white-space:nowrap;color:var(--text);background:var(--surface-3);padding:4px 6px;border-radius:6px}.map-legend{display:flex;justify-content:space-between;color:var(--muted);font-size:9px}
     .monthly-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:9px;margin-top:14px}.month-card{position:relative;padding:12px 32px 12px 12px;background:var(--surface);border:1px solid var(--border);border-radius:14px;overflow:hidden}.month-head{display:flex;justify-content:space-between;gap:8px;font-size:10px}.month-head strong{font-size:11px}.month-return{font-size:18px;font-weight:760;margin:13px 0 4px}.month-flow{font-size:8px;color:var(--muted)}.month-bar{height:4px;border-radius:99px;background:var(--surface-3);margin-top:9px;overflow:hidden}.month-bar i{display:block;height:100%;border-radius:99px}.month-bar i.up{background:linear-gradient(90deg,color-mix(in srgb,var(--green) 55%,transparent),var(--green))}.month-bar i.down{background:linear-gradient(90deg,color-mix(in srgb,var(--red) 55%,transparent),var(--red))}
+    .tax-card{padding:16px 18px;margin:0 0 14px}.tax-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}.tax-title{font-size:12px;font-weight:800}.tax-sub{font-size:9px;color:var(--muted)}.tax-value{font-size:26px;font-weight:800;margin:8px 0 2px;letter-spacing:-.8px}.tax-meta{font-size:10px;color:var(--muted);line-height:1.5}.tax-bar{height:8px;border-radius:99px;background:var(--surface-3);margin:10px 0 7px;overflow:hidden}.tax-bar i{display:block;height:100%;border-radius:99px;transition:width .25s}.tax-bar i.ok{background:linear-gradient(90deg,var(--green),#2dd4bf)}.tax-bar i.warn{background:linear-gradient(90deg,#f59e0b,#f97316)}.tax-bar i.over{background:linear-gradient(90deg,#fb6476,#ef4444)}.tax-badge{font-size:8px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;border-radius:6px;padding:3px 7px}.tax-badge.ok{color:var(--green);background:color-mix(in srgb,var(--green) 12%,transparent)}.tax-badge.warn{color:#f59e0b;background:rgba(245,158,11,.12)}.tax-badge.over{color:var(--red);background:color-mix(in srgb,var(--red) 12%,transparent)}.tax-note{font-size:9px;color:var(--soft);margin-top:6px}
     .dca-banner{display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:15px;margin-bottom:14px;border:1px solid var(--border);background:var(--surface);font-size:11px;font-weight:600}.dca-banner .dca-dot{width:9px;height:9px;border-radius:50%;flex:none}.dca-banner strong{font-weight:800}.dca-banner.state-ok{border-color:color-mix(in srgb,var(--green) 32%,transparent);background:color-mix(in srgb,var(--green) 8%,var(--surface))}.dca-banner.state-ok .dca-dot{background:var(--green);box-shadow:0 0 0 4px color-mix(in srgb,var(--green) 16%,transparent)}.dca-banner.state-remind{border-color:color-mix(in srgb,var(--btc) 34%,transparent);background:color-mix(in srgb,var(--btc) 9%,var(--surface))}.dca-banner.state-remind .dca-dot{background:var(--btc);box-shadow:0 0 0 4px color-mix(in srgb,var(--btc) 16%,transparent)}
     .dca-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:14px}.dca-kpi{background:var(--surface);border:1px solid var(--border);border-radius:15px;padding:15px}.dca-kpi span{font-size:9px;text-transform:uppercase;letter-spacing:.7px;color:var(--muted);font-weight:750}.dca-kpi strong{display:block;font-size:19px;font-weight:770;margin-top:11px;letter-spacing:-.4px}.dca-kpi small{display:block;font-size:9px;color:var(--soft);margin-top:5px}
     @media(max-width:820px){.dca-kpis{grid-template-columns:repeat(2,1fr)}}
@@ -1178,13 +1179,14 @@
       </section>
 
       <section id="aave" class="hidden">
-        <div class="section-head"><div><div class="section-kicker">Crédito colateralizado</div><h2 class="section-title">Empréstimo Aave <button type="button" class="aave-help-btn" onclick="openAaveHelp()" title="Como funciona o empréstimo" aria-label="Como funciona o empréstimo">?</button></h2></div><div class="hd-actions" id="aaveActions" style="display:none"><button class="soft-btn" onclick="openAaveModal()">✎ Editar empréstimo</button><button class="primary-btn" onclick="openAavePayModal()">Liquidar dívida</button></div></div>
+        <div class="section-head"><div><div class="section-kicker">Crédito colateralizado</div><h2 class="section-title">Empréstimo Aave <button type="button" class="aave-help-btn" onclick="openAaveHelp()" title="Como funciona o empréstimo" aria-label="Como funciona o empréstimo">?</button></h2></div><div class="hd-actions" id="aaveActions" style="display:none"><button class="soft-btn" onclick="recalibrarAave()">Recalibrar dívida</button><button class="soft-btn" onclick="openAaveModal()">✎ Editar empréstimo</button><button class="primary-btn" onclick="openAavePayModal()">Liquidar dívida</button></div></div>
         <div id="aaveBody"></div>
       </section>
 
       <section id="monthly">
         <div class="section-head"><div><div class="section-kicker">Fechamentos</div><h2 class="section-title">Rentabilidade mensal real</h2></div><div class="section-note">Variação do BTC no mês · aportes não entram no cálculo</div></div>
 
+        <div id="taxCard"></div>
         <div id="monthlyGrid"></div>
       </section>
 
@@ -1353,7 +1355,11 @@
     <div class="av-stats">
       <div class="av-stat"><span>BTC na operação</span><b id="aaveStatBtc">—</b></div>
       <div class="av-stat"><span>Valor total</span><b id="aaveStatUsd">—</b></div>
-      <div class="av-stat"><span>Total emprestado (US$)</span><input type="number" step="0.01" min="0" id="aaveBorrowed" placeholder="0,00"></div>
+      <div class="av-stat"><span>Total emprestado / principal (US$)</span><input type="number" step="0.01" min="0" id="aaveBorrowed" placeholder="0,00"></div>
+    </div>
+    <div class="av-stats" style="padding-top:0">
+      <div class="av-stat"><span>Dívida real atual (US$)</span><input type="number" step="0.01" min="0" id="aaveDebtReal" placeholder="0,00"></div>
+      <div class="av-stat"><span>Conferida em</span><input type="datetime-local" id="aaveDebtCheckedAt"></div>
     </div>
     <div id="aaveLots" class="av-list"></div>
     <div class="av-foot">
@@ -2231,6 +2237,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     const buyPrice=bought>0&&borrowed>0?borrowed/bought:paid;
     const juros=Math.max(0,debt-borrowed), varCol=colUsd-costUsd;
     return {loan,price,fx,lots,col:totalBtc,off:0,totalBtc,totalUsd:colUsd,supplyBtc,loanBtc,debt,rate,paid,thr,bought,colUsd,boughtUsd:colUsd,borrowed,costUsd,juros,varCol,buyPrice,
+      debtCalibratedUsd:n(loan.debtCalibratedUsd),debtCalibratedAt:loan.debtCalibratedAt||'',lastAccrualAt:loan.lastAccrualAt||'',debtSource:loan.debtSource||'',
       resultUsd:varCol-juros,ltv:colUsd>0?(debt/colUsd)*100:0,liqPrice,drop,jurosMes:debt*rate/100/12};
   }
   function aaveCur_(){return state.currency}
@@ -2256,6 +2263,13 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     const P=v=>Math.max(1.5,Math.min(100,(n(v)/axis)*100));
     const liqPct=P(c.liqPrice),nowPct=P(price),paidPct=P(paid);
     const taxaTxt=c.rate>0?c.rate.toFixed(2).replace('.',',')+'% a.a.':'taxa não informada';
+    const coletaTxt=aaveWhen_(c.lastAccrualAt)||'—';
+    const conferidaTxt=aaveWhen_(c.debtCalibratedAt)||'—';
+    const lastMs=c.lastAccrualAt?new Date(c.lastAccrualAt).getTime():0;
+    const horasSem=lastMs>0?Math.max(0,(Date.now()-lastMs)/3600000):999;
+    const stale=horasSem>6;
+    const calibMs=c.debtCalibratedAt?new Date(c.debtCalibratedAt).getTime():0;
+    const calibDias=calibMs>0?Math.floor((Date.now()-calibMs)/86400000):999;
 
     el.innerHTML='<article class="av-card">'+
 
@@ -2282,10 +2296,14 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
           '<div class="av-v amber">'+c.ltv.toFixed(2).replace('.',',')+'%</div>'+
           '<div class="av-slot"><div class="av-bar"><i style="width:'+Math.min(100,c.ltv)+'%"></i><span class="mk" style="left:'+c.thr+'%"></span></div>'+
             '<div class="av-sub" style="margin-top:7px">limite <b>'+n(c.loan.ltvMax).toFixed(0)+'%</b> · liq. <b>'+c.thr.toFixed(0)+'%</b></div></div></div>'+
-        '<div class="av-c"><div class="av-lb">Dívida '+q('Calculada automaticamente por juros compostos sobre o Total emprestado, desde a data do empréstimo, pela taxa da Aave (APY).')+'</div>'+
+        '<div class="av-c"><div class="av-lb">Dívida estimada '+q('Dívida real calibrada por você + juros acumulados pela coleta horária da taxa pública USDT da Aave.')+'</div>'+
           '<div class="av-v">'+aaveQty_(c.debt,2)+'</div>'+
           '<div class="av-slot"><div class="av-sub">USDT · <b>'+money(c.debt,cur)+'</b></div>'+
-            '<div class="av-sub" style="margin-top:5px">juros <b>'+money(c.juros,cur)+'</b> · '+taxaTxt+'</div></div></div>'+
+            '<div class="av-sub" style="margin-top:5px">juros <b>'+money(c.juros,cur)+'</b> · '+taxaTxt+'</div>'+
+            '<div class="av-sub" style="margin-top:5px">coleta: <b>'+coletaTxt+'</b> · conferida: <b>'+conferidaTxt+'</b></div>'+
+            (stale?'<div class="av-sub" style="margin-top:5px;color:var(--red)">estimativa desatualizada'+(horasSem<999?' há '+Math.round(horasSem)+'h':'')+' — aguardando coleta</div>':'')+
+            (calibDias>30?'<div class="av-sub" style="margin-top:5px;color:#f59e0b">conferência manual há '+calibDias+' dias — recalibre</div>':'')+
+          '</div></div>'+
         '<div class="av-c"><div class="av-lb">Liquidação '+q('Preço do BTC que zera sua margem: (dívida ÷ limiar) ÷ BTC em garantia.')+'</div>'+
           '<div class="av-v neg">'+(c.liqPrice>0?aavePrice_(c.liqPrice):'—')+'</div>'+
           '<div class="av-slot"><div class="av-sub">BTC pode cair <b>'+c.drop.toFixed(1).replace('.',',')+'%</b></div></div></div>'+
@@ -2463,6 +2481,13 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     }
   }
 
+  function aaveLocalInput_(iso){
+    if(!iso)return '';
+    const d=new Date(iso); if(isNaN(d.getTime()))return '';
+    const p=x=>String(x).padStart(2,'0');
+    return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'T'+p(d.getHours())+':'+p(d.getMinutes());
+  }
+  function recalibrarAave(){openAaveModal();setTimeout(function(){const el=$('aaveDebtReal');if(el){el.focus();el.select()}},120)}
   function openAaveModal(){
     const loan=(state.data&&state.data.aaveLoan)||{};
     $('aaveModalTitle').textContent=(loan.lots&&loan.lots.length)?'Editar empréstimo':'Cadastrar empréstimo';
@@ -2477,6 +2502,9 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     $('aaveRate').dataset.updatedAt='';
     $('aaveRate').dataset.edited='0';
     $('aaveBorrowed').value=n(loan.borrowedUsd)>0?n(loan.borrowedUsd).toFixed(2):'';
+    const debtCal=n(loan.debtCalibratedUsd)>0?n(loan.debtCalibratedUsd):n(loan.debtUsd);
+    $('aaveDebtReal').value=debtCal>0?debtCal.toFixed(2):'';
+    $('aaveDebtCheckedAt').value=aaveLocalInput_(loan.debtCalibratedAt)||aaveLocalInput_(new Date().toISOString());
     aaveRecalcForm();
     openModal('aaveModal');
     fetchAaveRate();
@@ -2493,7 +2521,10 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     if(borrowedUsd>0&&!(rate>0)){
       toast('Informe a taxa da dívida para calcular os juros.','error');return;
     }
-    const payload={lots:lots,rate:rate,borrowedUsd:borrowedUsd,
+    const debtRealRaw=$('aaveDebtReal').value;
+    if(borrowedUsd>0&&String(debtRealRaw).trim()===''){toast('Informe a dívida real atual conferida na Aave.','error');return}
+    const debtReal=n(debtRealRaw);
+    const payload={lots:lots,rate:rate,borrowedUsd:borrowedUsd,debtUsd:debtReal,debtCheckedAt:$('aaveDebtCheckedAt').value||new Date().toISOString(),
       rateSource:rateEl.dataset.source||'',
       rateUpdatedAt:rateEl.dataset.updatedAt||''};
     btn.disabled=true;const old=btn.textContent;btn.textContent='Salvando…';
@@ -2598,7 +2629,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   document.addEventListener('change',function(e){
     if(e.target&&e.target.id==='investorFilter'){const tb=document.getElementById('toolbar');if(tb)tb.classList.remove('open')}
   });
-  function render(){state.view=buildView();updateToolbarSummary();guardarSinal(n(state.view.position&&state.view.position.unreal));renderHero();renderKpis();renderOnchain();renderCharts();renderInsights();renderDca();renderAave();renderMonthly();renderTrades();updateBanditCount();if(document.getElementById('banditModal').classList.contains('open'))renderBandit();$('appVersion').textContent=state.data.version||'2';if($('brandVersion'))$('brandVersion').textContent='v'+(state.data.version||'—');document.body.classList.toggle('privacy',state.privacy)}
+  function render(){state.view=buildView();updateToolbarSummary();guardarSinal(n(state.view.position&&state.view.position.unreal));renderHero();renderKpis();renderOnchain();renderCharts();renderInsights();renderDca();renderAave();renderTaxCard();renderMonthly();renderTrades();updateBanditCount();if(document.getElementById('banditModal').classList.contains('open'))renderBandit();$('appVersion').textContent=state.data.version||'2';if($('brandVersion'))$('brandVersion').textContent='v'+(state.data.version||'—');document.body.classList.toggle('privacy',state.privacy)}
   function renderHero(){
     const p=state.view.position,goal=nextGoal(p.qty),goalPct=Math.min(100,goal>0?p.qty/goal*100:0),remaining=Math.max(0,goal-p.qty),up=p.unreal>=0,quoteCurrency=state.currency==='BTC'?'USD':state.currency;
     // Patrimônio total = valor de mercado dos BTC + caixa disponível (em USD).
@@ -2867,6 +2898,49 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   }
 
   function monthName(month,short=false){const [y,m]=month.split('-').map(Number),names=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];return short?names[m-1]+'/'+String(y).slice(-2):names[m-1]+' '+y}
+  const TAX_LIMIT_BRL=35000;
+  const TAX_RATE=0.15;
+  function calcSalesTax(month){
+    const tx=(state.view&&state.view.transactions||[]).filter(t=>!isAdjustment(t)&&!isCoinAdjustment(t)).slice().sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.row||0)-(b.row||0));
+    let qty=0,cost=0,salesBrl=0,realizedBrl=0,count=0,irpfBrl=0,aaveBrl=0;
+    const mkt=n(state.data&&state.data.market&&state.data.market.usdBrl)||1;
+    tx.forEach(t=>{
+      const q=n(t.quantity),amount=n(t.amountUsd);
+      if(q>0&&amount>0){qty+=q;cost+=amount;return}
+      if(q<0||amount<0){
+        const sold=Math.min(Math.abs(q),Math.max(0,qty));
+        const avg=qty>0?cost/qty:0;
+        const removed=avg*sold,proceeds=Math.abs(amount);
+        const fx=n(t.usdBrl)>0?n(t.usdBrl):((n(t.priceUsd)>0&&n(t.priceBrl)>0)?n(t.priceBrl)/n(t.priceUsd):mkt);
+        if((t.date||'').slice(0,7)===month){
+          const brl=proceeds*fx;
+          salesBrl+=brl;realizedBrl+=(proceeds-removed)*fx;count++;
+          if(t.irpf)irpfBrl+=brl;
+          if(normOrigin(t.origin)==='Liquidacao Aave')aaveBrl+=brl;
+        }
+        qty=Math.max(0,qty-sold);cost=Math.max(0,cost-removed);
+      }
+    });
+    const restante=Math.max(0,TAX_LIMIT_BRL-salesBrl);
+    const excedente=Math.max(0,salesBrl-TAX_LIMIT_BRL);
+    const pct=TAX_LIMIT_BRL>0?salesBrl/TAX_LIMIT_BRL*100:0;
+    return {month,salesBrl,realizedBrl,count,irpfBrl,aaveBrl,restante,excedente,pct,over:excedente>0,imposto:excedente>0?Math.max(0,realizedBrl)*TAX_RATE:0};
+  }
+  function renderTaxCard(){
+    const el=$('taxCard');if(!el)return;
+    const month=todayIso().slice(0,7),t=calcSalesTax(month);
+    const estado=t.over?'over':(t.pct>=80?'warn':'ok');
+    const label=t.over?'Limite excedido':(t.pct>=80?'Perto do limite':'Dentro da isenção');
+    const falta=t.over?'Excedeu '+money(t.excedente,'BRL'):'Faltam '+money(t.restante,'BRL')+' para o limite';
+    el.innerHTML=`<article class="card tax-card">
+      <div class="tax-head"><div><div class="tax-title">Vendas do mês · isenção de R$ 35.000</div><div class="tax-sub">${monthName(month,true)} · câmbio da data de cada venda${state.investor!=='all'?' · '+esc(state.investor):''}</div></div><span class="tax-badge ${estado}">${label}</span></div>
+      <div class="tax-value">${money(t.salesBrl,'BRL')}</div>
+      <div class="tax-bar"><i class="${estado}" style="width:${Math.min(100,t.pct).toFixed(1)}%"></i></div>
+      <div class="tax-meta">${falta} · ${t.count} venda${t.count===1?'':'s'} no mês${t.irpfBrl>0?' · IRPF '+money(t.irpfBrl,'BRL'):''}${t.aaveBrl>0?' · Aave '+money(t.aaveBrl,'BRL'):''}</div>
+      ${t.over?`<div class="tax-meta" style="margin-top:6px;color:var(--red)">Lucro estimado do mês: <b>${money(t.realizedBrl,'BRL')}</b> · imposto de referência (15%): <b>${money(t.imposto,'BRL')}</b></div>`:'<div class="tax-note">Inclui vendas marcadas para IRPF e vendas de liquidação Aave. Estimativa visual; não substitui a apuração oficial.</div>'}
+    </article>`;
+  }
+
   function renderMonthly(){
     const el=$('monthlyGrid');if(!el)return;
     const list=state.view.monthly.slice(-12);
@@ -3673,7 +3747,28 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   }
 
   function updateEstimate(){const q=n($('tradeAmount').value)/n($('tradePrice').value);$('tradeEstimate').textContent=q?`Quantidade estimada: ${q.toFixed(8)} BTC`:'A quantidade de BTC será calculada automaticamente.'}
-  async function saveTrade(){const btn=$('saveTradeBtn'),isSell=$('tradeType').value==='sell',rawOrigin=$('tradeOrigin').value,special=(!isSell&&rawOrigin==='CaixaEspecial'),origin=isSell?'Novo':(rawOrigin==='CaixaEspecial'?'Caixa':rawOrigin),payload={row:n($('tradeRow').value)||undefined,date:$('tradeDate').value,type:$('tradeType').value,currency:$('tradeCurrency').value,price:$('tradePrice').value,amount:$('tradeAmount').value,investor:$('tradeInvestor').value.trim()||'Principal',irpf:!!($('tradeIrpf')&&$('tradeIrpf').checked),origin:origin,special:special,requestId:state.tradeRequestId||undefined};if(!payload.date||!n(payload.price)||!n(payload.amount)){toast('Preencha data, cotação e valor.','error');return}btn.disabled=true;btn.textContent='Salvando…';try{const res=await gas(payload.row?'updateContribution':'addContribution',payload);if(res&&res.warning)toast(res.warning,'error');toast(res.message);closeModal('tradeModal');refreshData(false)}catch(e){toast(e.message,'error')}finally{btn.disabled=false;btn.textContent='Salvar'}}
+  function saveTrade(){
+    const btn=$('saveTradeBtn'),isSell=$('tradeType').value==='sell',rawOrigin=$('tradeOrigin').value,special=(!isSell&&rawOrigin==='CaixaEspecial'),origin=isSell?'Novo':(rawOrigin==='CaixaEspecial'?'Caixa':rawOrigin),payload={row:n($('tradeRow').value)||undefined,date:$('tradeDate').value,type:$('tradeType').value,currency:$('tradeCurrency').value,price:$('tradePrice').value,amount:$('tradeAmount').value,investor:$('tradeInvestor').value.trim()||'Principal',irpf:!!($('tradeIrpf')&&$('tradeIrpf').checked),origin:origin,special:special,requestId:state.tradeRequestId||undefined};
+    if(!payload.date||!n(payload.price)||!n(payload.amount)){toast('Preencha data, cotação e valor.','error');return}
+    if(payload.type==='sell'){
+      const mes=payload.date.slice(0,7),t=calcSalesTax(mes);
+      const saleBrl=payload.currency==='BRL'?n(payload.amount):n(payload.amount)*(fxDaData_(payload.date)||n(state.data.market.usdBrl));
+      const novo=t.salesBrl+saleBrl;
+      if(novo>TAX_LIMIT_BRL){
+        $('confirmTitle').textContent='Limite de isenção de R$ 35.000';
+        $('confirmText').textContent='Você já vendeu '+money(t.salesBrl,'BRL')+' neste mês. Esta venda de '+money(saleBrl,'BRL')+' levará o total para '+money(novo,'BRL')+'. A isenção do mês será perdida e o lucro das vendas passará a ser tributável. Estimativa visual; não substitui a apuração oficial.';
+        const b=$('confirmDeleteBtn');b.textContent='Continuar';b.disabled=false;
+        b.onclick=function(){closeModal('confirmModal');executarSaveTrade(payload,btn)};
+        openModal('confirmModal');
+        return;
+      }
+    }
+    executarSaveTrade(payload,btn);
+  }
+  async function executarSaveTrade(payload,btn){
+    btn.disabled=true;btn.textContent='Salvando…';
+    try{const res=await gas(payload.row?'updateContribution':'addContribution',payload);if(res&&res.warning)toast(res.warning,'error');toast(res.message);closeModal('tradeModal');refreshData(false)}catch(e){toast(e.message,'error')}finally{btn.disabled=false;btn.textContent='Salvar'}
+  }
   function askDelete(row){
     const t=(state.data&&state.data.contributions||[]).find(x=>x.row===row);
     const expected=t?{date:t.date,amountUsd:t.amountUsd,quantity:t.quantity,investor:t.investor,origin:t.origin}:null;
@@ -3768,6 +3863,11 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   // Só entra aqui o que muda o USO: recurso novo, funcionalidade, regra de
   // cálculo. Ajuste de cor, botão, espaçamento e afins fica no CHANGELOG.
   const NOVIDADES=[
+    {v:'2.81.0',d:'09/12',t:'Dívida Aave por coleta e limite mensal de vendas',b:[
+      'Empréstimo Aave: dívida real conferida + coleta horária da taxa USDT, juros pelo tempo real e aba Aave Dívida para auditoria.',
+      'A tela mostra dívida estimada, taxa, última coleta, última conferência e aviso de estimativa desatualizada; health/liq usam a dívida estimada.',
+      'Card de vendas do mês: total em BRL pelo câmbio de cada venda, isenção de R$ 35.000, IRPF/Aave e barra de progresso.',
+      'Aviso antes de salvar venda que passa do limite; estimativa de imposto de 15% como referência.']},
     {v:'2.80.0',d:'09/12',t:'Restore/backup e performance',b:[
       'Restore valida conteúdo real (meta, abas, XLSX e código), reporta rollback parcial e não retorna ok com formato/rebuild falho.',
       'Backup só substitui o zip do dia depois de validar XLSX e código de verdade; backup antigo sem meta continua aceito se o conteúdo for válido.',
