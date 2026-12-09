@@ -3667,7 +3667,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   }
 
   function updateEstimate(){const q=n($('tradeAmount').value)/n($('tradePrice').value);$('tradeEstimate').textContent=q?`Quantidade estimada: ${q.toFixed(8)} BTC`:'A quantidade de BTC será calculada automaticamente.'}
-  async function saveTrade(){const btn=$('saveTradeBtn'),isSell=$('tradeType').value==='sell',rawOrigin=$('tradeOrigin').value,special=(!isSell&&rawOrigin==='CaixaEspecial'),origin=isSell?'Novo':(rawOrigin==='CaixaEspecial'?'Caixa':rawOrigin),payload={row:n($('tradeRow').value)||undefined,date:$('tradeDate').value,type:$('tradeType').value,currency:$('tradeCurrency').value,price:$('tradePrice').value,amount:$('tradeAmount').value,investor:$('tradeInvestor').value.trim()||'Principal',irpf:!!($('tradeIrpf')&&$('tradeIrpf').checked),origin:origin,special:special,requestId:state.tradeRequestId||undefined};if(!payload.date||!n(payload.price)||!n(payload.amount)){toast('Preencha data, cotação e valor.','error');return}btn.disabled=true;btn.textContent='Salvando…';try{const res=await gas(payload.row?'updateContribution':'addContribution',payload);toast(res.message);closeModal('tradeModal');await refreshData(false)}catch(e){toast(e.message,'error')}finally{btn.disabled=false;btn.textContent='Salvar'}}
+  async function saveTrade(){const btn=$('saveTradeBtn'),isSell=$('tradeType').value==='sell',rawOrigin=$('tradeOrigin').value,special=(!isSell&&rawOrigin==='CaixaEspecial'),origin=isSell?'Novo':(rawOrigin==='CaixaEspecial'?'Caixa':rawOrigin),payload={row:n($('tradeRow').value)||undefined,date:$('tradeDate').value,type:$('tradeType').value,currency:$('tradeCurrency').value,price:$('tradePrice').value,amount:$('tradeAmount').value,investor:$('tradeInvestor').value.trim()||'Principal',irpf:!!($('tradeIrpf')&&$('tradeIrpf').checked),origin:origin,special:special,requestId:state.tradeRequestId||undefined};if(!payload.date||!n(payload.price)||!n(payload.amount)){toast('Preencha data, cotação e valor.','error');return}btn.disabled=true;btn.textContent='Salvando…';try{const res=await gas(payload.row?'updateContribution':'addContribution',payload);if(res&&res.warning)toast(res.warning,'error');toast(res.message);closeModal('tradeModal');await refreshData(false)}catch(e){toast(e.message,'error')}finally{btn.disabled=false;btn.textContent='Salvar'}}
   function askDelete(row){
     const t=(state.data&&state.data.contributions||[]).find(x=>x.row===row);
     const expected=t?{date:t.date,amountUsd:t.amountUsd,quantity:t.quantity,investor:t.investor,origin:t.origin}:null;
@@ -3763,6 +3763,11 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   // Só entra aqui o que muda o USO: recurso novo, funcionalidade, regra de
   // cálculo. Ajuste de cor, botão, espaçamento e afins fica no CHANGELOG.
   const NOVIDADES=[
+    {v:'2.79.0',d:'09/12',t:'Retry, guarda de históricos e trigger automática',b:[
+      'requestId preservado no normalize: retry após timeout não duplica compra, venda ou edição.',
+      'Snapshot diário e Reconstruir históricos abortam se Aportes sumiu/está vazia, como o setup.',
+      'Trigger do halving se instala sozinho ao abrir o dashboard ou as Automações, e aquece o cache.',
+      'Data futura é rejeitada; cotação/volume fora do comum geram aviso de sanidade.']},
     {v:'2.78.0',d:'09/12',t:'Críticos de dados, alertas e gatilhos',b:[
       'Cotação do halving aparece no painel de Automações; Reinstalar gatilhos cria o de 15 min e aquece o cache.',
       'Chave-mestra não apaga mais os tipos de alerta; configuração salva em outra aba é recusada.',

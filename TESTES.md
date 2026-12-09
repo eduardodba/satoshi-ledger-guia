@@ -1,6 +1,6 @@
 # Bateria de testes — Satoshi Ledger
 
-**Versão alvo:** 2.78.0  
+**Versão alvo:** 2.79.0  
 **Última atualização:** 09/12/2026  
 **Tipo:** roteiro manual e semi-automatizado, para projeto de teste com dados fictícios.  
 **Estado:** documento de planejamento. Nenhum teste abaixo foi executado na criação deste arquivo.
@@ -26,15 +26,15 @@ Regra de ouro: **primeiro confirme a versão em T-1.03**. Se o projeto de teste 
 | 04 · 3.7 | Configurações sem cache | T-3.05, T-10.02, T-11.10 | **Corrigido** | Cache local + servidor e prefetch. |
 | 04 · 3.8 | Chart.js/blur/HTML | T-3.01 | **Parcial** | `defer` aplicado; minificação/blur não. |
 | 04 · 3.9 | Miudezas de Properties | T-13.06 | **Parcial** | Property da planilha otimizada; demais leituras/formatação não. |
-| 05 · 1 | DCA na estimativa fixa | T-7.01, T-7.02, T-7.03 | **Corrigido em 2.77.0** | Trigger de 15 min + selo; exige Reinstalar gatilhos uma vez. |
-| 05 · 2a | Setup zera históricos | T-12.11, T-17.01, T-17.02 | **Corrigido em 2.78.0** | Setup aborta se Aportes sumiu/está vazia. |
+| 05 · 1 | DCA na estimativa fixa | T-7.01, T-7.02, T-7.03 | **Corrigido em 2.77.0 + 2.79.0** | Trigger de 15 min + selo; agora auto-instalado em instalações existentes. |
+| 05 · 2a | Setup zera históricos | T-12.11, T-17.01, T-17.02, T-5.21 | **Corrigido em 2.78.0 + 2.79.0** | Guarda compartilhada no setup, snapshot e rebuild. |
 | 05 · 2b | Restore sem rollback | T-12.06 a T-12.10, T-12.21, T-12.22 | **Parcial** | Rollback/propriedades/validação/deadlock corrigidos; fórmulas e backups do mesmo dia ainda exigem cuidado. |
 | 05 · 2c | Backup apaga antes | T-12.01 a T-12.03 | **Corrigido em 2.78.0** | Valida o zip novo antes de trocar; lista de código corrigida. |
-| 05 · 2d | Retry duplica compra | T-4.14, T-4.15, T-9.12 | **Corrigido em 2.78.0** | `requestId` no ledger e no fiscal; cache de 6h. |
+| 05 · 2d | Retry duplica compra | T-4.14, T-4.15, T-9.12 | **Corrigido em 2.79.0** | `requestId` preservado no normalize; cache de 6h. |
 | 05 · 3a | Mestre apaga tipos | T-10.03 a T-10.06 | **Corrigido em 2.78.0** | Canais crus + `updatedAt`. |
 | 05 · 3b | Cache local com valores | T-10.10 a T-10.12 | **Parcial** | Histórico financeiro removido, expiração/sanitização; “Testar” ainda usa a configuração salva. |
 | 05 · 3c | Histórico de automações velho | T-11.10, T-11.13 | **Corrigido em 2.78.0** | `AUTO_STATUS` declarado, leitura protegida e força sem prefetch em voo. |
-| 05 · 3d | Meta só atualiza ao recarregar | T-10.15 | **Aberto (cosmético)** | Persiste; medidor pode ficar velho até refresh. |
+| 05 · 3d | Meta só atualiza ao recarregar | T-10.15 | **Não reproduzido na 2.78.0** | Medidor atualizou sem reload; manter regressão. |
 | 05 · 4a | Dólar como real / vendas R$ 0 | T-16.01 a T-16.04 | **Corrigido em 2.78.0** | `resgatesBrl` + rótulos US$. |
 | 05 · 4b | Dívida Aave retroativa | T-8.19, T-8.20 | **Aberto (produto)** | Modelo continua estimativo; precisa decisão de dívida real/abertura. |
 | 05 · 4c | Fallback gravado no snapshot | T-14.13 | **Aberto (raro)** | Ainda pode gravar preço de reserva sem selo/idade. |
@@ -42,6 +42,24 @@ Regra de ouro: **primeiro confirme a versão em T-1.03**. Se o projeto de teste 
 ### O que a rodada anterior já validou como OK
 
 Operações e valores (compras com dinheiro novo/caixa/especial, venda com lucro, edição, exclusão, retroativa, ajustes, meta persistindo), ciclo Aave (cadastrar, remover, liquidar sem caixa fantasma, editar venda de liquidação, bloquear exclusão do supply), privacidade, caixa especial, gráfico de patrimônio incluindo caixa, automações executando com registro, trava de dono, token mascarado, e-mail só para o dono e link fechado. Performance observada na época: recarga 3–5 s, salvar/excluir 3–6 s, Configurações instantânea. Reconfirmar na 2.78.0.
+
+---
+
+## Achados da bateria 2.78.0 (reteste)
+
+Além dos relatórios 04/05, foi executada uma bateria na **2.78.0** instalada via clasp no projeto de teste. Ela encontrou divergências que a leitura de código não pegou. Status após a **2.79.0**:
+
+| # | Achado | Teste nesta bateria | Status na 2.79.0 |
+|---|---|---|---|
+| 1 | `requestId` perdido em `normalizeLegacyPayload_`; retry duplicava compra/venda/edição | T-4.14, T-4.15, T-9.12 | **Corrigido**: `requestId` preservado; cache de idempotência antes da gravação. |
+| 2 | Guarda do setup não valia para snapshot diário/rebuild do menu | T-5.21, T-12.11, T-17.01 | **Corrigido**: guarda compartilhada em setup, snapshot, rebuild e backup+rebuild. |
+| 3 | Trigger do halving não existia em instalação já existente | T-1.07, T-11.16, T-11.17 | **Corrigido**: auto-instalação ao abrir dashboard/Automações e no snapshot; aquece o cache. |
+| 4 | Restore com validação rasa, rollback parcial e sucesso com estado misto | T-12.05 a T-12.10, T-12.21, T-12.22 | **Aberto/parcial**: melhorar validação, rollback e retorno pós-format/rebuild. |
+| 5 | Backup valida presença, não conteúdo; zip irrestaurável pode substituir o bom; interface sem lista/restore conferível | T-12.01 a T-12.04, T-12.23 | **Aberto/parcial**: validar conteúdo real e revisar a interface. |
+| 6 | Meta (3d) atualizou sem recarregar | T-10.15 | **Não reproduzido** na 2.78.0; manter teste de regressão. |
+| 7 | Cotação absurda (US$ 1/BTC) e data futura aceitas sem aviso | T-4.13, T-4.26 | **Corrigido**: data futura bloqueada; cotação/volume incomum gera aviso de sanidade. |
+
+> A ordem de correção foi 1 → 2 → 3, como solicitado. Os itens 4 e 5 continuam abertos; o 6 não reproduziu; o 7 foi incluído junto por ser validação de entrada.
 
 ---
 
@@ -233,6 +251,7 @@ Observações:
 | T-4.23 | P1 | D | IRPF na movimentação | Marcar/desmarcar “Reportar para a Receita”. | Aba IRPF reflete; sem rebuild quando não há dado fiscal. |
 | T-4.24 | P2 | F | Texto longo | Investidor/nota no limite. | Trunca no limite; não quebra layout; escapado. |
 | T-4.25 | P2 | F | Muitas linhas | Fixture G; abrir tabela. | Sem travamento; ordem por data; rolagem; sem duplicar. |
+| T-4.26 | P0 | F | Sanidade de entrada | Preço US$ 1/BTC com US$ 10; data futura; quantidade absurda. | Data futura bloqueada; cotação/volume incomum gera aviso de sanidade; nada silencioso. |
 
 ---
 
@@ -260,6 +279,7 @@ Observações:
 | T-5.18 | P2 | D | Uma movimentação | Fixture de 1 compra. | Sem divisão por zero; PM correto; mensal com 1 mês. |
 | T-5.19 | P2 | D | Saldo especial | Reservar 10%/50%/100%/fixo. | Normal + especial = caixa total; sem negativo. |
 | T-5.20 | P2 | D | Valores grandes | Compra de 21.000.000 BTC testada no limite. | Rejeita acima do limite; não corrompe. |
+| T-5.21 | P0 | D | Guarda de histórico | Renomear/remover Aportes; rodar setup, snapshot e rebuild do menu. | Todos abortam; Diário/Mensal não são zerados. |
 
 ---
 
@@ -399,6 +419,7 @@ Observações:
 | T-11.14 | P2 | F | Fuso | Executar perto da meia-noite. | Datas/horários no fuso America/Sao_Paulo. |
 | T-11.15 | P2 | F | Log cheio | Muitas execuções. | Histórico limita; não estoura payload; jobs recentes aparecem. |
 | T-11.16 | P0 | F | Card do halving no painel | Abrir Automações após Reinstalar. | “Cotação do halving” aparece em Dados, a cada 15 min, com último status; não exige “Executar agora”. |
+| T-11.17 | P0 | F | Auto-instalação do trigger | Instalação existente sem `aquecerHalving`; abrir dashboard/Automações. | Trigger é criado sozinho; cache aquecido; card fica “Ativo”. |
 
 ---
 
@@ -428,6 +449,7 @@ Observações:
 | T-12.20 | P2 | R | Credenciais | Restore não altera token/chat/e-mail. | Credenciais atuais preservadas. |
 | T-12.21 | P1 | R | Fórmulas e mesmo dia | Backup com fórmula e dois zips do mesmo dia; restaurar. | Documentar o comportamento de fórmula; escolher o zip correto; não confundir os dois. |
 | T-12.22 | P1 | R | Deadlock do rebuild | Restaurar e conferir se os históricos foram reconstruídos. | Sem espera de 30 s; retorno não diz “ok” com rebuild falho. |
+| T-12.23 | P1 | R | Conteúdo do backup/interface | Validar zip com XLSX/código falsos; conferir lista e restore. | Conteúdo real validado; zip ruim não substitui o bom; lista/restore conferíveis. |
 
 ---
 
@@ -628,7 +650,9 @@ Suspeita (arquivo/função):
 - **Performance residual**: o rebuild diário é incremental, mas o refresh completo pós-escrita, o render total, o payload diário e a tabela sem teto ainda existem. Meça com T-13.13 a T-13.15; não confunda com regressão nova.
 - **Restore 2b**: rollback, propriedades e deadlock foram corrigidos, mas fórmulas e backups do mesmo dia ainda pedem atenção; valide em cópia descartável (T-12.21/T-12.22).
 - **“Testar” nas Configurações**: o teste ainda usa a configuração salva, não a da tela; se isso mudar, atualize T-10.16.
-- **Relatórios 04/05**: são de 2.76.4 e 2.76.9. Rode a bateria na 2.78.0 antes de reabrir qualquer item marcado como corrigido.
+- **Relatórios 04/05**: são de 2.76.4 e 2.76.9. Rode a bateria na 2.79.0 antes de reabrir qualquer item marcado como corrigido.
+- **Bateria 2.78.0**: os achados 1, 2, 3 e 7 foram corrigidos na 2.79.0; 4 e 5 seguem abertos; 6 não reproduziu.
+- **Restore/backup**: a validação de conteúdo e a interface ainda são parciais; não trate um “ok” de restore/backup sem conferir o estado final.
 
 ---
 

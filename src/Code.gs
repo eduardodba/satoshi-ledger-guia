@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '2.78.0',
+  VERSION: '2.79.0',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -239,14 +239,11 @@ function onOpen() {
 function setupProject() {
   exigirDonoWeb_();
   var ss = getSpreadsheet_();
-  var aportesExistentes = ss.getSheetByName(APP.SHEETS.CONTRIBUTIONS);
-  var diarioExistente = ss.getSheetByName(APP.SHEETS.DAILY);
-  var mensalExistente = ss.getSheetByName(APP.SHEETS.MONTHLY);
-  var temHistorico = (diarioExistente && diarioExistente.getLastRow() > 1) || (mensalExistente && mensalExistente.getLastRow() > 1);
-  var aportesVazio = !aportesExistentes || aportesExistentes.getLastRow() < 2;
-  if (temHistorico && aportesVazio) {
-    ss.toast('Setup abortado: existe histórico, mas a aba "Aportes" está ausente ou vazia. Verifique se ela foi renomeada.', 'Satoshi Ledger', 10);
-    throw new Error('Setup abortado: existe Histórico Diário/Mensal, mas "Aportes" está ausente ou vazia. Nada foi alterado. Renomeie a aba de volta para "Aportes" e tente de novo.');
+  try {
+    garantirAportesParaHistorico_(ss);
+  } catch (eAportes) {
+    try { ss.toast('Setup abortado: existe histórico, mas a aba "Aportes" está ausente ou vazia. Verifique se ela foi renomeada.', 'Satoshi Ledger', 10); } catch (eToast) {}
+    throw new Error('Setup abortado: ' + eAportes.message + ' Nada foi alterado.');
   }
   ensureSheet_(ss, APP.SHEETS.CONTRIBUTIONS, APP.HEADERS.CONTRIBUTIONS);
   ensureSheet_(ss, APP.SHEETS.DAILY, APP.HEADERS.DAILY);
@@ -261,6 +258,21 @@ function setupProject() {
   rebuildHistories();
   ss.toast('Projeto configurado. Publique novamente o web app para aplicar alterações.', 'Satoshi Ledger', 8);
   return { success: true, message: 'Projeto configurado com sucesso.' };
+}
+
+/**
+ * Trava de integridade: se existe histórico e a aba Aportes sumiu/foi renomeada,
+ * nenhum rebuild/snapshot pode zerar Diário/Mensal.
+ */
+function garantirAportesParaHistorico_(ss) {
+  var aportes = ss.getSheetByName(APP.SHEETS.CONTRIBUTIONS);
+  var diario = ss.getSheetByName(APP.SHEETS.DAILY);
+  var mensal = ss.getSheetByName(APP.SHEETS.MONTHLY);
+  var temHistorico = (diario && diario.getLastRow() > 1) || (mensal && mensal.getLastRow() > 1);
+  var aportesVazio = !aportes || aportes.getLastRow() < 2;
+  if (temHistorico && aportesVazio) {
+    throw new Error('Histórico Diário/Mensal existe, mas "Aportes" está ausente ou vazia. Rebuild/snapshot abortado para não zerar os históricos. Renomeie a aba de volta para "Aportes" e tente de novo.');
+  }
 }
 
 /** Envia um aviso nos canais escolhidos (Telegram e/ou e-mail). */
@@ -1441,6 +1453,7 @@ function proximaExecucao_(job, now) {
 /** Status de todos os jobs + últimas execuções (inclui entregas de alerta). */
 function getAutomationStatus(force) {
   exigirDonoWeb_();
+  garantirTriggerHalving_();
   var cache = CacheService.getScriptCache();
   var statusKey = APP.CACHE.AUTO_STATUS;
   if (!force && statusKey) {
@@ -1597,6 +1610,7 @@ function reinstalarGatilhos() {
 
 function getDashboardData() {
   exigirDonoWeb_();
+  garantirTriggerHalving_();
   var ss = getSpreadsheet_();
   var market = getMarketSnapshot_();
   var contributions = readContributions_(ss);
@@ -2645,10 +2659,12 @@ function recordDailySnapshot() {
 }
 
 function recordDailySnapshot_() {
+  garantirTriggerHalving_();
   var lock = LockService.getScriptLock();
   lock.waitLock(30000);
   try {
     var ss = getSpreadsheet_();
+    garantirAportesParaHistorico_(ss);
     var sheet = ss.getSheetByName(APP.SHEETS.DAILY) || ensureSheet_(ss, APP.SHEETS.DAILY, APP.HEADERS.DAILY);
     var market = getMarketSnapshot_();
     var contributions = readContributions_(ss);
@@ -2729,6 +2745,7 @@ function backupDailyHistory_(ss) {
 /** Endpoint de menu: gera backup da aba Diário e só então reconstrói os históricos. */
 function backupAndRebuildHistories() {
   var ss = getSpreadsheet_();
+  garantirAportesParaHistorico_(ss);
   var backupName = backupDailyHistory_(ss);
   var res = rebuildHistories();
   var msg = 'Backup criado em "' + backupName + '". Históricos reconstruídos (' +
@@ -3122,6 +3139,7 @@ function preencherHistoricoDiario_(dryRun) {
 
 function rebuildHistories() {
   var ss = getSpreadsheet_();
+  garantirAportesParaHistorico_(ss);
   var dailySheet = ss.getSheetByName(APP.SHEETS.DAILY);
   if (!dailySheet || dailySheet.getLastRow() < 2) {
     return recordDailySnapshot();
@@ -3309,7 +3327,8 @@ function normalizeLegacyPayload_(payload) {
     investor: payload.investor || payload.investidor,
     origin: payload.origin || payload.origem,
     special: payload.special,
-    irpf: payload.irpf !== undefined ? payload.irpf : payload.reportar
+    irpf: payload.irpf !== undefined ? payload.irpf : payload.reportar,
+    requestId: payload.requestId
   };
 }
 
@@ -3461,7 +3480,11 @@ function saveContribution_(payload, rowNumber) {
       var criada = novas.filter(function (c) { return c.row === targetRow; })[0];
       if (criada && criada.amountUsd) notificarAporte_(novas, criada);
     }
-    var resultado = { success: true, message: rowNumber ? 'Movimentação atualizada.' : 'Movimentação registrada.' };
+    var avisoSanidade = '';
+    if (priceUsd < 100) avisoSanidade = 'Atenção: cotação de ' + formatMoney_(priceUsd, 'USD') + ' por BTC é muito baixa — confira se o preço e a quantidade estão corretos.';
+    else if (priceUsd > 10000000) avisoSanidade = 'Atenção: cotação de ' + formatMoney_(priceUsd, 'USD') + ' por BTC é muito alta — confira o preço.';
+    if (quantity > 1000) avisoSanidade = 'Atenção: ' + quantity.toFixed(8) + ' BTC em uma única movimentação é um volume incomum — confira a quantidade.';
+    var resultado = { success: true, message: rowNumber ? 'Movimentação atualizada.' : 'Movimentação registrada.', warning: avisoSanidade || undefined };
     if (requestId) {
       try { reqCache.put('contrib_req_' + requestId, JSON.stringify(resultado), 21600); } catch (eReqPut) {}
     }
@@ -3663,6 +3686,9 @@ function validateContributionPayload_(payload) {
   if (!payload.date || !/^\d{4}-\d{2}-\d{2}$/.test(String(payload.date))) throw new Error('Informe uma data válida.');
   var date = fromIsoDate_(payload.date);
   if (isNaN(date.getTime())) throw new Error('Data inválida.');
+  if (String(payload.date) > toIsoDate_(new Date())) {
+    throw new Error('Data futura não é permitida. Use a data do aporte (hoje ou anterior).');
+  }
   var price = cleanNumber_(payload.price);
   var amount = cleanNumber_(payload.amount);
   if (!(price > 0) || !(amount > 0)) throw new Error('Cotação e valor devem ser positivos.');
@@ -4856,6 +4882,22 @@ function abrirPastaBackup() {
     '<a href="' + url + '" target="_blank" style="font-size:16px">Abrir a pasta Backup</a>' +
     '</div>').setWidth(360).setHeight(110);
   SpreadsheetApp.getUi().showModalDialog(html, 'Backup');
+}
+
+/** Garante o gatilho de 15 min do halving em instalações que ainda não o têm. */
+function garantirTriggerHalving_() {
+  try {
+    var triggers = ScriptApp.getProjectTriggers();
+    for (var i = 0; i < triggers.length; i++) {
+      if (triggers[i].getHandlerFunction() === 'aquecerHalving') return false;
+    }
+    ScriptApp.newTrigger('aquecerHalving').timeBased().everyMinutes(15).create();
+    try { aquecerHalving(); } catch (eWarm) { console.warn('Aquecer halving inicial: ' + eWarm.message); }
+    return true;
+  } catch (e) {
+    console.warn('Não consegui instalar o trigger do halving: ' + e.message);
+    return false;
+  }
 }
 
 /** Garante o gatilho diário (03h). */

@@ -28,11 +28,11 @@ Pronto. O selo no topo do dashboard passa a mostrar a versão nova.
 ## 1. Descubra a sua versão
 
 Abra o dashboard: no topo, ao lado da marca, há um **selo com a versão**
-(ex.: `v2.78.0`).
+(ex.: `v2.79.0`).
 
 | O que você vê | O que significa |
 |---|---|
-| `v2.78.0` (ou a mais recente) | já está atualizado |
+| `v2.79.0` (ou a mais recente) | já está atualizado |
 | `v2.39` até `v2.74` | está nas últimas: pode usar a **atualização cirúrgica** (passo 4) |
 | Versão anterior à `2.39` | **substitua todos os arquivos** (passo 2) |
 | **Nenhum selo** | versão bem antiga: **substitua todos os arquivos** (passo 2) |
@@ -93,6 +93,7 @@ versão, substitua **somente** os arquivos listados:
 
 | Versão | Arquivos | O que entrou |
 |---|---|---|
+| **2.79.0** | `Code.gs` · `Dashboard.html` | retry com requestId preservado; guarda no snapshot/rebuild; trigger do halving auto-instalado; data futura/sanidade |
 | **2.78.0** | `Code.gs` · `Dashboard.html` · `Email.gs` | críticos: gatilho do halving no painel, mestre das notificações, cache local, setup, backup, retry/restore e e-mails |
 | **2.77.0** | `Code.gs` · `Dashboard.html` | janela do DCA ao vivo (trigger de 15 min) + selo de estimativa; cache de Automações corrigido |
 | **2.76.9** | `Code.gs` · `Dashboard.html` | Configurações instantâneas com cache local; Automações com cache no servidor; e-mail somente para o dono |
@@ -198,9 +199,9 @@ npx clasp push
 ```bash
 git remote add upstream https://github.com/eduardodba/satoshi-ledger-guia.git   # 1ª vez
 git fetch upstream --tags
-git diff --stat v2.77.0 v2.78.0                       # veja o que mudou
-git checkout v2.78.0 -- src/Code.gs src/Dashboard.html src/Email.gs # aplique só o que mudou
-git add -A && git commit -m "chore: atualiza para v2.78.0"
+git diff --stat v2.78.0 v2.79.0                       # veja o que mudou
+git checkout v2.79.0 -- src/Code.gs src/Dashboard.html # aplique só o que mudou
+git add -A && git commit -m "chore: atualiza para v2.79.0"
 git push
 ```
 

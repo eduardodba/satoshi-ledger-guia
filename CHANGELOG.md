@@ -19,6 +19,14 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 2.79.0 · 09/12/2026 — Retry, guarda de históricos e trigger automática
+
+- **Idempotência real**: `normalizeLegacyPayload_` preserva `requestId`; retry após timeout devolve o mesmo resultado em vez de duplicar compra, venda ou edição. Fiscal também coberto.
+- **Guarda compartilhada**: setup, snapshot diário, reconstrução pelo menu e backup+rebuild abortam se “Aportes” sumiu/está vazia, sem zerar Diário/Mensal.
+- **Trigger do halving auto-instalado**: ao abrir dashboard/Automações ou rodar snapshot, se faltar o trigger de 15 min, ele é criado e o cache é aquecido; o card “Cotação do halving” passa a aparecer.
+- **Sanidade de entrada**: data futura é rejeitada; cotação/volume fora do comum gera aviso claro na tela (não silencioso).
+- **Meta**: o teste da 2.78.0 não reproduziu o medidor velho; mantido como regressão.
+
 ## 2.78.0 · 09/12/2026 — Críticos de dados, alertas e gatilhos
 
 - **Gatilho do halving no painel**: “Cotação do halving” aparece em Automações (a cada 15 min), com último status vindo da propriedade `HALVING_WARM`; não infla a aba Execuções.
