@@ -8,7 +8,7 @@
 
   <title>Satoshi Ledger</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23fbbf24'/%3E%3Cstop offset='1' stop-color='%23e47700'/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle cx='32' cy='32' r='31' fill='url(%23g)'/%3E%3Cpath transform='rotate(13 32 32)' fill='%23fff' d='M45.6 28.9c.6-4-2.5-6.2-6.6-7.6l1.4-5.4-3.3-.8-1.3 5.2c-.9-.2-1.7-.4-2.6-.6l1.3-5.2-3.3-.8-1.4 5.4c-.7-.2-1.4-.3-2.1-.5l-4.5-1.1-.9 3.5s2.4.6 2.4.6c1.3.3 1.6 1.2 1.5 1.9l-1.5 6.2c.1 0 .2.1.4.1l-.4-.1-2.2 8.7c-.2.4-.6 1-1.6.8 0 .1-2.4-.6-2.4-.6l-1.6 3.8 4.3 1.1c.8.2 1.6.4 2.3.6l-1.4 5.5 3.3.8 1.4-5.4c.9.2 1.8.5 2.6.7l-1.3 5.4 3.3.8 1.4-5.5c5.6 1.1 9.8.6 11.6-4.4 1.4-4.1-.1-6.4-3-8 2.2-.5 3.8-1.9 4.2-4.8Zm-7.6 10.6c-1 4.1-8 1.9-10.3 1.3l1.8-7.3c2.3.6 9.6 1.7 8.5 6ZM39 28.8c-.9 3.7-6.8 1.8-8.7 1.4l1.7-6.6c1.9.5 8 1.4 7 5.2Z'/%3E%3C/svg%3E">
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" integrity="sha384-vsrfeLOOY6KuIYKDlmVH5UiBmgIdB1oEf7p01YgWHuqmOHfZr374+odEv96n9tNC" crossorigin="anonymous"></script>
   <style>
     :root {
       color-scheme: dark;
@@ -899,6 +899,7 @@
 .privacy .av-bar,.privacy .av-hf,.privacy .av-hfleg{filter:blur(6px);-webkit-filter:blur(6px);pointer-events:none}
 .privacy .cr-mk .val,.privacy .cr-mk .lab,.privacy .cr-mk .delta{filter:blur(8px);-webkit-filter:blur(8px);pointer-events:none;user-select:none}
 .privacy .cr-row b,.privacy .cr-row .d,.privacy .cr-row .k,.privacy .cr-top .d{filter:blur(8px);-webkit-filter:blur(8px);pointer-events:none;user-select:none}
+.privacy .kpi-sub,.privacy .heat-cell .hv,.privacy .heat-chips b,.privacy .an-cell b,.privacy .an-tab td:not(:first-child),.privacy .an-now td:not(:first-child),.privacy #heroInvestor{filter:blur(8px);-webkit-filter:blur(8px);pointer-events:none;user-select:none}
     .av-empty{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:13px 16px;flex-wrap:wrap}
     .av-empty strong{font-size:11.5px;letter-spacing:-.1px}
     .av-empty p{font-size:9.5px;color:var(--muted);margin:3px 0 0;line-height:1.45;max-width:560px}
@@ -1092,7 +1093,7 @@
       <section id="performance">
         <div class="section-head"><div><div class="section-kicker">Performance</div><h2 class="section-title">Crescimento com contexto</h2></div><div class="section-note">Aportes são separados da valorização</div></div>
         <div class="grid-2">
-          <article class="card chart-card"><div class="card-head"><div><div class="card-title">Patrimônio × custo da posição</div><div class="card-sub">Valor de mercado e capital ainda alocado</div></div><div class="legend"><span><i style="background:var(--btc)"></i>Patrimônio</span><span><i style="background:var(--violet)"></i>Custo</span></div></div><div class="chart-box"><canvas id="wealthChart" class="zoomable" ondblclick="openChartFull('wealth')" title="Duplo clique para expandir"></canvas></div></article>
+          <article class="card chart-card"><div class="card-head"><div><div class="card-title">Patrimônio × custo da posição</div><div class="card-sub">Posição + caixa e capital ainda alocado</div></div><div class="legend"><span><i style="background:var(--btc)"></i>Patrimônio</span><span><i style="background:var(--violet)"></i>Custo</span></div></div><div class="chart-box"><canvas id="wealthChart" class="zoomable" ondblclick="openChartFull('wealth')" title="Duplo clique para expandir"></canvas></div></article>
           <article class="card chart-card"><div class="card-head"><div><div class="card-title">BTC × preço médio</div><div class="card-sub">Entradas e saídas · bolha = volume</div></div><div class="legend price-legend" aria-label="Legenda do gráfico"><span><i class="legend-line" style="background:var(--btc)"></i>BTC</span><span><i class="legend-line dashed"></i>Preço médio</span><span><i class="legend-dot" style="background:var(--green)"></i>Compra</span><span><i class="legend-dot" style="background:var(--red)"></i>Venda</span><span id="priceLegendColl" style="display:none"><i class="legend-dot" style="background:var(--violet)"></i>Colateral</span></div></div><div class="chart-box"><canvas id="priceChart" class="zoomable" ondblclick="openChartFull('price')" title="Duplo clique para expandir"></canvas></div></article>
         </div>
       </section>
@@ -1232,7 +1233,7 @@
 
   <div class="modal" id="goalModal" onclick="modalBackdrop(event,'goalModal')"><div class="modal-box" style="max-width:400px">
     <div class="modal-head"><h3>Meta de BTC</h3><button class="close-btn" onclick="closeModal('goalModal')">×</button></div>
-    <p class="form-help" style="margin:0 0 12px">A meta é o alvo do medidor: ele mostra quanto você já acumulou e quanto falta. Vazio = automática (a cada 0,01 BTC).</p>
+    <p class="form-help" style="margin:0 0 12px">A meta é o alvo do medidor: ele mostra quanto você já acumulou e quanto falta. Vazio = automática (a cada 0,5 BTC).</p>
     <div class="form-grid"><div class="field full"><label>Meta (BTC)</label>
       <input type="number" step="0.0001" min="0" id="goalInput" placeholder="Ex.: 0,25" oninput="updateGoalPreview()">
       <div class="form-help" id="goalPreview"></div>
@@ -1413,6 +1414,8 @@
       const initialFlows=tx.filter(t=>t.date<=first.date&&!isAdjustment(t)&&!isCoinAdjustment(t)).reduce((s,t)=>s+n(t.amountUsd),0);
       const start=previous===null?Math.max(0,n(first.balanceUsd)-initialFlows):previous;
       const net=flows.reduce((s,t)=>s+n(t.amountUsd),0);
+      const buys=flows.filter(t=>n(t.amountUsd)>0).reduce((s,t)=>s+n(t.amountUsd),0);
+      const sells=flows.filter(t=>n(t.amountUsd)<0).reduce((s,t)=>s+Math.abs(n(t.amountUsd)),0);
       const parts=month.split('-').map(Number);
       const startDate=new Date(parts[0],parts[1]-1,1),endDate=new Date(parts[0],parts[1],0);
       const days=(endDate-startDate)/86400000+1;
@@ -1422,7 +1425,7 @@
       const p0=n(first.btcPrice),p1=n(last.btcPrice);
       const ret=(p0>0&&p1>0)?(p1/p0-1)*100:dietz;
       previous=n(last.balanceUsd);
-      return {month,start,end:n(last.balanceUsd),net,ret,dietz,pnl:n(last.balanceUsd)-start-net};
+      return {month,start,end:n(last.balanceUsd),net,buys,sells,ret,dietz,pnl:n(last.balanceUsd)-start-net};
     });
   }
 
@@ -1918,7 +1921,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
       const origin=normOrigin(t.origin);
       const badge=t.fiscalOnly
         ? '<span class="trade-badge buy">Compra</span><span class="origin-badge fiscal">Fiscal</span>'
-        : (buy?'<span class="trade-badge buy">Compra</span><span class="origin-badge '+(origin==='Caixa'?'cash':origin==='Especial'?'special':'new')+'">'+(origin==='Caixa'?'Caixa':origin==='Especial'?'Especial':'Novo')+'</span>'
+        : (buy?'<span class="trade-badge buy">Compra</span><span class="origin-badge '+(origin==='Caixa'?'cash':origin==='Especial'?'esp':'new')+'">'+(origin==='Caixa'?'Caixa':origin==='Especial'?'Especial':'Novo')+'</span>'
               :'<span class="trade-badge sell">Venda</span>');
       return '<tr><td class="bi">'+BANDIT_ICON+'</td>'+
         '<td class="dt">'+fmtDate(t.date)+(t.fiscalOnly?'<span class="bp-tagmob">Fiscal</span>':(t.overridden?' <span class="bp-dot" title="Com ajuste fiscal"></span>':''))+'</td>'+
@@ -2270,7 +2273,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     const atual=l.investor&&investors.indexOf(l.investor)>=0?l.investor:investors[0];
     const opts=investors.map(function(x){return '<option value="'+esc(x)+'"'+(x===atual?' selected':'')+'>'+esc(x)+'</option>'}).join('');
     return '<div class="av-lot">'+
-      '<label class="av-f"><span>Data</span><input type="date" data-f="date" value="'+(l.date||'')+'"></label>'+
+      '<label class="av-f"><span>Data</span><input type="date" data-f="date" value="'+esc(l.date||'')+'"></label>'+
       '<label class="av-f"><span>BTC</span><input type="number" step="0.0000001" min="0" inputmode="decimal" data-f="btc" placeholder="0,0000000" data-full="'+aaveFullBtc_(l.btc)+'" value="'+aaveFmtBtc_(l.btc)+'" oninput="aaveLotCalc(this,\'btc\')"></label>'+
       '<label class="av-f"><span>Valor US$</span><input type="number" step="0.01" min="0" inputmode="decimal" data-f="usd" placeholder="0,00" value="'+aaveFmtUsd_(l.usd)+'" oninput="aaveLotCalc(this,\'usd\')"></label>'+
       '<label class="av-f"><span>Cotação US$</span><input type="number" step="0.01" min="0" inputmode="decimal" data-f="price" placeholder="automática" value="'+aaveFmtUsd_(l.price)+'" oninput="aaveLotCalc(this,\'price\')"></label>'+
@@ -2538,7 +2541,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
       ['P&L não realizado',money(p.unreal),icons.pnl,pct(p.unrealPct)+' sobre o custo','var(--green)',p.unreal,p.unreal,'Valor atual da carteira − custo da posição.'],
       ['P&L realizado',money(p.realized),icons.return,'Resultado de vendas','var(--cyan)',p.realized,p.realized,'Valor das vendas − custo contábil dos BTC vendidos.','kpi-hide-mobile'],
       ['Fluxo líquido',money(p.net),icons.flow,money(p.gross)+' em compras','var(--muted)',undefined,undefined,'Total comprado − total retirado/resgatado.'],
-      ['Retorno no mês',latest&&latest.ret!==null?pct(latest.ret):'—',icons.cost,'Sem efeito dos aportes','var(--btc-2)',latest?.ret,latest?.ret,'Modified Dietz, removendo o efeito e o timing de aportes/resgates.']
+      ['Retorno no mês',latest&&latest.ret!==null?pct(latest.ret):'—',icons.cost,'Sem efeito dos aportes','var(--btc-2)',latest?.ret,latest?.ret,'Variação do preço do BTC no mês; aportes/resgates não entram no cálculo.']
     ];
     $('kpiGrid').innerHTML=cards.map(c=>{const sign=c[5],cls=sign===undefined?'':n(sign)>=0?'positive':'negative',trend=c[6]===undefined?'':`<span class="kpi-trend ${n(c[6])>=0?'positive':'negative'}">${n(c[6])>=0?'▲':'▼'}</span>`,explanation=c[7],extra=c[8]||'',label=`${c[0]}. ${c[1]}. ${explanation}`;return`<article class="kpi ${extra}" style="--kpi-accent:${c[4]}" tabindex="0" title="${esc(explanation)}" aria-label="${esc(label)}"><div class="kpi-top"><span class="kpi-label">${c[0]}</span><span class="kpi-icon">${c[2]}</span></div><div class="kpi-value private ${cls}"><span class="kpi-num">${c[1]}</span>${trend}</div><div class="kpi-sub">${c[3]}</div><span class="kpi-info" aria-hidden="true">i</span><div class="kpi-explainer" aria-hidden="true">${esc(explanation)}</div></article>`}).join('')}
 
@@ -2549,7 +2552,31 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     // não colar no fundo quando o patrimônio varia pouco proporcionalmente.
     const mn=Math.min(...vals),mx=Math.max(...vals),span=(mx-mn)||Math.abs(mx)||1,yMin=mn-span*0.08,yMax=mx+span*0.12;
     state.charts.spark=new Chart(el,{type:'line',data:{labels:series.map((_,i)=>i),datasets:[{data:vals,borderColor:color,borderWidth:2.2,pointRadius:0,fill:true,tension:.32,backgroundColor:ctx=>{const g=ctx.chart.ctx.createLinearGradient(0,0,0,120);g.addColorStop(0,up?'rgba(32,201,151,.34)':'rgba(251,100,118,.34)');g.addColorStop(1,'rgba(0,0,0,0)');return g}}]},options:{responsive:true,maintainAspectRatio:false,animation:{duration:500},plugins:{legend:{display:false},tooltip:{enabled:false}},scales:{x:{display:false},y:{display:false,min:yMin,max:yMax}},elements:{line:{capBezierPoints:true}}}})}
-  function renderWealthChart(target){const key=target?'full':'wealth';destroyChart(key);const h=state.view.history,c=chartColors(),opts=baseChartOptions(),curr=state.currency,wealth=h.map(d=>curr==='BTC'?n(d.quantityBtc):curr==='BRL'?n(d.balanceBrl):n(d.balanceUsd)),cost=h.map(d=>{const usd=n(d.costBasis)||n(d.quantityBtc)*n(d.averagePrice);if(curr==='BTC')return n(d.btcPrice)?usd/n(d.btcPrice):0;if(curr==='BRL'){const fx=n(d.balanceUsd)>0?n(d.balanceBrl)/n(d.balanceUsd):state.data.market.usdBrl;return usd*fx}return usd});opts.scales.y.ticks.callback=v=>compactDirect(v,curr);opts.plugins.tooltip.callbacks={label:ctx=>ctx.dataset.label+': '+directMoney(ctx.parsed.y,curr)};state.charts[key]=new Chart($(target||'wealthChart'),{type:'line',data:{labels:h.map(d=>fmtDate(d.date)),datasets:[{label:'Patrimônio',data:wealth,borderColor:'#f59e0b',backgroundColor:'rgba(245,158,11,.1)',fill:true,borderWidth:2.5,pointRadius:0,tension:.28},{label:'Custo',data:cost,borderColor:'#a78bfa',borderDash:[6,5],borderWidth:1.8,pointRadius:0,tension:.15}]},plugins:target?[RULER_PLUGIN]:[],options:opts});
+  // Caixa (USD) acumulado até uma data, a partir de todas as movimentações.
+  function cashAtDate_(date){
+    let usd=0;
+    (state.data&&state.data.contributions||[]).forEach(function(t){
+      if(!t||t.date>date)return;
+      if(isCoinAdjustment(t))return;
+      const amount=n(t.amountUsd);
+      if(isAdjustment(t))usd+=amount;
+      else if(amount<0)usd+=Math.abs(amount);
+      else if((normOrigin(t.origin)==='Caixa'||normOrigin(t.origin)==='Especial')&&amount>0)usd-=amount;
+    });
+    return usd;
+  }
+  // Patrimônio = posição + caixa. Na visão por investidor mantém só a posição.
+  function wealthSeries_(h,curr){
+    return (h||[]).map(function(d){
+      const pos=curr==='BTC'?n(d.quantityBtc):curr==='BRL'?n(d.balanceBrl):n(d.balanceUsd);
+      if(state.investor!=='all')return pos;
+      const cash=cashAtDate_(d.date);
+      if(curr==='BTC'){const px=n(d.btcPrice);return pos+(px>0?cash/px:0);}
+      if(curr==='BRL'){const fx=n(d.balanceUsd)>0?n(d.balanceBrl)/n(d.balanceUsd):n(state.data.market.usdBrl);return pos+cash*fx;}
+      return pos+cash;
+    });
+  }
+  function renderWealthChart(target){const key=target?'full':'wealth';destroyChart(key);const h=state.view.history,c=chartColors(),opts=baseChartOptions(),curr=state.currency,wealth=wealthSeries_(h,curr),cost=h.map(d=>{const usd=n(d.costBasis)||n(d.quantityBtc)*n(d.averagePrice);if(curr==='BTC')return n(d.btcPrice)?usd/n(d.btcPrice):0;if(curr==='BRL'){const fx=n(d.balanceUsd)>0?n(d.balanceBrl)/n(d.balanceUsd):state.data.market.usdBrl;return usd*fx}return usd});opts.scales.y.ticks.callback=v=>compactDirect(v,curr);opts.plugins.tooltip.callbacks={label:ctx=>ctx.dataset.label+': '+directMoney(ctx.parsed.y,curr)};state.charts[key]=new Chart($(target||'wealthChart'),{type:'line',data:{labels:h.map(d=>fmtDate(d.date)),datasets:[{label:'Patrimônio',data:wealth,borderColor:'#f59e0b',backgroundColor:'rgba(245,158,11,.1)',fill:true,borderWidth:2.5,pointRadius:0,tension:.28},{label:'Custo',data:cost,borderColor:'#a78bfa',borderDash:[6,5],borderWidth:1.8,pointRadius:0,tension:.15}]},plugins:target?[RULER_PLUGIN]:[],options:opts});
     if(target){const ch=state.charts[key];ch.$dates=h.map(d=>fmtDate(d.date));ch.$tipo='valor';ligarRegua_(ch);if(state.ruler.on){opts.plugins.tooltip.enabled=false;ch.options.plugins.tooltip.enabled=false;ch.update('none');}}}
   // ---- Bolhas por volume: raio proporcional à raiz do volume (área ~ volume)
   // Referência = mediana das movimentações: o aporte típico fica no tamanho
@@ -2708,17 +2735,17 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     if(s.avgBuy>0)items.push({icon:'∿',title:'Disciplina de DCA',text:`${p.buys} compras · aporte médio de ${money(s.avgBuy,'USD')} e ritmo de ${money(s.monthlyPace,'USD')}/mês em ${Math.round(s.holdingMonths)} meses.`,explanation:'Aporte médio = total comprado ÷ número de compras. Ritmo mensal = total comprado ÷ meses desde o primeiro aporte.'});
     if(o.realizedPrice)items.push({icon:'◎',title:spot>=o.realizedPrice?'Mercado acima do realized price':'Mercado abaixo do realized price',text:`Spot está ${Math.abs((spot/o.realizedPrice-1)*100).toFixed(1)}% ${spot>=o.realizedPrice?'acima':'abaixo'} da base de custo agregada on-chain.`,explanation:'Compara o preço atual ao realized price: (spot ÷ realized price − 1) × 100. É uma referência agregada da rede, não o seu custo pessoal.'});
     items.push({icon:'◫',title:'Drawdown do BTC',text:`O preço está ${Math.abs(s.currentDd).toFixed(1)}% abaixo da máxima observada no seu histórico; pior queda foi ${Math.abs(s.maxDd).toFixed(1)}%.`,explanation:'Drawdown mede a queda percentual desde a maior cotação anterior. O máximo é a pior dessas quedas no histórico disponível.'});
-    if(latest)items.push({icon:latest.ret>=0?'↑':'↓',title:'Mês corrente',text:`Retorno ajustado a fluxos: ${pct(latest.ret||0)}; resultado de mercado: ${money(latest.pnl,'USD')}.`,explanation:'Retorno Modified Dietz: separa a variação de mercado do valor e do momento dos aportes ou resgates feitos no mês.'});
+    if(latest)items.push({icon:latest.ret>=0?'↑':'↓',title:'Mês corrente',text:`Retorno do BTC no mês: ${pct(latest.ret||0)}; resultado de mercado: ${money(latest.pnl,'USD')}.`,explanation:'Variação do preço do BTC no mês; aportes ou resgates não entram no cálculo.'});
     $('insights').innerHTML=items.slice(0,5).map((i,index)=>`<article class="insight explainable-card"><div class="insight-icon">${esc(i.icon)}</div><div><strong>${esc(i.title)}</strong><p>${esc(i.text)}</p></div>${explainerMarkup('insight-explainer-'+index,i.title,i.explanation)}</article>`).join('');
     const risks=[
       ['XIRR',s.xirr===null?'—':pct(s.xirr),'Retorno anualizado dos fluxos','Taxa anualizada que iguala aportes e resgates, em suas datas, ao valor atual da carteira.'],
       ['Sharpe',s.sharpe===null?'—':s.sharpe.toFixed(2),'Retorno ajustado ao risco','Cálculo simplificado: (XIRR − 2% ao ano) ÷ volatilidade anualizada. Quanto maior, melhor a relação retorno/risco.'],
       ['Volatilidade',s.vol.toFixed(1)+'%','BTC anualizado','Desvio-padrão dos retornos diários do BTC multiplicado pela raiz quadrada de 365. Mede oscilação, não direção.'],
       ['Drawdown máximo',s.maxDd.toFixed(1)+'%','No histórico disponível','Pior queda percentual da cotação do BTC em relação à máxima anterior dentro do histórico disponível.'],
-      ['Meses positivos',s.winRate.toFixed(0)+'%','Taxa de acerto mensal','Meses com retorno Modified Dietz acima de zero ÷ total de meses com retorno válido.'],
+      ['Meses positivos',s.winRate.toFixed(0)+'%','Taxa de acerto mensal','Meses com variação do BTC acima de zero ÷ total de meses com retorno válido.'],
       ['Tempo de posição',s.holdingDays?(s.holdingDays>=365?(s.holdingDays/365).toFixed(1)+' anos':s.holdingDays+' dias'):'—','Desde o 1º aporte','Quantidade de dias decorridos desde a data do primeiro aporte considerado pelo filtro atual.'],
-      ['Melhor mês',pct(s.best),'Modified Dietz','Maior retorno mensal Modified Dietz, que remove o efeito do valor e do timing dos fluxos.'],
-      ['Pior mês',pct(s.worst),'Modified Dietz','Menor retorno mensal Modified Dietz, que remove o efeito do valor e do timing dos fluxos.']
+      ['Melhor mês',pct(s.best),'Variação do BTC','Maior variação mensal do preço do BTC no período.'],
+      ['Pior mês',pct(s.worst),'Variação do BTC','Menor variação mensal do preço do BTC no período.']
     ];
     $('riskGrid').innerHTML=risks.map((r,index)=>`<article class="risk-item explainable-card"><span>${esc(r[0])}</span><strong class="private">${esc(r[1])}</strong><small>${esc(r[2])}</small>${explainerMarkup('risk-explainer-'+index,r[0],r[3])}</article>`).join('')
   }
@@ -2742,7 +2769,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
       const rgb=up?'32,201,151':'251,100,118';
       const bg='rgba('+rgb+','+(0.08+a*0.42).toFixed(2)+')';
       const bd='rgba('+rgb+','+(0.18+a*0.35).toFixed(2)+')';
-      const fluxo=m.net===0?'Sem fluxo no mês':(m.net>0?'Aporte ':'Resgate ')+money(Math.abs(m.net),'USD');
+      const fluxo=m.net===0?'Sem fluxo no mês':(m.buys>0&&m.sells>0?'Aportes '+money(m.buys,'USD')+' · Vendas '+money(m.sells,'USD'):(m.net>0?'Aporte ':'Resgate ')+money(Math.abs(m.net),'USD'));
       return '<div class="heat-cell" style="background:'+bg+';border-color:'+bd+'" title="'+monthName(m.month)+' · '+fluxo+'">'+
         '<span class="hm">'+monthName(m.month)+'</span>'+
         '<span class="hv '+(up?'positive':'negative')+'">'+(m.ret===null?'—':pct(m.ret))+'</span></div>';
@@ -2752,7 +2779,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
       '<article class="card heat-card zoomable" ondblclick="openChartFull(\'monthly\')" title="Duplo clique para expandir">'+
         '<div class="heat-head">'+
           '<div><div class="heat-title">Rentabilidade mês a mês</div>'+
-          '<div class="heat-sub">Modified Dietz · cor e intensidade mostram o tamanho do retorno</div></div>'+
+          '<div class="heat-sub">Variação do preço do BTC · cor e intensidade mostram o tamanho do retorno</div></div>'+
           '<div class="heat-acts">'+
             '<button type="button" onclick="explicaMensal()" title="Como é calculado" aria-label="Como é calculado">?</button>'+
             ''+
@@ -2872,7 +2899,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
           </div>
           ${(somenteCiclo&&n(plan.afterWindowCount)>0)?`<div class="dca-a-hint">Depois da janela: <b>${n(plan.afterWindowCount)}</b> aporte${n(plan.afterWindowCount)===1?'':'s'} · ${money(n(plan.afterWindowUsd),cur)}${plan.afterWindowLastIso?' · último em '+fmtDate(plan.afterWindowLastIso):''}</div>`:''}
           ${(dcaV&&dcaV.closedBySaleIso)?`<div class="dca-a-hint">Ciclo encerrado pela 1ª venda em ${fmtDate(dcaV.closedBySaleIso)}</div>`:''}
-          ${somenteCiclo?'':`<div class="dca-a-esp">
+          <div class="dca-a-esp">
             <div class="dca-a-line">
               <span class="star">★</span><b>Caixa especial</b><strong>${money(n(plan.specialUsd),cur)}</strong>
               ${semCaixa?'':`<span class="pct">${plan.specialPctOfTotal}% do caixa</span>`}
@@ -2882,7 +2909,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
               </span>
             </div>
             ${semCaixa?'<div class="dca-a-hint">sem caixa para a próxima semana</div>':''}
-          </div>`}
+          </div>
         </div>
         <div class="dca-a-right">
           <div class="dca-a-head"><span>Ciclo de aportes</span><b>semana ${feitos} de ${total}</b><em>${pctProg}%</em></div>
@@ -3197,9 +3224,9 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   // TELA CHEIA DOS GRÁFICOS
   // ---------------------------------------------------------------------------
   const FULL_META={
-    wealth:{title:'Patrimônio × custo da posição',sub:'Valor de mercado e capital ainda alocado',render:renderWealthChart},
+    wealth:{title:'Patrimônio × custo da posição',sub:'Posição + caixa e capital ainda alocado',render:renderWealthChart},
     price:{title:'BTC × preço médio',sub:'Entradas e saídas · bolha = volume',render:renderPriceChart},
-    monthly:{title:'Rentabilidade mensal real',sub:'Modified Dietz desconta aportes e resgates',render:renderMonthlyChart},
+    monthly:{title:'Rentabilidade mensal real',sub:'Variação do preço do BTC no mês',render:renderMonthlyChart},
     dca:{title:'Aportado × valor atual',sub:'Desde o início do ciclo atual de DCA',render:renderDcaChart}
   };
   // ===========================================================================
@@ -3439,7 +3466,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
         const varCell=v===null?'<span class="var-pill none">—</span>':`<span class="var-pill ${v>=0?'up':'down'}">${variacaoTexto(v)}</span>`;
         return`<tr class="row-colateral"><td>${t.date?fmtDate(t.date):'—'}</td><td>${esc(t.investor)}</td><td><span class="trade-badge coll">Empréstimo</span><span class="origin-badge aave">Aave</span></td><td class="align-right private">${money(t.amountUsd,'USD')}</td><td class="align-right private">${money(t.priceUsd,'USD')}</td><td class="align-right fx-cell">${fx>0?'R$ '+fx.toFixed(2).replace('.',','):'—'}</td><td class="align-right private">${aaveQty_(t.quantity,7)}</td><td class="align-right">${varCell}</td><td>${acoesCol(t)}</td></tr>`;
       }
-      const originBadge=(buy?`<span class="origin-badge ${normOrigin(t.origin)==='Caixa'?'cash':'new'}">${normOrigin(t.origin)==='Caixa'?'Caixa':'Novo'}</span>`:'')+(t.irpf?`<span class="bandit-tag" title="Reportar para a Receita">${BANDIT_ICON}</span>`:'');
+      const org=normOrigin(t.origin);const originBadge=(buy?`<span class="origin-badge ${org==='Caixa'?'cash':org==='Especial'?'esp':'new'}">${org==='Caixa'?'Caixa':org==='Especial'?'Especial':'Novo'}</span>`:'')+(t.irpf?`<span class="bandit-tag" title="Reportar para a Receita">${BANDIT_ICON}</span>`:'');
       const v=variacaoVsHoje(t.priceUsd);
       const varCell=v===null?'<span class="var-pill none">—</span>':`<span class="var-pill ${v>=0?'up':'down'}">${variacaoTexto(v)}</span>`;
       return`<tr><td>${fmtDate(t.date)}</td><td>${esc(t.investor)}</td><td><span class="trade-badge ${buy?'buy':'sell'}">${buy?'Compra':'Venda'}</span>${originBadge}</td><td class="align-right private ${buy?'positive':'negative'}">${buy?'+':'-'}${money(Math.abs(t.amountUsd),'USD')}</td><td class="align-right private">${money(t.priceUsd,'USD')}</td><td class="align-right fx-cell">${t.usdBrl>0?'R$ '+n(t.usdBrl).toFixed(2).replace('.',','):'—'}</td><td class="align-right private">${Math.abs(n(t.quantity)).toFixed(8)}</td><td class="align-right">${varCell}</td><td>${acoes(t)}</td></tr>`;
@@ -3507,7 +3534,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   // Define a origem selecionada nos botões toggle e atualiza a legenda.
   function setTradeOrigin(value){$('tradeOrigin').value=value;document.querySelectorAll('#tradeOriginToggle .origin-opt').forEach(b=>b.classList.toggle('active',b.dataset.value===value));syncOriginField()}
   // Origem só se aplica a compras. Em vendas, esconde o campo (a venda alimenta o caixa).
-  function syncOriginField(){const isSell=$('tradeType').value==='sell';const field=$('tradeOriginField');if(field)field.style.display=isSell?'none':'';const hint=$('tradeCashHint');if(!hint)return;if(isSell){hint.textContent='';return}const o=$('tradeOrigin').value,cash=state.data&&state.data.cash,plan=state.data&&state.data.accumulationPlan;if(o==='Caixa'){hint.textContent=cash?'Usa o caixa normal (DCA). Disponível: '+money(cash.balanceUsd,'USD'):'Usa o caixa normal (DCA).';}else if(o==='CaixaEspecial'){const esp=plan&&plan.specialUsd?plan.specialUsd:0;hint.textContent='Usa o caixa especial reservado: '+money(esp,'USD');}else{hint.textContent='Dinheiro novo entrando na carteira.';}}
+  function syncOriginField(){const isSell=$('tradeType').value==='sell';const field=$('tradeOriginField');if(field)field.style.display=isSell?'none':'';const hint=$('tradeCashHint');if(!hint)return;if(isSell){hint.textContent='';return}const o=$('tradeOrigin').value,cash=state.data&&state.data.cash,plan=state.data&&state.data.accumulationPlan;if(o==='Caixa'){const esp=cash&&cash.specialUsd!=null?n(cash.specialUsd):(plan&&plan.specialUsd?n(plan.specialUsd):0);const normal=cash?Math.max(0,n(cash.balanceUsd)-esp):0;hint.textContent=cash?'Usa o caixa normal (DCA). Disponível: '+money(normal,'USD'):'Usa o caixa normal (DCA).';}else if(o==='CaixaEspecial'){const esp=plan&&plan.specialUsd?plan.specialUsd:0;hint.textContent='Usa o caixa especial reservado: '+money(esp,'USD');}else{hint.textContent='Dinheiro novo entrando na carteira.';}}
   // Ao trocar USD ↔ BRL, a cotação e o valor passam a ser na moeda escolhida.
   function onTradeCurrencyChange(){
     const brl = $('tradeCurrency').value === 'BRL';
@@ -3582,6 +3609,13 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   // Só entra aqui o que muda o USO: recurso novo, funcionalidade, regra de
   // cálculo. Ajuste de cor, botão, espaçamento e afins fica no CHANGELOG.
   const NOVIDADES=[
+    {v:'2.75.1',d:'08/12',t:'Correções de caixa, privacidade e segurança',b:[
+      'Caixa normal não consome mais o caixa especial; o Disponível mostra o valor certo.',
+      'Caixa especial pode ser editado mesmo fora da janela do DCA.',
+      'Selo de compra com caixa especial corrigido.',
+      'Privacidade borra percentuais e totais; o gráfico de patrimônio inclui o caixa.',
+      'DCA não muda mais entre a primeira carga e o recarregamento.',
+      'Rentabilidade mensal e fluxo do mês com rótulos corretos; meta automática 0,5 BTC.']},
     {v:'2.75',d:'08/12',t:'Aave tudo Supply e Total emprestado digitável',b:[
       'O cadastro do Aave não pede mais Supply/Borrow: todos os aportes são colateral.',
       'O Total emprestado agora é digitado por você; o BTC comprado com o empréstimo é calculado pelo custo médio.',
@@ -3831,7 +3865,24 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   function openModal(id){$(id).classList.add('open')} function closeModal(id){$(id).classList.remove('open')} function modalBackdrop(e,id){if(e.target===$(id))closeModal(id)}
   function toast(message,type='ok'){const el=document.createElement('div');el.className='toast '+type;el.textContent=message;$('toasts').appendChild(el);setTimeout(()=>el.remove(),4200)}
 
-  async function loadHalvingData(){try{const halving=await gas('getHalvingData');if(!state.data)return;state.data.halving=halving;renderHero();renderInsights()}catch(error){if($('marketSource'))$('marketSource').textContent=halvingLabel(state.data&&state.data.halving);console.warn('Halving indisponível:',error.message)}}
+  let _halvingRefreshDone=false;
+  async function loadHalvingData(){
+    try{
+      const halving=await gas('getHalvingData');
+      if(!state.data)return;
+      const antes=String((state.data.halving&&state.data.halving.targetDate)||'').slice(0,10);
+      const depois=String((halving&&halving.targetDate)||'').slice(0,10);
+      state.data.halving=halving;
+      renderHero();renderInsights();
+      // A primeira carga usa a estimativa determinística; o getHalvingData traz a
+      // estimativa live. Se a data mudou de dia, refaz o plano do DCA com a mesma
+      // referência que o resto da tela está exibindo.
+      if(!_halvingRefreshDone&&antes&&depois&&antes!==depois){
+        _halvingRefreshDone=true;
+        await refreshData(false);
+      }
+    }catch(error){if($('marketSource'))$('marketSource').textContent=halvingLabel(state.data&&state.data.halving);console.warn('Halving indisponível:',error.message)}
+  }
   async function loadOnChainData(){try{const onchain=await gas('getOnChainData');if(!state.data)return;state.data.onchain=onchain;renderOnchain();renderInsights()}catch(error){console.warn('On-chain indisponível:',error.message)}}
   // Barra de progresso da tela de carregamento (não é medida real: cresce
   // até 90% enquanto o ledger sincroniza e fecha em 100% ao terminar).

@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '2.75.0',
+  VERSION: '2.75.1',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -148,8 +148,25 @@ function exigirDono_() {
   throw new Error('Acesso restrito.');
 }
 
+/**
+ * Guarda para funções chamadas pela página do web app: exige uma sessão Google
+ * ativa e confere se é o dono. Diferente de exigirDono_(), que precisa ser
+ * permissivo para os gatilhos automáticos (que rodam sem usuário ativo).
+ */
+function exigirDonoWeb_() {
+  var quem = emailDaSessao_();
+  if (!quem) throw new Error('Acesso restrito.');
+  var props = PropertiesService.getScriptProperties();
+  var dono = String(props.getProperty('EMAIL_DESTINO') || '').trim().toLowerCase();
+  var executor = '';
+  try { executor = String(Session.getEffectiveUser().getEmail() || '').trim().toLowerCase(); } catch (e) {}
+  if (!dono && !executor) throw new Error('Acesso restrito: configure o e-mail do dono.');
+  if (quem === dono || quem === executor) return true;
+  throw new Error('Acesso restrito.');
+}
+
 function doGet() {
-  exigirDono_();
+  exigirDonoWeb_();
   return HtmlService.createHtmlOutputFromFile('Dashboard')
     .setTitle('Satoshi Ledger')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1, viewport-fit=cover');
@@ -179,7 +196,7 @@ function onOpen() {
 
 /** Cria/ajusta abas, formatos e gatilhos sem apagar os dados existentes. */
 function setupProject() {
-  exigirDono_();
+  exigirDonoWeb_();
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   ensureSheet_(ss, APP.SHEETS.CONTRIBUTIONS, APP.HEADERS.CONTRIBUTIONS);
   ensureSheet_(ss, APP.SHEETS.DAILY, APP.HEADERS.DAILY);
@@ -600,6 +617,7 @@ function notifLigada_(tipo) {
 
 /** Estado completo das notificações (usado pelo painel). */
 function getNotificationSettings() {
+  exigirDonoWeb_();
   var P = APP.PROPERTIES, d = NOTIF_DEFAULTS;
   var props = PropertiesService.getScriptProperties();
   var chatId = props.getProperty(P.TELEGRAM_CHAT_ID) || '';
@@ -633,7 +651,7 @@ function getNotificationSettings() {
 
 /** Salva as preferências vindas do painel. */
 function saveNotificationSettings(payload) {
-  exigirDono_();
+  exigirDonoWeb_();
   payload = payload || {};
   var P = APP.PROPERTIES;
   var props = PropertiesService.getScriptProperties();
@@ -677,6 +695,7 @@ function saveNotificationSettings(payload) {
 }
 
 function getIntegrationStatus() {
+  exigirDonoWeb_();
   var props = PropertiesService.getScriptProperties();
   var chatId = props.getProperty(APP.PROPERTIES.TELEGRAM_CHAT_ID) || '';
   return {
@@ -915,7 +934,7 @@ function computeAaveDebt_(borrowedUsd, rate, startIso) {
 
 /** Cria/atualiza o empréstimo acompanhado. */
 function saveAaveLoan(payload) {
-  exigirDono_();
+  exigirDonoWeb_();
   payload = payload || {};
 
   var lots = [];
@@ -971,7 +990,7 @@ function saveAaveLoan(payload) {
 
 /** Remove o acompanhamento (não mexe em aportes já registrados). */
 function clearAaveLoan() {
-  exigirDono_();
+  exigirDonoWeb_();
   PropertiesService.getScriptProperties().deleteProperty(APP.PROPERTIES.AAVE_LOAN);
   return { success: true, message: 'Empréstimo removido.', aaveLoan: null };
 }
@@ -983,7 +1002,7 @@ function clearAaveLoan() {
  * taxa para digitar.
  */
 function getAaveUsdtRate() {
-  exigirDono_();
+  exigirDonoWeb_();
   var cache = CacheService.getScriptCache();
   var cached = cache.get(AAVE_MARKET.CACHE_KEY);
   if (cached) {
@@ -1043,7 +1062,7 @@ function getAaveUsdtRate() {
 
 /** Recebe segredos pelo painel e os armazena em Script Properties; nunca os devolve ao navegador. */
 function saveIntegrationSettings(settings) {
-  exigirDono_();
+  exigirDonoWeb_();
   settings = settings || {};
   var props = PropertiesService.getScriptProperties();
 
@@ -1077,6 +1096,7 @@ function maskValue_(value) {
 // -----------------------------------------------------------------------------
 
 function getDashboardData() {
+  exigirDonoWeb_();
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var market = getMarketSnapshot_();
   var contributions = readContributions_(ss);
@@ -1085,6 +1105,8 @@ function getDashboardData() {
   var currentState = calculatePosition_(contributions, market.btcUsd);
   var halving = getCachedHalvingData_();
   var cash = calculateCash_(contributions, market);
+  cash.specialUsd = getSpecialCashUsd_(cash.balanceUsd);
+  cash.normalUsd = Math.max(0, cash.balanceUsd - cash.specialUsd);
 
   // O plano NUNCA pode derrubar o dashboard: qualquer falha vira plano inativo.
   var plan;
@@ -1625,7 +1647,7 @@ function recomputeWeeklyFromRemaining_() {
  * Recalcula o aporte semanal fixo (caixa normal ÷ semanas restantes).
  */
 function reserveSpecialCash(payload) {
-  exigirDono_();
+  exigirDonoWeb_();
   payload = payload || {};
   var lock = LockService.getScriptLock();
   lock.waitLock(30000);
@@ -2688,12 +2710,12 @@ function calculateModifiedDietz_(startValue, endValue, flows, month) {
 // -----------------------------------------------------------------------------
 
 function addContribution(payload) {
-  exigirDono_();
+  exigirDonoWeb_();
   return saveContribution_(payload, null);
 }
 
 function updateContribution(payload) {
-  exigirDono_();
+  exigirDonoWeb_();
   if (!payload || !payload.row || Number(payload.row) < 2) throw new Error('Linha inválida.');
   return saveContribution_(payload, Number(payload.row));
 }
@@ -2702,7 +2724,7 @@ function updateContribution(payload) {
 function addAporte(payload) { return addContribution(normalizeLegacyPayload_(payload)); }
 function updateAporte(payload) { return updateContribution(normalizeLegacyPayload_(payload)); }
 function deleteAporte(row) {
-  exigirDono_(); return deleteContribution(row); }
+  exigirDonoWeb_(); return deleteContribution(row); }
 
 function normalizeLegacyPayload_(payload) {
   payload = payload || {};
@@ -2782,11 +2804,16 @@ function saveContribution_(payload, rowNumber) {
         var available = calculateCash_(ledger.filter(function (item) { return item.row !== rowNumber; }), market);
         throw new Error('Saldo do caixa insuficiente. Disponível: ' + formatMoney_(available.balanceUsd, 'USD') + '.');
       }
+      var curTotal = calculateCash_(ledger.filter(function (item) { return item.row !== rowNumber; }), market);
+      var special = getSpecialCashUsd_(cleanNumber_(curTotal.balanceUsd));
       if (useSpecial) {
-        var curTotal = calculateCash_(ledger.filter(function (item) { return item.row !== rowNumber; }), market);
-        var special = getSpecialCashUsd_(cleanNumber_(curTotal.balanceUsd));
         if (Math.abs(amountUsd) > special + 1e-6) {
           throw new Error('Caixa especial insuficiente. Disponível: ' + formatMoney_(special, 'USD') + '.');
+        }
+      } else {
+        var normalDisponivel = Math.max(0, cleanNumber_(curTotal.balanceUsd) - special);
+        if (Math.abs(amountUsd) > normalDisponivel + 1e-6) {
+          throw new Error('Caixa normal insuficiente. Disponível: ' + formatMoney_(normalDisponivel, 'USD') + '.');
         }
       }
     }
@@ -2833,7 +2860,7 @@ function saveContribution_(payload, rowNumber) {
 }
 
 function deleteContribution(row) {
-  exigirDono_();
+  exigirDonoWeb_();
   row = Number(row);
   if (!row || row < 2) throw new Error('Linha inválida.');
   var lock = LockService.getScriptLock();
@@ -3034,7 +3061,7 @@ function calculateCash_(contributions, market) {
  * Não mexe no caixa, não conta como compra/venda e não altera o custo investido.
  */
 function adjustCoin(payload) {
-  exigirDono_();
+  exigirDonoWeb_();
   payload = payload || {};
   var lock = LockService.getScriptLock();
   lock.waitLock(30000);
@@ -3211,7 +3238,7 @@ function salvarIrpfHidden_(arr) {
  * payload: { row, date?, amountUsd?, priceUsd?, quantity?, note? }
  */
 function setIrpfOverride(payload) {
-  exigirDono_();
+  exigirDonoWeb_();
   payload = payload || {};
   var row = Number(payload.row);
   if (!row || row < 2) throw new Error('Registro inválido.');
@@ -3232,7 +3259,7 @@ function setIrpfOverride(payload) {
 
 /** Remove o ajuste fiscal de uma compra (volta ao que está no ledger). */
 function removeIrpfOverride(row) {
-  exigirDono_();
+  exigirDonoWeb_();
   var mapa = lerIrpfOverrides_();
   delete mapa[String(Number(row))];
   salvarIrpfOverrides_(mapa);
@@ -3246,7 +3273,7 @@ function removeIrpfOverride(row) {
  * payload: { id?, date, amountUsd, priceUsd, quantity?, note? }
  */
 function saveIrpfExtra(payload) {
-  exigirDono_();
+  exigirDonoWeb_();
   payload = payload || {};
   var data = String(payload.date || '').slice(0, 10);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) throw new Error('Informe uma data válida.');
@@ -3280,7 +3307,7 @@ function saveIrpfExtra(payload) {
 
 /** Remove uma compra do caderno fiscal (não toca no ledger). */
 function removeIrpfExtra(id) {
-  exigirDono_();
+  exigirDonoWeb_();
   var alvo = String(id || '');
   var lista = lerIrpfExtra_().filter(function (x) { return String(x.id) !== alvo; });
   salvarIrpfExtra_(lista);
@@ -3290,7 +3317,7 @@ function removeIrpfExtra(id) {
 
 /** Oculta (ou mostra) uma compra apenas na visão fiscal. */
 function setIrpfHidden(row, hidden) {
-  exigirDono_();
+  exigirDonoWeb_();
   var arr = lerIrpfHidden_().map(Number);
   var alvo = Number(row);
   var idx = arr.indexOf(alvo);
@@ -3306,7 +3333,7 @@ function setIrpfHidden(row, hidden) {
 
 /** Restaura todas as compras ocultas na visão fiscal. */
 function limparIrpfHidden() {
-  exigirDono_();
+  exigirDonoWeb_();
   salvarIrpfHidden_([]);
   rebuildIrpfSheet_();
   return { success: true, message: 'Compras restauradas.', irpfHidden: [] };
@@ -3317,7 +3344,7 @@ function limparIrpfHidden() {
  * Só controle fiscal: não altera nenhum cálculo.
  */
 function setIrpfFlag(row, flag) {
-  exigirDono_();
+  exigirDonoWeb_();
   var lock = LockService.getScriptLock();
   lock.waitLock(30000);
   try {
@@ -3351,7 +3378,7 @@ function setIrpfFlag(row, flag) {
  * Guardado em Script Property: não toca no ledger. Vazio = usar o calculado.
  */
 function setIrpfPm(value) {
-  exigirDono_();
+  exigirDonoWeb_();
   var props = PropertiesService.getScriptProperties();
   var limpo = String(value === undefined || value === null ? '' : value).trim();
   if (limpo === '') {
@@ -3367,8 +3394,12 @@ function setIrpfPm(value) {
 }
 
 function getCashBalance() {
+  exigirDonoWeb_();
   var ss = SpreadsheetApp.getActiveSpreadsheet();
-  return calculateCash_(readContributions_(ss), getMarketSnapshot_());
+  var cash = calculateCash_(readContributions_(ss), getMarketSnapshot_());
+  cash.specialUsd = getSpecialCashUsd_(cash.balanceUsd);
+  cash.normalUsd = Math.max(0, cash.balanceUsd - cash.specialUsd);
+  return cash;
 }
 
 /**
@@ -3379,7 +3410,7 @@ function getCashBalance() {
  * payload: { targetBalance?: number, delta?: number, currency?: 'USD'|'BRL', note?: string }
  */
 function adjustCash(payload) {
-  exigirDono_();
+  exigirDonoWeb_();
   payload = payload || {};
   var lock = LockService.getScriptLock();
   lock.waitLock(30000);
@@ -3813,7 +3844,10 @@ function monthLabel_(yyyyMm) {
 }
 
 function sanitizeText_(value, maxLength) {
-  return String(value || '').replace(/[<>]/g, '').trim().slice(0, maxLength || 100);
+  var str = String(value || '').replace(/[<>]/g, '').trim();
+  // Evita injeção de fórmula no Sheets (=, +, -, @ no início).
+  if (/^[=+\-@]/.test(str)) str = "'" + str;
+  return str.slice(0, maxLength || 100);
 }
 
 function escapeHtml_(value) {
@@ -3898,6 +3932,8 @@ function propriedadesBackup_() {
   Object.keys(todas).forEach(function (k) {
     if (/TOKEN|SECRET|SENHA/i.test(k)) return;
     if (/^BACKUP_(ERRO|FONTE)_/.test(k)) return;
+    // Configuração sensível não vai no zip; o restore mantém a atual.
+    if (k === 'EMAIL_DESTINO' || k === 'TELEGRAM_CHAT_ID') return;
     limpo[k] = todas[k];
   });
   return limpo;
@@ -4115,7 +4151,7 @@ function reidratarData_(v) {
  * reaplica o formato e reconstrói os históricos.
  */
 function restaurarBackup(dia) {
-  exigirDono_();
+  exigirDonoWeb_();
   dia = String(dia || '').slice(0, 10);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dia)) return { ok: false, mensagem: 'Dia inválido.' };
 
@@ -4210,7 +4246,7 @@ function restaurarBackup(dia) {
 
 /** Confere um backup e devolve um relatório em HTML. */
 function validarBackup(dia) {
-  exigirDono_();
+  exigirDonoWeb_();
   dia = String(dia || '').slice(0, 10);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dia)) return { ok: false, html: 'Dia inválido.' };
 

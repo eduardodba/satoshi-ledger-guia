@@ -19,6 +19,18 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 2.75.1 · 08/12/2026 — Correções de caixa, privacidade e segurança
+
+- **Caixa normal × especial**: compra com Caixa não pode mais consumir o valor reservado; o “Disponível” mostra o caixa normal.
+- **Caixa especial editável** mesmo fora da janela do DCA.
+- **Selo Especial** corrigido na lista de movimentações.
+- **Meta automática** com texto de **0,5 BTC** (era 0,01).
+- **DCA estável**: a janela não muda mais entre a primeira carga e o recarregamento.
+- **Privacidade** borra percentuais, totais e valores da análise; o preço do BTC continua visível (dado público).
+- **Gráfico “Patrimônio × custo”** inclui o caixa.
+- **Rentabilidade mensal**: rótulos “Modified Dietz” trocados por variação do BTC; o fluxo do mês separa aportes e vendas.
+- **Segurança**: página e leituras exigem sessão do dono; Chart.js com SRI; data do aporte escapada; texto livre neutraliza fórmula; backup sem e-mail/chat ID.
+
 ## 2.75.0 · 08/12/2026 — Aave: tudo Supply e Total emprestado digitável
 
 - **O cadastro do Aave não pede mais Supply/Borrow**: todos os aportes são colateral.
