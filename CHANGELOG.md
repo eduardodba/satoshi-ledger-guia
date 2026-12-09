@@ -19,7 +19,7 @@ a regra vale de 2.67 em diante.
 
 ---
 
-## 2.89.0 · 09/12/2026 — Notificações aprovadas
+## 3.0.0 · 09/12/2026 — Notificações aprovadas
 
 - **Relatório mensal (e-mail e Telegram)**: KPIs 2×2, decomposição que fecha, movimentações com badge, DCA, isenção, caixa, carteira × Bitcoin, Aave e meta; só dados do mês fechado.
 - **DCA semanal**: R$ como valor principal, semana do ciclo, barra, caixa após o aporte em semanas, BTC vs PM.

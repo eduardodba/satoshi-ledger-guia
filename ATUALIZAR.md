@@ -28,11 +28,11 @@ Pronto. O selo no topo do dashboard passa a mostrar a versão nova.
 ## 1. Descubra a sua versão
 
 Abra o dashboard: no topo, ao lado da marca, há um **selo com a versão**
-(ex.: `v2.89.0`).
+(ex.: `v3.0.0`).
 
 | O que você vê | O que significa |
 |---|---|
-| `v2.89.0` (ou a mais recente) | já está atualizado |
+| `v3.0.0` (ou a mais recente) | já está atualizado |
 | `v2.39` até `v2.74` | está nas últimas: pode usar a **atualização cirúrgica** (passo 4) |
 | Versão anterior à `2.39` | **substitua todos os arquivos** (passo 2) |
 | **Nenhum selo** | versão bem antiga: **substitua todos os arquivos** (passo 2) |
@@ -93,7 +93,7 @@ versão, substitua **somente** os arquivos listados:
 
 | Versão | Arquivos | O que entrou |
 |---|---|---|
-| **2.89.0** | `Code.gs` · `Email.js` · `Dashboard.html` | notificações aprovadas: mensal, DCA, semanal, confirmação, Aave e automação |
+| **3.0.0** | `Code.gs` · `Email.js` · `Dashboard.html` | notificações aprovadas: mensal, DCA, semanal, confirmação, Aave e automação |
 | **2.88.1** | `Code.gs` · `Dashboard.html` | restaurar ocultas por investidor, investidor do extra fiscal, retry Especial e backup do Cotacao |
 | **2.88.0** | `Code.gs` · `Dashboard.html` | fechamento do reteste 2.87.0: limite/fiscal/PM/ocultas por investidor, retry, backup, Aave, DCA e mobile 360 |
 | **2.87.0** | `Code.gs` · `Dashboard.html` | fiscal/meta por investidor, sanidade antes de salvar, retry/backup/Aave/DCA e e-mails |
@@ -219,9 +219,9 @@ npx clasp push
 ```bash
 git remote add upstream https://github.com/eduardodba/satoshi-ledger-guia.git   # 1ª vez
 git fetch upstream --tags
-git diff --stat v2.88.1 v2.89.0                       # veja o que mudou
-git checkout v2.89.0 -- src/Code.gs src/Email.js src/Dashboard.html # aplique só o que mudou
-git add -A && git commit -m "chore: atualiza para v2.89.0"
+git diff --stat v2.88.1 v3.0.0                       # veja o que mudou
+git checkout v3.0.0 -- src/Code.gs src/Email.js src/Dashboard.html # aplique só o que mudou
+git add -A && git commit -m "chore: atualiza para v3.0.0"
 git push
 ```
 
