@@ -1,6 +1,6 @@
 # Bateria de testes — Satoshi Ledger
 
-**Versão alvo:** 2.83.1  
+**Versão alvo:** 2.84.0  
 **Última atualização:** 09/12/2026  
 **Tipo:** roteiro manual e semi-automatizado, para projeto de teste com dados fictícios.  
 **Estado:** documento de planejamento. Nenhum teste abaixo foi executado na criação deste arquivo.
@@ -415,6 +415,9 @@ Observações:
 | T-10.22 | P2 | U | Sobre com 10 releases | Abrir Sobre. | Mostra 10 releases e link para o histórico completo no GitHub. |
 | T-10.23 | P1 | U | Operação Compra/Venda | Abrir Nova movimentação. | Select mostra apenas Compra e Venda. |
 | T-10.24 | P0 | U | Falha em automação | Configurações → Notificações. | Novo tipo com Telegram/e-mail/teste; job sem scheduler não alerta; job com scheduler falhando alerta uma vez ao dia. |
+| T-10.25 | P1 | U | Mobile sem rolagem horizontal | Abrir dashboard a 390px. | Sem rolagem lateral; topbar e toolbar cabem; gráficos sem rótulos sobrepostos. |
+| T-10.26 | P1 | U | Aave mobile em 1 coluna | Abrir Aave no celular. | Indicadores em uma coluna, valores completos; sem corte. |
+| T-10.27 | P2 | U | Chips do mensal removidos | Abrir Mensal. | Sem “melhor”, “pior” e “12 meses”; heatmap continua. |
 | T-8.24 | P1 | U | Cartão Aave sem invasão | Olhar dívida estimada e liquidação lado a lado. | Textos de coleta/conferência em linhas separadas; sem sobrepor liquidação; sem botão recalibrar. |
 | T-8.25 | P1 | U | Modal Aave sem conferida | Abrir edição do empréstimo. | Não existe campo “Conferida em”; dívida real sem tracejado. |
 | T-8.26 | P1 | U | Tooltip da dívida | Passar/clicar no “?” da dívida estimada. | Tooltip mostra coleta e conferência; card externo não mostra essas linhas. |

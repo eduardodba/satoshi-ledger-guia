@@ -19,6 +19,14 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 2.84.0 · 09/12/2026 — Ajustes mobile e limpeza do mensal
+
+- Removidos os chips “melhor”, “pior” e “12 meses” do card de rentabilidade mensal.
+- **Mobile**: página sem rolagem horizontal; topbar com ações que cabem na tela; botão do modo bandido oculto no celular.
+- **Aave no celular**: indicadores em uma coluna, sem valores cortados.
+- **Gráficos no celular**: menos marcações no eixo de datas, sem rótulos sobrepostos.
+- Ajustes de espaçamento e leitura em Aave, DCA, performance e movimentações.
+
 ## 2.83.1 · 09/12/2026 — Dados por investidor no Aave e no DCA
 
 - **Aave**: empréstimo, dívida, health/liquidação e pontos de colateral respeitam o investidor selecionado.
