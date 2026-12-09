@@ -1207,7 +1207,7 @@
 
       <h4>Como o pagamento funciona</h4>
       <p>Não existe boleto nem parcela: os juros são <b>compostos e acumulam na própria dívida</b> (taxa variável, hoje na casa de 3%–5% ao ano em USDT). A dívida de hoje é recalculada todo dia sobre o <b>Total emprestado</b>, pela <b>taxa</b> e pela data do empréstimo (ou do aporte mais antigo). A taxa é buscada automaticamente na Aave v3 (USDT), já convertida para <b>APY</b> — o mesmo número que aparece no app da Aave. Se a consulta falhar, digite a taxa; o card mostra a dívida calculada.</p>
-      <p>Para encerrar: <b>Repay</b> (paga a dívida) e depois <b>Withdraw</b> (retira a garantia). No dashboard, o botão <b>Liquidar dívida</b> registra isso no ledger: cada aporte entra como compra (com a data, o preço e o investidor dele) e a dívida vira uma venda de BTC — o que sobra é o seu BTC líquido.</p>
+      <p>Para encerrar: <b>Repay</b> (paga a dívida) e depois <b>Withdraw</b> (retira a garantia). No dashboard, o botão <b>Liquidar dívida</b> registra isso no ledger: cada aporte entra como compra (com a data, o preço e o investidor dele) e a dívida vira uma venda de BTC que não passa pelo caixa — o que sobra é o seu BTC líquido.</p>
 
       <h4>Quanto o BTC pode cair</h4>
       <p>Com limiar de 85%, a queda até a liquidação é <b>1 − (LTV ÷ 0,85)</b>:</p>
@@ -1286,7 +1286,7 @@
     </div>
   </div></div>
 
-<div class="modal" id="aavePayModal" onclick="modalBackdrop(event,'aavePayModal')"><div class="modal-box" style="max-width:470px"><div class="modal-head"><h3>Liquidar dívida</h3><button class="close-btn" onclick="closeModal('aavePayModal')">×</button></div><p class="form-help" style="margin:0 0 12px">Quita a Aave e troca o colateral por compras no ledger, abatendo a dívida como uma venda de BTC.</p><div class="av-line"><span class="k">Você paga</span><span class="v" id="aavePayDebt">—</span></div><div class="av-line"><span class="k">BTC liberado</span><span class="v" id="aavePayBtc">—</span></div>
+<div class="modal" id="aavePayModal" onclick="modalBackdrop(event,'aavePayModal')"><div class="modal-box" style="max-width:470px"><div class="modal-head"><h3>Liquidar dívida</h3><button class="close-btn" onclick="closeModal('aavePayModal')">×</button></div><p class="form-help" style="margin:0 0 12px">Quita a Aave e troca o colateral por compras no ledger, abatendo a dívida como uma venda de BTC que vai direto para a Aave — não entra no caixa.</p><div class="av-line"><span class="k">Você paga</span><span class="v" id="aavePayDebt">—</span></div><div class="av-line"><span class="k">BTC liberado</span><span class="v" id="aavePayBtc">—</span></div>
 <div class="av-line"><span class="k">Compras a registrar</span><span class="v" id="aavePayBuys">—</span></div><div class="av-line"><span class="k">Venda da dívida</span><span class="v" id="aavePaySell">—</span></div><div class="av-line"><span class="k">Fica no ledger</span><span class="v" id="aavePayNet">—</span></div><div class="form-grid" style="margin-top:12px"><div class="field full"><label>Data do registro</label><input type="date" id="aavePayDate"></div></div><label class="av-opt"><input type="checkbox" id="aavePayRegister" checked onchange="updateAavePayPreview()"><span><strong>Registrar no ledger</strong><small id="aavePayRegHint">—</small></span></label><label class="av-opt"><input type="checkbox" id="aavePayIrpf"><span><strong>Reportar à Receita (IRPF)</strong><small>Marca as movimentações no modo fiscal. Sem isso, elas ficam só no seu controle.</small></span></label><div class="modal-actions"><button class="soft-btn" onclick="closeModal('aavePayModal')">Cancelar</button><button class="primary-btn" id="aavePayBtn" onclick="confirmAavePay()">Liquidar e registrar</button></div></div></div>
 <div class="modal" id="confirmModal"><div class="modal-box" style="max-width:390px"><div class="modal-head"><h3 id="confirmTitle">Excluir movimentação?</h3><button class="close-btn" onclick="closeModal('confirmModal')">×</button></div><p class="form-help" id="confirmText">O histórico será recalculado. Essa ação não pode ser desfeita.</p><div class="modal-actions"><button class="soft-btn" onclick="closeModal('confirmModal')">Cancelar</button><button class="soft-btn danger-btn" id="confirmDeleteBtn">Excluir</button></div></div></div>
   <div class="modal" id="specialModal" onclick="modalBackdrop(event,'specialModal')"><div class="modal-box" style="max-width:420px"><div class="modal-head"><h3>Definir caixa especial</h3><button class="close-btn" onclick="closeModal('specialModal')">×</button></div>
@@ -1371,7 +1371,7 @@
   function parseDate(s){return new Date(String(s).slice(0,10)+'T12:00:00')}
   function fmtDate(s){return parseDate(s).toLocaleDateString('pt-BR')}
   // Origem do aporte (coluna H): 'Novo' | 'Caixa' | 'Ajuste'. Vazio => 'Novo'.
-  function normOrigin(o){const s=String(o||'').trim().toLowerCase();if(s==='especial'||s==='special')return'Especial';if(s==='caixa'||s==='cash')return'Caixa';if(s==='ajuste btc'||s==='ajuste moeda'||s==='ajuste de moedas'||s==='ajuste sats'||s==='coin'||s==='sats')return'Ajuste BTC';if(s==='ajuste'||s==='adjustment')return'Ajuste';return'Novo'}
+  function normOrigin(o){const s=String(o||'').trim().toLowerCase();if(s==='especial'||s==='special')return'Especial';if(s==='caixa'||s==='cash')return'Caixa';if(s==='ajuste btc'||s==='ajuste moeda'||s==='ajuste de moedas'||s==='ajuste sats'||s==='coin'||s==='sats')return'Ajuste BTC';if(s==='ajuste'||s==='adjustment')return'Ajuste';if(s==='liquidacao aave'||s==='liquidação aave'||s==='aave settlement')return'Liquidacao Aave';return'Novo'}
   function isNewOrigin(o){return normOrigin(o)==='Novo'}
   function isAdjustment(t){return normOrigin(t&&t.origin)==='Ajuste'||t&&t.isAdjustment===true}
   function isCoinAdjustment(t){return normOrigin(t&&t.origin)==='Ajuste BTC'||t&&t.isCoinAdjustment===true}
@@ -1894,10 +1894,24 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   function renderBandit(){
     if(!state.data)return;
     const it=irpfItems(),fx=n(state.data.market.usdBrl)||1;
-    const qty=it.reduce((a,t)=>a+n(t.quantity),0);
-    const valorDe=t=>n(t.priceUsd)*n(t.quantity);
-    const usd=it.reduce((a,t)=>a+valorDe(t),0);
-    const brl=it.reduce((a,t)=>a+valorDe(t)*(t.ledger&&n(t.priceBrl)&&n(t.priceUsd)?n(t.priceBrl)/n(t.priceUsd):fx),0);
+    // Custo médio remanescente: uma venda reduz quantidade e custo pelo PM da
+    // época. Somar vendas como valor negativo (como antes) deixava o "Total pago"
+    // e o PM errados, às vezes negativos.
+    let qty=0,costUsd=0,costBrl=0;
+    it.forEach(function(t){
+      const q=n(t.quantity),price=n(t.priceUsd);
+      const amount=t.amountUsd!==undefined&&t.amountUsd!==null?n(t.amountUsd):price*q;
+      const lineFx=t.ledger&&n(t.priceBrl)&&n(t.priceUsd)?n(t.priceBrl)/n(t.priceUsd):fx;
+      if(q>0){qty+=q;costUsd+=amount;costBrl+=amount*lineFx;}
+      else if(q<0){
+        const sold=Math.min(Math.abs(q),qty);
+        const pmUsd=qty>0?costUsd/qty:0,pmBrl=qty>0?costBrl/qty:0;
+        qty=Math.max(0,qty-sold);
+        costUsd=Math.max(0,costUsd-pmUsd*sold);
+        costBrl=Math.max(0,costBrl-pmBrl*sold);
+      }
+    });
+    const usd=costUsd,brl=costBrl;
     const pm=qty>0?usd/qty:0,pmBrl=qty>0?brl/qty:0,fxMedio=usd>0?brl/usd:0;
     // valor de mercado hoje das mesmas moedas declaradas
     const atual=qty*n(state.data.market.btcUsd);
@@ -1907,7 +1921,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     const difAtualTxt=(difAtual>=0?'+':'−')+money(Math.abs(difAtual),'USD');
     const declared=n(state.data.irpfPm),shown=declared>0?declared:pm,diff=declared>0&&pm>0?declared-pm:0;
     $('banditSub').textContent=it.length
-      ? it.length+(it.length===1?' compra':' compras')+' · '+fmtDate(it[0].date)+' → '+fmtDate(it[it.length-1].date)+' · não entra em nenhum outro cálculo'
+      ? it.length+(it.length===1?' movimentação':' movimentações')+' · '+fmtDate(it[0].date)+' → '+fmtDate(it[it.length-1].date)+' · não entra em nenhum outro cálculo'
       : 'Controle separado do que você vai reportar · não afeta saldo, PM nem patrimônio';
     const toolbar='<div class="bp-toolbar"><button type="button" class="bp-add" onclick="newIrpfItem()">+ Nova compra</button><span class="bp-hint">compras só do caderno fiscal</span></div>';
     if(!it.length){
@@ -1939,9 +1953,9 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
         '<div class="bp-cell bp-hero"><div class="bp-k">BTC declarado</div>'+
           '<div class="bp-v private">'+qty.toFixed(8)+'</div>'+
           '<div class="bp-s private">'+Math.round(qty*1e8).toLocaleString('pt-BR')+' sats</div></div>'+
-        '<div class="bp-cell"><div class="bp-k">Total pago</div>'+
+        '<div class="bp-cell"><div class="bp-k">Custo remanescente</div>'+
           '<div class="bp-v private">'+money(usd,'USD')+'</div>'+
-          '<div class="bp-s private">'+directMoney(brl,'BRL')+'</div></div>'+
+          '<div class="bp-s private">'+directMoney(brl,'BRL')+' · do BTC declarado</div></div>'+
         '<div class="bp-cell"><div class="bp-k">Total atual</div>'+
           '<div class="bp-v private '+(difAtual>=0?'positive':'negative')+'">'+money(atual,'USD')+'</div>'+
           '<div class="bp-s private">'+directMoney(atual*fx,'BRL')+'</div></div>'+
@@ -2439,21 +2453,10 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     if(reg&&!(L.mercado>0)){toast('Sem cotação do BTC para converter a dívida.','error');return}
     btn.disabled=true;const old=btn.textContent;btn.textContent='Liquidando…';
     try{
-      if(reg){
-        const padrao=c.loan.investor||(state.investor!=='all'?state.investor:((state.data.contributions[0]||{}).investor||'Principal'));
-        const lotes=(c.loan&&c.loan.lots||[]).filter(function(l){return n(l.btc)>0&&(n(l.usd)>0||n(l.price)>0)});
-        // 1) cada aporte vira compra, com a data, o preço e o investidor cadastrados
-        for(let i=0;i<lotes.length;i++){
-          const l=lotes[i], usd=n(l.usd)>0?n(l.usd):n(l.btc)*n(l.price);
-          await gas('addContribution',{date:l.date||date,type:'buy',currency:'USD',
-            price:n(l.btc)>0?usd/n(l.btc):n(l.price),amount:usd,investor:l.investor||padrao,origin:'Novo',irpf:irpf});
-        }
-        // 2) a dívida vira uma venda de BTC (o que sai para pagar a Aave)
-        await gas('addContribution',{date:date,type:'sell',currency:'USD',
-          price:L.mercado,amount:c.debt,investor:padrao,origin:'Novo',irpf:irpf});
-      }
-      await gas('clearAaveLoan');
-      toast(reg?'Dívida quitada: compras e venda registradas.':'Dívida quitada.');
+      // Uma única chamada no servidor: grava tudo em lote, sem caixa fantasma
+      // e com marca de idempotência caso a resposta se perca no caminho.
+      const res=await gas('settleAaveLoan',{date:date,register:reg,irpf:irpf});
+      toast(res&&res.message?res.message:(reg?'Dívida quitada.':'Dívida quitada.'));
       closeModal('aavePayModal');
       await refreshData(false);
     }catch(e){toast(e.message,'error')}finally{btn.disabled=false;btn.textContent=old}
@@ -2559,6 +2562,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     (state.data&&state.data.contributions||[]).forEach(function(t){
       if(!t||t.date>date)return;
       if(isCoinAdjustment(t))return;
+      if(normOrigin(t.origin)==='Liquidacao Aave')return;
       const amount=n(t.amountUsd);
       if(isAdjustment(t))usd+=amount;
       else if(amount<0)usd+=Math.abs(amount);
@@ -3552,7 +3556,22 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
 
   function updateEstimate(){const q=n($('tradeAmount').value)/n($('tradePrice').value);$('tradeEstimate').textContent=q?`Quantidade estimada: ${q.toFixed(8)} BTC`:'A quantidade de BTC será calculada automaticamente.'}
   async function saveTrade(){const btn=$('saveTradeBtn'),isSell=$('tradeType').value==='sell',rawOrigin=$('tradeOrigin').value,special=(!isSell&&rawOrigin==='CaixaEspecial'),origin=isSell?'Novo':(rawOrigin==='CaixaEspecial'?'Caixa':rawOrigin),payload={row:n($('tradeRow').value)||undefined,date:$('tradeDate').value,type:$('tradeType').value,currency:$('tradeCurrency').value,price:$('tradePrice').value,amount:$('tradeAmount').value,investor:$('tradeInvestor').value.trim()||'Principal',irpf:!!($('tradeIrpf')&&$('tradeIrpf').checked),origin:origin,special:special};if(!payload.date||!n(payload.price)||!n(payload.amount)){toast('Preencha data, cotação e valor.','error');return}btn.disabled=true;btn.textContent='Salvando…';try{const res=await gas(payload.row?'updateContribution':'addContribution',payload);toast(res.message);closeModal('tradeModal');await refreshData(false)}catch(e){toast(e.message,'error')}finally{btn.disabled=false;btn.textContent='Salvar'}}
-  function askDelete(row){$('confirmTitle').textContent='Excluir movimentação?';$('confirmText').textContent='O histórico será recalculado. Essa ação não pode ser desfeita.';$('confirmDeleteBtn').textContent='Excluir';openModal('confirmModal');$('confirmDeleteBtn').onclick=async()=>{try{await gas('deleteContribution',row);toast('Movimentação excluída.');closeModal('confirmModal');await refreshData(false)}catch(e){toast(e.message,'error')}}}
+  function askDelete(row){
+    const t=(state.data&&state.data.contributions||[]).find(x=>x.row===row);
+    const expected=t?{date:t.date,amountUsd:t.amountUsd,quantity:t.quantity,investor:t.investor,origin:t.origin}:null;
+    $('confirmTitle').textContent='Excluir movimentação?';
+    $('confirmText').textContent='O histórico será recalculado. Essa ação não pode ser desfeita.';
+    $('confirmDeleteBtn').textContent='Excluir';
+    $('confirmDeleteBtn').disabled=false;
+    openModal('confirmModal');
+    $('confirmDeleteBtn').onclick=async()=>{
+      const btn=$('confirmDeleteBtn');
+      if(btn.disabled)return;
+      btn.disabled=true;
+      try{await gas('deleteContribution',row,expected);toast('Movimentação excluída.');closeModal('confirmModal');await refreshData(false)}
+      catch(e){toast(e.message,'error');btn.disabled=false}
+    };
+  }
 
   // ---- Caixa: modal de ajuste ------------------------------------------------
   function openCashModal(){if(!state.data)return;const cur=state.currency==='BRL'?'BRL':'USD';$('cashCurrency').value=cur;$('cashNote').value='';updateCashModal();$('cashTarget').value='';$('cashDelta').textContent='';openModal('cashModal')}
@@ -3610,6 +3629,15 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   // Só entra aqui o que muda o USO: recurso novo, funcionalidade, regra de
   // cálculo. Ajuste de cor, botão, espaçamento e afins fica no CHANGELOG.
   const NOVIDADES=[
+    {v:'2.75.3',d:'09/12',t:'Liquidação Aave, restore e integridade',b:[
+      'Liquidar a Aave agora é uma operação única: não cria caixa fantasma e não duplica no retry.',
+      'Restore com confirmação, trava, validação de Aportes e backup de segurança restaurável.',
+      'Excluir movimentação confere a linha; duplo clique não apaga a próxima.',
+      'Excluir/editar venda não deixa mais o caixa negativo escondido.',
+      'Alerta Aave só marca enviado quando Telegram/e-mail realmente saem.',
+      'Cotação BTC prioriza a fonte live; a aba Moedas vira fallback marcado.',
+      'E-mail do DCA mostra US$ (com referência em R$), sem trocar dólar por real.',
+      'Compra retroativa em BRL usa o câmbio do dia; fiscal de venda com custo médio.']},
     {v:'2.75.2',d:'08/12',t:'Privacidade, caixa especial e DCA',b:[
       'Privacidade agora borra o nome do investidor na lista, a variação vs hoje e o rodapé da análise.',
       'Excluir ou editar um aporte do caixa especial devolve/ajusta a reserva corretamente.',

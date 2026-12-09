@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '2.75.2',
+  VERSION: '2.75.3',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -101,7 +101,8 @@ var CONTRIBUTION_ORIGIN = Object.freeze({
   CASH: 'Caixa',
   CASH_SPECIAL: 'Especial',
   ADJUSTMENT: 'Ajuste',
-  COIN_ADJUSTMENT: 'Ajuste BTC'
+  COIN_ADJUSTMENT: 'Ajuste BTC',
+  AAVE_SETTLEMENT: 'Liquidacao Aave'
 });
 
 /** Normaliza o texto da coluna Origem para um dos valores canônicos. Vazio => 'Novo'. */
@@ -113,6 +114,7 @@ function normalizeOrigin_(value) {
   if (str === 'ajuste btc' || str === 'ajuste moeda' || str === 'ajuste de moedas' ||
       str === 'ajuste sats' || str === 'coin' || str === 'sats') return CONTRIBUTION_ORIGIN.COIN_ADJUSTMENT;
   if (str === 'ajuste' || str === 'adjustment') return CONTRIBUTION_ORIGIN.ADJUSTMENT;
+  if (str === 'liquidacao aave' || str === 'liquidação aave' || str === 'aave settlement' || str === 'aave') return CONTRIBUTION_ORIGIN.AAVE_SETTLEMENT;
   return CONTRIBUTION_ORIGIN.NEW;
 }
 
@@ -216,14 +218,15 @@ function setupProject() {
 function enviarAviso_(canais, textoTelegram, emailOpts) {
   var enviados = [];
   if (canais && canais.tg && textoTelegram) {
-    try { telegramSendMessage_(textoTelegram); enviados.push('telegram'); } catch (e) {}
+    try { telegramSendMessage_(textoTelegram); enviados.push('telegram'); }
+    catch (e) { console.warn('Falha no Telegram: ' + e.message); }
   }
   if (canais && canais.email && emailOpts) {
     try {
       var carta = montarEmailCurto_(emailOpts);
       enviarEmailAviso_(carta.assunto, carta.html);
       enviados.push('email');
-    } catch (e) {}
+    } catch (e) { console.warn('Falha no e-mail: ' + e.message); }
   }
   return enviados;
 }
@@ -284,7 +287,7 @@ function sendAaveLoanAlert() {
     'BTC agora <code>' + formatMoney_(price, 'USD') + '</code> · liquida <code>' + formatMoney_(liqPrice, 'USD') + '</code>\n' +
     'Health <b>' + pt(hf, 2) + '</b> · LTV <b>' + pt(colUsd > 0 ? (debt / colUsd) * 100 : 0, 1) + '%</b>\n' +
     'Dívida <code>' + formatMoney_(debt, 'USD') + '</code> · ' + formatMoney_(debt * fx, 'BRL');
-  enviarAviso_(canais, texto, {
+  var enviados = enviarAviso_(canais, texto, {
     assunto: 'Margem de liquidação em ' + pt(queda, 1) + '%',
     kicker: 'Empréstimo Aave · margem de segurança',
     titulo: 'Risco de liquidação',
@@ -302,9 +305,15 @@ function sendAaveLoanAlert() {
     nota: 'Dá para reduzir o risco reforçando a garantia (mais WBTC) ou quitando parte da dívida. O aviso se repete de hora em hora se a margem piorar.',
     cta: 'Abrir o dashboard'
   });
+  // Só marca "já avisei" se pelo menos um canal realmente enviou. Se Telegram
+  // e e-mail falharem, o próximo ciclo tenta de novo em vez de sumir 7 dias.
+  if (!enviados.length) {
+    console.warn('Alerta Aave não enviado: nenhum canal disponível/funcionando.');
+    return { ok: false, sent: false, message: 'Falha ao enviar o alerta Aave; vou tentar de novo no próximo ciclo.', queda: queda, health: hf };
+  }
   props.setProperty('AAVE_ALERT_LAST', hoje);
   props.setProperty('AAVE_ALERT_QUEDA', String(queda));
-  return { ok: true, sent: true, queda: queda, health: hf };
+  return { ok: true, sent: true, canais: enviados, queda: queda, health: hf };
 }
 
 /** Garante o gatilho de hora em hora (uma verificação, migrando o diário antigo). */
@@ -996,6 +1005,128 @@ function clearAaveLoan() {
 }
 
 /**
+ * Liquida o empréstimo Aave em UMA operação de servidor.
+ *
+ * Antes o dashboard chamava addContribution() lote por lote e depois uma venda
+ * da dívida. Isso tinha dois problemas graves:
+ *  1) a venda da dívida entrava no caixa (caixa fantasma);
+ *  2) se falhasse no meio, tentar de novo duplicava as compras.
+ *
+ * Aqui: valida, grava todas as linhas de uma vez (setValues), usa a origem
+ * 'Liquidacao Aave' (que o caixa ignora) e só então remove o empréstimo.
+ * A venda da dívida também serve de marca de idempotência: se ela já existe,
+ * a operação anterior foi gravada e o retry apenas remove o empréstimo.
+ *
+ * payload: { date?: 'yyyy-mm-dd', register?: boolean, irpf?: boolean }
+ */
+function settleAaveLoan(payload) {
+  exigirDonoWeb_();
+  payload = payload || {};
+  var lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sheet = ss.getSheetByName(APP.SHEETS.CONTRIBUTIONS);
+    if (!sheet) throw new Error('Aba "Aportes" não encontrada. Execute setupProject().');
+
+    var props = PropertiesService.getScriptProperties();
+    var loan = getAaveLoan_();
+    if (!loan) return { success: true, skipped: true, message: 'Sem empréstimo cadastrado.' };
+
+    var register = payload.register !== false && String(payload.register) !== 'false';
+    if (!register) {
+      props.deleteProperty(APP.PROPERTIES.AAVE_LOAN);
+      return { success: true, message: 'Empréstimo removido.', aaveLoan: null };
+    }
+
+    var market = getMarketSnapshot_();
+    var price = cleanNumber_(market.btcUsd);
+    var fxNow = cleanNumber_(market.usdBrl);
+    var debt = cleanNumber_(loan.debtUsd);
+    if (!(price > 0) || !(fxNow > 0)) throw new Error('Sem cotação do BTC/dólar para liquidar.');
+    if (!(debt > 0)) throw new Error('Dívida inválida.');
+
+    var dateIso = payload.date ? String(payload.date).slice(0, 10) : toIsoDate_(new Date());
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dateIso)) throw new Error('Data inválida.');
+
+    // Idempotência: a venda da dívida é única e carrega o valor da dívida.
+    var existentes = readContributions_(ss).filter(function (c) {
+      return c.origin === CONTRIBUTION_ORIGIN.AAVE_SETTLEMENT &&
+        Math.abs(cleanNumber_(c.amountUsd) + debt) < 0.01 &&
+        Math.abs(new Date(c.date) - new Date(dateIso)) <= 2 * 86400000;
+    });
+    if (existentes.length) {
+      props.deleteProperty(APP.PROPERTIES.AAVE_LOAN);
+      return { success: true, already: true, message: 'Liquidação já registrada; empréstimo removido.', aaveLoan: null };
+    }
+
+    var investorPadrao = String(loan.investor || 'Principal').trim().slice(0, 50) || 'Principal';
+    var lots = (loan.lots || []).filter(function (l) {
+      return cleanNumber_(l.btc) > 0 && (cleanNumber_(l.usd) > 0 || cleanNumber_(l.price) > 0);
+    });
+    if (!lots.length) throw new Error('O empréstimo não tem lotes de colateral para registrar.');
+
+    var rows = [], meta = [], totalBtc = 0;
+    lots.forEach(function (l) {
+      var btc = cleanNumber_(l.btc);
+      var usd = cleanNumber_(l.usd) > 0 ? cleanNumber_(l.usd) : btc * cleanNumber_(l.price);
+      if (!(btc > 0) || !(usd > 0)) return;
+      var lotDate = l.date ? String(l.date).slice(0, 10) : dateIso;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(lotDate)) lotDate = dateIso;
+      var fxDia = cleanNumber_(cotacaoDolarDoDia_(lotDate)) || fxNow;
+      var priceUsd = usd / btc;
+      var investor = String(l.investor || investorPadrao).trim().slice(0, 50) || investorPadrao;
+      rows.push([fromIsoDate_(lotDate), 'BTC', usd, priceUsd, priceUsd * fxDia, btc, investor, CONTRIBUTION_ORIGIN.NEW, fxDia]);
+      meta.push({ date: lotDate, amountUsd: usd, quantity: btc, investor: investor, origin: CONTRIBUTION_ORIGIN.NEW });
+      totalBtc += btc;
+    });
+    if (!rows.length) throw new Error('Nenhum lote válido para registrar.');
+
+    var saleQty = debt / price;
+    if (saleQty >= totalBtc - 1e-10) throw new Error('A dívida consome toda a garantia: não há BTC a registrar.');
+    rows.push([fromIsoDate_(dateIso), 'BTC', -debt, price, price * fxNow, -saleQty, investorPadrao, CONTRIBUTION_ORIGIN.AAVE_SETTLEMENT, fxNow]);
+    meta.push({ date: dateIso, amountUsd: -debt, quantity: -saleQty, investor: investorPadrao, origin: CONTRIBUTION_ORIGIN.AAVE_SETTLEMENT });
+
+    // Valida a posição resultante antes de escrever qualquer coisa.
+    var targetRow = sheet.getLastRow() + 1;
+    var candidate = readContributions_(ss).slice();
+    meta.forEach(function (m, i) {
+      candidate.push({
+        row: targetRow + i, date: m.date, amountUsd: m.amountUsd, quantity: m.quantity,
+        investor: m.investor, origin: m.origin, isAdjustment: false, isCoinAdjustment: false
+      });
+    });
+    validateLedgerBalances_(candidate);
+
+    // Gravação atômica: todas as linhas de uma vez.
+    sheet.getRange(targetRow, 1, rows.length, FX_COLUMN).setValues(rows);
+    for (var i = 0; i < rows.length; i++) formatContributionRow_(sheet, targetRow + i);
+
+    if (payload.irpf === true || String(payload.irpf) === 'true') {
+      var marcadas = lerIrpfFlag_();
+      for (var j = 0; j < rows.length; j++) {
+        var linha = targetRow + j;
+        if (marcadas.indexOf(linha) < 0) marcadas.push(linha);
+      }
+      salvarIrpfFlag_(marcadas);
+    }
+
+    // Só depois de gravar tudo o empréstimo sai.
+    props.deleteProperty(APP.PROPERTIES.AAVE_LOAN);
+    rebuildHistoriesUnlocked_(ss);
+    rebuildIrpfSheet_(ss);
+    return {
+      success: true,
+      message: 'Dívida quitada: ' + rows.length + ' movimentação(ões) registrada(s).',
+      rows: rows.length,
+      aaveLoan: null
+    };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/**
  * Taxa variável de empréstimo de USDT na Aave v3 (Ethereum), em % a.a.
  * Lê on-chain o currentVariableBorrowRate do mercado USDT (getReserveData).
  * Se todos os nós públicos falharem, devolve ok:false e o dashboard deixa a
@@ -1229,40 +1360,53 @@ function getMarketSnapshot_() {
   var currencySheet = ss.getSheetByName(APP.SHEETS.CURRENCIES);
   var sheetBtc = currencySheet ? cleanNumber_(currencySheet.getRange('B1').getValue()) : 0;
   var sheetUsdBrl = currencySheet ? cleanNumber_(currencySheet.getRange('B2').getValue()) : 0;
-  var btcUsd = sheetBtc;
-  var usdBrl = sheetUsdBrl;
-  var source = sheetBtc ? ['Planilha'] : [];
+  var saneBtc = function (v) { return v > 1000 && v < 10000000; };
+  var saneFx = function (v) { return v > 1 && v < 20; };
 
-  // A planilha é a fonte primária para o primeiro carregamento. APIs são apenas fallback.
-  if (!btcUsd) {
-    try {
-      var spot = fetchJson_('https://api.coinbase.com/v2/prices/BTC-USD/spot');
-      btcUsd = cleanNumber_(spot.data.amount);
-      if (btcUsd) source.push('Coinbase');
-    } catch (e) {
-      console.warn('Coinbase BTC/USD indisponível: ' + e.message);
-    }
+  var btcUsd = 0;
+  var usdBrl = 0;
+  var source = [];
+  var addSource = function (label) { if (source.indexOf(label) < 0) source.push(label); };
+
+  // Fonte live primeiro: a aba Moedas é manual e pode estar velha. Ela vira
+  // fallback (marcado) apenas quando a API não responde ou devolve valor fora
+  // de uma faixa mínima de sanidade.
+  try {
+    var spot = fetchJson_('https://api.coinbase.com/v2/prices/BTC-USD/spot');
+    var liveBtc = cleanNumber_(spot.data.amount);
+    if (saneBtc(liveBtc)) { btcUsd = liveBtc; addSource('Coinbase'); }
+  } catch (e) {
+    console.warn('Coinbase BTC/USD indisponível: ' + e.message);
+  }
+  if (!btcUsd && saneBtc(sheetBtc)) {
+    btcUsd = sheetBtc;
+    addSource('Planilha (fallback)');
   }
 
-  if (!usdBrl) {
-    try {
-      var rates = fetchJson_('https://api.coinbase.com/v2/exchange-rates?currency=USD');
-      usdBrl = cleanNumber_(rates.data.rates.BRL);
-    } catch (e2) {
-      console.warn('Coinbase USD/BRL indisponível: ' + e2.message);
-    }
+  try {
+    var rates = fetchJson_('https://api.coinbase.com/v2/exchange-rates?currency=USD');
+    var liveFx = cleanNumber_(rates.data.rates.BRL);
+    if (saneFx(liveFx)) { usdBrl = liveFx; addSource('Coinbase'); }
+  } catch (e2) {
+    console.warn('Coinbase USD/BRL indisponível: ' + e2.message);
+  }
+  if (!usdBrl && saneFx(sheetUsdBrl)) {
+    usdBrl = sheetUsdBrl;
+    addSource('Planilha (fallback)');
   }
 
   // Fallback do câmbio: em vez de 5.5 fixo (defasado), usa o último câmbio válido conhecido.
   if (!usdBrl) usdBrl = getLastKnownFx_();
   if (!btcUsd) throw new Error('Não foi possível obter a cotação BTC/USD.');
-  if (usdBrl > 0) rememberFx_(usdBrl);
+  if (!(usdBrl > 0)) throw new Error('Não foi possível obter o câmbio USD/BRL.');
+  rememberFx_(usdBrl);
 
   var result = {
     btcUsd: btcUsd,
     btcBrl: btcUsd * usdBrl,
     usdBrl: usdBrl,
     source: source.join(' + ') || 'Fallback',
+    fallback: source.some(function (s) { return s.indexOf('Planilha') >= 0; }),
     updatedAt: new Date().toISOString()
   };
   cache.put(APP.CACHE.MARKET, JSON.stringify(result), APP.CACHE.MARKET_SECONDS);
@@ -2768,9 +2912,13 @@ function saveContribution_(payload, rowNumber) {
     var type = String(payload.type || 'buy').toLowerCase();
     var enteredPrice = cleanNumber_(payload.price);
     var enteredAmount = cleanNumber_(payload.amount);
-    var priceUsd = currency === 'BRL' ? enteredPrice / market.usdBrl : enteredPrice;
-    var amountUsd = currency === 'BRL' ? enteredAmount / market.usdBrl : enteredAmount;
-    var priceBrl = currency === 'BRL' ? enteredPrice : enteredPrice * market.usdBrl;
+    // Câmbio do DIA do aporte, não o de hoje: compra retroativa em BRL precisa
+    // do dólar daquela data para o custo em USD ficar correto.
+    var dolarDia = cotacaoDolarDoDia_(payload.date);
+    if (!(dolarDia > 0)) dolarDia = market.usdBrl;
+    var priceUsd = currency === 'BRL' ? enteredPrice / dolarDia : enteredPrice;
+    var amountUsd = currency === 'BRL' ? enteredAmount / dolarDia : enteredAmount;
+    var priceBrl = currency === 'BRL' ? enteredPrice : enteredPrice * dolarDia;
     var sign = type === 'sell' || type === 'venda' ? -1 : 1;
     amountUsd = Math.abs(amountUsd) * sign;
     var quantity = Math.abs(amountUsd / priceUsd) * sign;
@@ -2806,6 +2954,15 @@ function saveContribution_(payload, rowNumber) {
     });
     validateLedgerBalances_(candidateLedger);
 
+    // Editar uma venda para um valor menor reduz o dinheiro que ela devolve ao
+    // caixa. Se o caixa ficaria negativo, bloqueia em vez de deixar silencioso.
+    if (sign < 0) {
+      var cashVenda = calculateCash_(candidateLedger, market);
+      if (cashVenda.balanceUsd < -1e-6) {
+        throw new Error('A venda deixaria o caixa negativo em ' + formatMoney_(Math.abs(cashVenda.balanceUsd), 'USD') + '. Ajuste o caixa antes.');
+      }
+    }
+
     // Uso do caixa especial: debita a reserva (property). Origem já é 'Especial'.
     var useSpecial = origin === CONTRIBUTION_ORIGIN.CASH_SPECIAL;
 
@@ -2835,8 +2992,6 @@ function saveContribution_(payload, rowNumber) {
     }
 
     // Cotação do dólar do dia do aporte (coluna I) — preenchida sozinha.
-    var dolarDia = cotacaoDolarDoDia_(payload.date);
-    if (!(dolarDia > 0)) dolarDia = market.usdBrl;
 
     sheet.getRange(targetRow, 1, 1, FX_COLUMN).setValues([[
       date, 'BTC', amountUsd, priceUsd, priceBrl, quantity, investor, origin, dolarDia
@@ -2876,7 +3031,7 @@ function saveContribution_(payload, rowNumber) {
   }
 }
 
-function deleteContribution(row) {
+function deleteContribution(row, expected) {
   exigirDonoWeb_();
   row = Number(row);
   if (!row || row < 2) throw new Error('Linha inválida.');
@@ -2887,11 +3042,40 @@ function deleteContribution(row) {
     var sheet = ss.getSheetByName(APP.SHEETS.CONTRIBUTIONS);
     if (!sheet || row > sheet.getLastRow()) throw new Error('Registro não encontrado.');
     var rowValues = sheet.getRange(row, 1, 1, FX_COLUMN).getValues()[0];
+
+    // Confere a identidade da linha. Sem isso, um duplo clique (ou retry)
+    // apagava a linha seguinte, porque o número da linha já tinha subido.
+    if (expected) {
+      var actualDate = toIsoDate_(rowValues[0]);
+      var mismatch = false;
+      if (expected.date && String(expected.date).slice(0, 10) !== actualDate) mismatch = true;
+      if (expected.amountUsd !== undefined && expected.amountUsd !== null &&
+          Math.abs(cleanNumber_(rowValues[2]) - cleanNumber_(expected.amountUsd)) > 0.01) mismatch = true;
+      if (expected.quantity !== undefined && expected.quantity !== null &&
+          Math.abs(cleanNumber_(rowValues[5]) - cleanNumber_(expected.quantity)) > 1e-10) mismatch = true;
+      if (expected.investor !== undefined && expected.investor !== null) {
+        var rowInvestor = String(rowValues[6] || 'Principal').trim() || 'Principal';
+        if (rowInvestor !== String(expected.investor).trim()) mismatch = true;
+      }
+      if (expected.origin !== undefined && expected.origin !== null &&
+          normalizeOrigin_(rowValues[7]) !== normalizeOrigin_(expected.origin)) mismatch = true;
+      if (mismatch) throw new Error('A movimentação mudou desde que a tela foi carregada. Recarregue e tente de novo.');
+    }
+
+    // Excluir uma venda tira o dinheiro dela do caixa. Se isso deixaria o
+    // caixa negativo, bloqueia antes de apagar e explica o motivo.
+    var market = getMarketSnapshot_();
+    var ledger = readContributions_(ss);
+    var cashAfterDelete = calculateCash_(ledger.filter(function (item) { return item.row !== row; }), market);
+    if (cashAfterDelete.balanceUsd < -1e-6) {
+      throw new Error('Excluir deixaria o caixa negativo em ' + formatMoney_(Math.abs(cashAfterDelete.balanceUsd), 'USD') + '. Ajuste o caixa antes.');
+    }
+
     var oldOrigin = normalizeOrigin_(rowValues[7]);
     var oldSpecial = oldOrigin === CONTRIBUTION_ORIGIN.CASH_SPECIAL ? Math.max(0, cleanNumber_(rowValues[2])) : 0;
     sheet.deleteRow(row);
     // Devolve ao caixa especial o que aquele aporte consumiu (se era Especial).
-    var afterDelete = calculateCash_(readContributions_(ss), getMarketSnapshot_());
+    var afterDelete = calculateCash_(readContributions_(ss), market);
     var specialAtual = getSpecialCashUsd_();
     setSpecialCashUsd_(Math.min(Math.max(0, specialAtual + oldSpecial), Math.max(0, cleanNumber_(afterDelete.balanceUsd))));
 
@@ -3047,6 +3231,9 @@ function calculateCash_(contributions, market) {
       usd += amount;
       brl += amount * lineFx;
       adjustmentsUsd += amount;
+    } else if (item.origin === CONTRIBUTION_ORIGIN.AAVE_SETTLEMENT) {
+      // Venda casada da liquidação Aave: o BTC é vendido para pagar a dívida,
+      // então o valor sai para a Aave e NÃO vira caixa do usuário.
     } else if (amount < 0) {
       // Venda: proceeds entram no caixa.
       var proceeds = Math.abs(amount);
@@ -3601,19 +3788,20 @@ function sendWeeklyDcaAlert() {
 
   var faltam = Math.max(0, Number(plan.weeksRemaining) || 0);
   var semanas = 'faltam ' + faltam + (faltam === 1 ? ' semana' : ' semanas');
+  var fxEmail = cleanNumber_(market && market.usdBrl) || 0;
   enviarAviso_(canais, dcaWeeklyMessage_(plan, market), {
-    assunto: 'Faltam ' + formatMoney_(plan.suggestedUsd, 'BRL') + ' para fechar a semana',
+    assunto: 'Faltam ' + formatMoney_(plan.suggestedUsd, 'USD') + ' para fechar a semana',
     kicker: 'DCA · ' + semanas,
     titulo: 'DCA da semana',
-    valor: formatMoney_(plan.suggestedUsd, 'BRL'),
-    sub: 'aporte sugerido · ' + semanas,
+    valor: formatMoney_(plan.suggestedUsd, 'USD'),
+    sub: 'aporte sugerido em dólar · ' + semanas,
     linhas: [
-      ['Caixa normal', formatMoney_(plan.cashUsd || 0, 'BRL')],
-      ['Já aportado nesta semana', formatMoney_(plan.doneThisWeekUsd || 0, 'BRL')],
-      ['Falta para fechar a semana', formatMoney_(plan.suggestedUsd, 'BRL')],
+      ['Caixa normal', formatMoney_(plan.cashUsd || 0, 'USD')],
+      ['Já aportado nesta semana', formatMoney_(plan.doneThisWeekUsd || 0, 'USD')],
+      ['Falta para fechar a semana', formatMoney_(plan.suggestedUsd, 'USD')],
       ['Equivale a', formatNumber_(plan.suggestedBtc || 0, 8) + ' BTC']
-    ],
-    nota: 'Registre como compra com origem <b>Caixa</b> em Movimentações. Se já aportou e não quer repetir, ignore este e-mail.'
+    ].concat(fxEmail > 0 ? [['Referência em reais', formatMoney_(plan.suggestedUsd * fxEmail, 'BRL')]] : []),
+    nota: 'O valor principal está em <b>dólar (US$)</b>. Registre como compra com origem <b>Caixa</b> em Movimentações. Se já aportou e não quer repetir, ignore este e-mail.'
   });
   return { success: true, message: 'Aporte da semana enviado.' };
 }
@@ -4120,8 +4308,8 @@ function abrirBackup() {
       + (b.dia === hoje ? ' <span style="font-size:9px;color:#0f9d6e">hoje</span>' : '') + '</td>'
       + '<td style="padding:8px 10px;border-bottom:1px solid #eef2f7;color:#6b7280;text-align:right">' + kb + ' KB</td>'
       + '<td style="padding:8px 10px;border-bottom:1px solid #eef2f7;text-align:right;white-space:nowrap">'
-      + '<button onclick="validar(\'' + b.dia + '\')" style="border:1px solid #e5e7eb;background:#fff;border-radius:8px;padding:5px 10px;font:inherit;font-size:11px;cursor:pointer;margin-right:6px">Validar</button>'
-      + '<button onclick="restaurar(\'' + b.dia + '\')" style="border:1px solid #e5e7eb;background:#fff;border-radius:8px;padding:5px 10px;font:inherit;font-size:11px;cursor:pointer">Restaurar</button>'
+      + '<button onclick="validar(\'' + b.dia + '\',\'' + b.id + '\')" style="border:1px solid #e5e7eb;background:#fff;border-radius:8px;padding:5px 10px;font:inherit;font-size:11px;cursor:pointer;margin-right:6px">Validar</button>'
+      + '<button onclick="restaurar(\'' + b.dia + '\',\'' + b.id + '\')" style="border:1px solid #e5e7eb;background:#fff;border-radius:8px;padding:5px 10px;font:inherit;font-size:11px;cursor:pointer">Restaurar</button>'
       + '</td></tr>';
   }).join('');
 
@@ -4140,14 +4328,15 @@ function abrirBackup() {
     + '</div>'
     + '<script>'
     + 'function alvo(){return document.getElementById("msg");}'
-    + 'function validar(dia){alvo().innerHTML="Conferindo "+dia+"…";'
+    + 'function validar(dia,id){alvo().innerHTML="Conferindo "+dia+"…";'
     + 'google.script.run.withSuccessHandler(function(r){alvo().innerHTML=r.html;})'
     + '.withFailureHandler(function(e){alvo().innerHTML="Erro: "+e.message;})'
-    + '.validarBackup(dia);}'
-    + 'function restaurar(dia){alvo().innerHTML="Restaurando "+dia+"…";'
+    + '.validarBackup(dia,id);}'
+    + 'function restaurar(dia,id){if(!confirm("Restaurar o backup de "+dia+"? Todas as movimentações atuais serão substituídas. O sistema salva um backup antes."))return;'
+    + 'alvo().innerHTML="Restaurando "+dia+"…";'
     + 'google.script.run.withSuccessHandler(function(r){alvo().innerHTML=r.mensagem;})'
     + '.withFailureHandler(function(e){alvo().innerHTML="Erro: "+e.message;})'
-    + '.restaurarBackup(dia);}'
+    + '.restaurarBackup(dia,id);}'
     + '<\/script>';
 
   SpreadsheetApp.getUi().showModalDialog(HtmlService.createHtmlOutput(html).setWidth(520).setHeight(470), 'Backup');
@@ -4174,30 +4363,47 @@ function reidratarData_(v) {
  * Restaura um dia. Valida o zip antes, converte as datas de volta para Date,
  * reaplica o formato e reconstrói os históricos.
  */
-function restaurarBackup(dia) {
+function restaurarBackup(dia, fileId) {
   exigirDonoWeb_();
+  var lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    return restaurarBackup_(dia, fileId);
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function restaurarBackup_(dia, fileId) {
   dia = String(dia || '').slice(0, 10);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dia)) return { ok: false, mensagem: 'Dia inválido.' };
 
   var pasta = pastaBackup_();
   var alvo = null;
-  var it = pasta.getFilesByName(BACKUP.PREFIXO + dia + '.zip');
-  if (it.hasNext()) alvo = it.next();
+  if (fileId) {
+    try { alvo = DriveApp.getFileById(String(fileId)); } catch (e) { alvo = null; }
+  }
+  if (!alvo) {
+    var it = pasta.getFilesByName(BACKUP.PREFIXO + dia + '.zip');
+    if (it.hasNext()) alvo = it.next();
+  }
   if (!alvo) return { ok: false, mensagem: 'Backup de ' + dia + ' não encontrado.' };
 
   // 1) valida ANTES de mexer em qualquer coisa
-  var checagem = validarBackup(dia);
+  var checagem = validarBackup(dia, fileId);
   if (!checagem || !checagem.ok) {
     return { ok: false, mensagem: 'Backup reprovado na validação — nada foi alterado. Veja o motivo em Validar.' };
   }
 
   var ss = SpreadsheetApp.getActiveSpreadsheet();
 
-  // 2) segurança: salva o estado atual
+  // 2) segurança: salva o estado atual. Se não conseguir, NÃO restaura.
   try {
     var carimbo = agoraBackup_().replace(/[ /:]/g, '-');
     pasta.createFile(zipDoDia_(ss).setName(BACKUP.PREFIXO + carimbo + ' (antes de restaurar).zip'));
-  } catch (e) {}
+  } catch (e) {
+    return { ok: false, mensagem: 'Não foi possível criar o backup de segurança; nada foi alterado. ' + e.message };
+  }
 
   // 3) lê o zip
   var arquivos;
@@ -4214,6 +4420,10 @@ function restaurarBackup(dia) {
     if (n === 'propriedades.json') props = JSON.parse(b.getDataAsString());
   });
   if (!dados) return { ok: false, mensagem: 'O zip não tem dados.json.' };
+  var aportesBackup = dados['Aportes'] || [];
+  if (aportesBackup.length < 2) {
+    return { ok: false, mensagem: 'Backup sem movimentações em Aportes — nada foi alterado.' };
+  }
 
   // 4) aplica os dados (só nas abas do app)
   var restauradas = [], ignoradas = [];
@@ -4269,14 +4479,20 @@ function restaurarBackup(dia) {
 }
 
 /** Confere um backup e devolve um relatório em HTML. */
-function validarBackup(dia) {
+function validarBackup(dia, fileId) {
   exigirDonoWeb_();
   dia = String(dia || '').slice(0, 10);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dia)) return { ok: false, html: 'Dia inválido.' };
 
-  var it = pastaBackup_().getFilesByName(BACKUP.PREFIXO + dia + '.zip');
-  if (!it.hasNext()) return { ok: false, html: 'Backup de ' + dia + ' não encontrado.' };
-  var arquivo = it.next();
+  var arquivo = null;
+  if (fileId) {
+    try { arquivo = DriveApp.getFileById(String(fileId)); } catch (e) { arquivo = null; }
+  }
+  if (!arquivo) {
+    var it = pastaBackup_().getFilesByName(BACKUP.PREFIXO + dia + '.zip');
+    if (!it.hasNext()) return { ok: false, html: 'Backup de ' + dia + ' não encontrado.' };
+    arquivo = it.next();
+  }
 
   var kb = Math.round(arquivo.getSize() / 1024);
   var arquivos;
@@ -4288,6 +4504,7 @@ function validarBackup(dia) {
 
   var temDados = false, temProps = false, temXlsx = false;
   var abas = 0, linhas = 0, chaves = 0, codigo = [];
+  var dadosObj = null;
   var problemas = [];
 
   arquivos.forEach(function (b) {
@@ -4295,6 +4512,7 @@ function validarBackup(dia) {
     if (n === 'dados.json') {
       try {
         var d = JSON.parse(b.getDataAsString());
+        dadosObj = d;
         temDados = true;
         Object.keys(d).forEach(function (k) {
           abas++;
@@ -4318,6 +4536,17 @@ function validarBackup(dia) {
 
   var avisos = [];
   if (!temDados) problemas.push('não tem dados.json');
+  if (dadosObj) {
+    var aportes = dadosObj['Aportes'] || [];
+    if (!aportes.length || aportes.length < 2) {
+      problemas.push('Aportes vazio no backup (nada para restaurar)');
+    } else {
+      var temMovimento = aportes.slice(1).some(function (r) {
+        return r && r[0] && (cleanNumber_(r[2]) || cleanNumber_(r[5]));
+      });
+      if (!temMovimento) problemas.push('Aportes sem movimentações válidas');
+    }
+  }
   if (!temProps) problemas.push('não tem propriedades.json');
   if (!temXlsx) avisos.push('não tem planilha.xlsx (o restore não precisa dela)');
   if (!codigo.length) avisos.push('sem arquivos de código (o restore não precisa deles)');

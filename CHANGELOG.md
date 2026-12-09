@@ -19,6 +19,17 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 2.75.3 · 09/12/2026 — Liquidação Aave, restore e integridade
+
+- **Liquidar a Aave** virou uma operação única no servidor: grava tudo em lote, não transforma a dívida em caixa e não duplica as compras se a resposta se perder.
+- **Restore** com confirmação, trava, validação de `Aportes` não vazio e backup de segurança restaurável pela própria tela.
+- **Excluir movimentação** confere data/valor/quantidade/investidor antes de apagar; duplo clique não apaga a linha seguinte.
+- **Excluir/editar venda** bloqueia quando o caixa ficaria negativo.
+- **Alerta Aave** só marca “já avisei” quando Telegram ou e-mail realmente enviam; falha tenta de novo no próximo ciclo.
+- **Cotação BTC** prioriza a fonte live e trata a aba Moedas como fallback marcado, com faixa de sanidade.
+- **E-mail do DCA** mostra o valor em **US$** (com referência em R$), sem trocar dólar por real.
+- **Compra retroativa em BRL** usa o câmbio do dia; o fiscal calcula custo médio remanescente em vez de somar vendas como negativo.
+
 ## 2.75.2 · 08/12/2026 — Privacidade, reserva especial e DCA
 
 - **Privacidade**: borra também o nome do investidor na lista de movimentações, a coluna “Variação vs hoje” e o rodapé “Com X BTC: cada 1%…” da análise detalhada.
