@@ -14,7 +14,7 @@
 | Telegram não envia | propriedades | `getIntegrationStatus()` |
 | histórico parado | gatilho | `installTriggers_()` / `recordDailySnapshot` |
 | **datas como texto** ou moeda sem formato | restauração antiga (antes da 2.72.0) | rode **Padronizar abas**; da 2.72.0 em diante o restore reaplica o formato sozinho |
-| **DCA não aparece** | a seção só existe com ciclo ativo (aportes dentro da janela) | é normal em instalação nova; o alerta de DCA continua no painel de notificações |
+| **DCA não aparece** | a seção só existe com ciclo ativo (aportes dentro da janela) | é normal em instalação nova; o alerta de DCA continua no Configurações → Notificações |
 
 ## Dashboard
 

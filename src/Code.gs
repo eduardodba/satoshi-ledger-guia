@@ -10,19 +10,21 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '2.75.4',
+  VERSION: '2.76.0',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
     DAILY: 'Histórico Diário',
     MONTHLY: 'Histórico Mensal',
-    CURRENCIES: 'Moedas'
+    CURRENCIES: 'Moedas',
+    RUNS: 'Execuções'
   },
   HEADERS: {
     CONTRIBUTIONS: ['Aporte', 'Token', 'Aporte $', 'Cotação $', 'Cotação R$', 'Qtd', 'Investidor', 'Origem'],
     DAILY: ['Data', 'Saldo USD', 'Saldo R$', 'QTD BTC', 'PM BTC', 'COTAÇÃO BTC'],
     MONTHLY: ['Mês', 'Saldo USD Primeiro Dia (Mês)', 'Saldo USD Último Dia (Mês)', 'Saldo R$ Primeiro Dia (Mês)', 'Saldo R$ Último Dia (Mês)', 'Aporte / Resgate'],
-    CURRENCIES: ['Ativo', 'Cotação', 'Símbolo']
+    CURRENCIES: ['Ativo', 'Cotação', 'Símbolo'],
+    RUNS: ['Data/Hora', 'Tipo', 'Job', 'Status', 'Detalhe', 'Canal', 'Duração (ms)']
   },
   CACHE: {
     MARKET: 'btc_market_v2',
@@ -204,6 +206,7 @@ function setupProject() {
   ensureSheet_(ss, APP.SHEETS.DAILY, APP.HEADERS.DAILY);
   ensureSheet_(ss, APP.SHEETS.MONTHLY, APP.HEADERS.MONTHLY);
   ensureSheet_(ss, APP.SHEETS.CURRENCIES, APP.HEADERS.CURRENCIES);
+  ensureSheet_(ss, APP.SHEETS.RUNS, APP.HEADERS.RUNS);
   ensureOriginColumn_(ss);
   ensureDolarColumn_(ss);
   formatSheets_(ss);
@@ -215,18 +218,32 @@ function setupProject() {
 }
 
 /** Envia um aviso nos canais escolhidos (Telegram e/ou e-mail). */
-function enviarAviso_(canais, textoTelegram, emailOpts) {
+function enviarAviso_(canais, textoTelegram, emailOpts, contexto) {
   var enviados = [];
+  var ctx = contexto || {};
+  var job = ctx.job || 'geral';
+  var nome = ctx.nome || 'Aviso';
+  var detalhe = ctx.detalhe || ((emailOpts && emailOpts.assunto) || nome);
   if (canais && canais.tg && textoTelegram) {
-    try { telegramSendMessage_(textoTelegram); enviados.push('telegram'); }
-    catch (e) { console.warn('Falha no Telegram: ' + e.message); }
+    try {
+      telegramSendMessage_(textoTelegram);
+      enviados.push('telegram');
+      registrarExecucao_('alerta', job, 'entregue', detalhe, 'Telegram');
+    } catch (e) {
+      console.warn('Falha no Telegram: ' + e.message);
+      registrarExecucao_('alerta', job, 'falhou', e.message, 'Telegram');
+    }
   }
   if (canais && canais.email && emailOpts) {
     try {
       var carta = montarEmailCurto_(emailOpts);
       enviarEmailAviso_(carta.assunto, carta.html);
       enviados.push('email');
-    } catch (e) { console.warn('Falha no e-mail: ' + e.message); }
+      registrarExecucao_('alerta', job, 'entregue', detalhe, 'E-mail');
+    } catch (e) {
+      console.warn('Falha no e-mail: ' + e.message);
+      registrarExecucao_('alerta', job, 'falhou', e.message, 'E-mail');
+    }
   }
   return enviados;
 }
@@ -238,6 +255,10 @@ function enviarAviso_(canais, textoTelegram, emailOpts) {
 // no máximo uma vez por dia e quando piora em relação ao último aviso (ou se o
 // último foi há mais de 7 dias).
 function sendAaveLoanAlert() {
+  return executarJob_('aave', 'Alerta de risco Aave', sendAaveLoanAlert_);
+}
+
+function sendAaveLoanAlert_() {
   var canais = avisoCanais_('aave');
   if (!canais.algum) return { ok: true, skipped: true, message: 'Aviso do empréstimo desligado.' };
   var config = getTelegramConfig_();
@@ -304,7 +325,7 @@ function sendAaveLoanAlert() {
     ],
     nota: 'Dá para reduzir o risco reforçando a garantia (mais WBTC) ou quitando parte da dívida. O aviso se repete de hora em hora se a margem piorar.',
     cta: 'Abrir o dashboard'
-  });
+  }, { job: 'aave', nome: 'Alerta de risco Aave', detalhe: 'Margem de liquidação em ' + pt(queda, 1) + '%' });
   // Só marca "já avisei" se pelo menos um canal realmente enviou. Se Telegram
   // e e-mail falharem, o próximo ciclo tenta de novo em vez de sumir 7 dias.
   if (!enviados.length) {
@@ -529,6 +550,18 @@ function formatSheets_(ss) {
 
   var currencies = ss.getSheetByName(APP.SHEETS.CURRENCIES);
   applySheetStandard_(currencies, { columns: Math.max(3, currencies ? currencies.getLastColumn() : 3) });
+
+  var runs = ss.getSheetByName(APP.SHEETS.RUNS);
+  if (runs) {
+    applySheetStandard_(runs, {
+      columns: 7,
+      formats: [
+        { col: 1, fmt: 'dd/MM/yyyy HH:mm:ss' },
+        { col: 7, fmt: '0' }
+      ],
+      widths: [140, 70, 180, 90, 380, 90, 90]
+    });
+  }
 
   // Aba pessoal de renda fixa (fora do app): mesma linguagem visual, colunas
   // preservadas. Datas em texto não são convertidas para não mexer nos dados.
@@ -1220,6 +1253,226 @@ function maskValue_(value) {
   var str = String(value);
   if (str.length <= 4) return '••••';
   return '••••' + str.slice(-4);
+}
+
+// -----------------------------------------------------------------------------
+// AUTOMAÇÕES · REGISTRO DE EXECUÇÕES
+// -----------------------------------------------------------------------------
+
+/** Jobs que aparecem na aba Automações. */
+var AUTOMATION_JOBS = Object.freeze([
+  { id: 'snapshot', nome: 'Snapshot diário', fn: 'recordDailySnapshot', schedule: { type: 'daily', hour: 21 }, expected: 24, warn: 30, red: 36, runNow: true, note: '' },
+  { id: 'backup', nome: 'Backup diário', fn: 'backupDiario', schedule: { type: 'daily', hour: 3 }, expected: 24, warn: 30, red: 36, runNow: true, note: '' },
+  { id: 'dca', nome: 'Alerta de DCA', fn: 'sendWeeklyDcaAlert', schedule: { type: 'weekly', weekday: 3, hour: 13 }, expected: 7 * 24, warn: 7.5 * 24, red: 8 * 24, runNow: false, note: '' },
+  { id: 'weekly', nome: 'Resumo semanal', fn: 'sendWeeklySummary', schedule: { type: 'weekly', weekday: 0, hour: 20 }, expected: 7 * 24, warn: 7.5 * 24, red: 8 * 24, runNow: true, note: '' },
+  { id: 'monthly', nome: 'Relatório mensal', fn: 'sendMonthlyReportIfNeeded', schedule: { type: 'daily', hour: 22 }, expected: 24, warn: 30, red: 36, runNow: false, note: 'Checagem diária às 22h; envia no último dia do mês.' },
+  { id: 'aave', nome: 'Alerta de risco Aave', fn: 'sendAaveLoanAlert', schedule: { type: 'hourly' }, expected: 1, warn: 2, red: 3, runNow: false, note: '' }
+]);
+
+/** Garante a aba Execuções com um cabeçalho legível, mesmo em projetos antigos. */
+function ensureRunSheet_(ss) {
+  var sheet = ensureSheet_(ss, APP.SHEETS.RUNS, APP.HEADERS.RUNS);
+  if (sheet.getLastRow() <= 1) {
+    sheet.getRange(1, 1, 1, 7).setFontWeight('bold').setBackground('#111827').setFontColor('#ffffff');
+    sheet.setFrozenRows(1);
+  }
+  return sheet;
+}
+
+/** Grava uma execução ou entrega de alerta na aba Execuções. Nunca lança. */
+function registrarExecucao_(tipo, job, status, detalhe, canal, duracaoMs) {
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sheet = ensureRunSheet_(ss);
+    var row = sheet.getLastRow() + 1;
+    sheet.getRange(row, 1, 1, 7).setValues([[
+      new Date(),
+      String(tipo || 'job'),
+      String(job || ''),
+      String(status || 'ok'),
+      sanitizeText_(detalhe || '', 300),
+      String(canal || ''),
+      Math.max(0, Math.round(Number(duracaoMs) || 0))
+    ]]);
+    sheet.getRange(row, 1).setNumberFormat('dd/MM/yyyy HH:mm:ss');
+    var total = sheet.getLastRow();
+    if (total > 5001) {
+      try { sheet.deleteRows(2, total - 5000); } catch (ePrune) {}
+    }
+  } catch (e) {
+    console.warn('Falha ao registrar execução: ' + e.message);
+  }
+}
+
+/** Lê as últimas execuções (mais antigas primeiro). */
+function readExecucoes_(ss, limite) {
+  var sheet = ss.getSheetByName(APP.SHEETS.RUNS) || ensureRunSheet_(ss);
+  if (!sheet || sheet.getLastRow() < 2) return [];
+  var last = sheet.getLastRow();
+  var n = Math.min(last - 1, Math.max(1, Number(limite) || 400));
+  var start = last - n + 1;
+  var values = sheet.getRange(start, 1, n, 7).getValues();
+  var tz = getTimeZone_();
+  return values.map(function (r) {
+    if (!r[0]) return null;
+    var d = r[0] instanceof Date ? r[0] : new Date(r[0]);
+    if (isNaN(d.getTime())) return null;
+    return {
+      when: d.toISOString(),
+      whenLabel: Utilities.formatDate(d, tz, 'dd/MM HH:mm'),
+      tipo: String(r[1] || 'job'),
+      job: String(r[2] || ''),
+      status: String(r[3] || ''),
+      detalhe: String(r[4] || ''),
+      canal: String(r[5] || ''),
+      duracaoMs: Number(r[6]) || 0
+    };
+  }).filter(Boolean);
+}
+
+/** Executa um job registrando sucesso/erro e a duração. */
+function executarJob_(jobId, jobName, fn) {
+  var started = Date.now();
+  try {
+    var result = fn();
+    var detail = (result && (result.message || result.mensagem)) || (jobName + ' executado.');
+    var status = 'ok';
+    if (result && (result.success === false || result.sent === false || result.ok === false)) status = 'erro';
+    if (result && result.skipped) detail = 'Ignorado: ' + detail;
+    registrarExecucao_('job', jobId, status, detail, '', Date.now() - started);
+    return result;
+  } catch (e) {
+    registrarExecucao_('job', jobId, 'erro', e.message, '', Date.now() - started);
+    throw e;
+  }
+}
+
+/** Próxima execução prevista, aproximada. */
+function proximaExecucao_(job, now) {
+  var tz = getTimeZone_();
+  var s = job.schedule || {};
+  if (s.type === 'hourly') {
+    return Utilities.formatDate(new Date(now.getTime() + 3600000), tz, 'dd/MM HH:00');
+  }
+  if (s.type === 'daily') {
+    var d = new Date(now.getFullYear(), now.getMonth(), now.getDate(), s.hour, 0, 0);
+    if (d.getTime() <= now.getTime()) d.setDate(d.getDate() + 1);
+    return Utilities.formatDate(d, tz, 'dd/MM HH:mm');
+  }
+  if (s.type === 'weekly') {
+    var w = new Date(now.getFullYear(), now.getMonth(), now.getDate(), s.hour, 0, 0);
+    var diff = (s.weekday - w.getDay() + 7) % 7;
+    w.setDate(w.getDate() + diff);
+    if (w.getTime() <= now.getTime()) w.setDate(w.getDate() + 7);
+    return Utilities.formatDate(w, tz, 'dd/MM HH:mm');
+  }
+  return '';
+}
+
+/** Status de todos os jobs + últimas execuções (inclui entregas de alerta). */
+function getAutomationStatus() {
+  exigirDonoWeb_();
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var runs = readExecucoes_(ss, 500);
+  var handlers = {};
+  try {
+    ScriptApp.getProjectTriggers().forEach(function (t) { handlers[t.getHandlerFunction()] = true; });
+  } catch (e) { console.warn('Gatilhos indisponíveis: ' + e.message); }
+
+  var nomes = {};
+  AUTOMATION_JOBS.forEach(function (j) { nomes[j.id] = j.nome; });
+  nomes.aportes = 'Confirmação de aporte';
+
+  var now = new Date();
+  var jobs = AUTOMATION_JOBS.map(function (j) {
+    var last = null, lastAlert = null;
+    runs.forEach(function (r) {
+      if (r.job !== j.id) return;
+      if (r.tipo === 'job') last = r;
+      else if (r.tipo === 'alerta') lastAlert = r;
+    });
+    var triggerOk = !!handlers[j.fn];
+    var ageH = last ? (now.getTime() - new Date(last.when).getTime()) / 3600000 : null;
+    var light = 'red', statusText = 'Sem gatilho';
+    if (!triggerOk) {
+      light = 'red'; statusText = 'Sem gatilho';
+    } else if (!last) {
+      light = 'red'; statusText = 'Nunca executou';
+    } else if (last.status === 'erro') {
+      light = 'red'; statusText = 'Falhou';
+    } else if (ageH > j.red) {
+      light = 'red'; statusText = 'Não executou — verifique os gatilhos';
+    } else if (ageH > j.expected) {
+      light = 'yellow'; statusText = 'Atrasado';
+    } else {
+      light = 'green'; statusText = 'Ativo';
+    }
+    return {
+      id: j.id,
+      nome: j.nome,
+      triggerOk: triggerOk,
+      light: light,
+      statusText: statusText,
+      ageHours: ageH === null ? null : Math.round(ageH * 10) / 10,
+      last: last,
+      lastAlert: lastAlert,
+      nextRun: triggerOk ? proximaExecucao_(j, now) : '',
+      note: j.note || '',
+      runNow: !!j.runNow
+    };
+  });
+
+  var history = runs.slice(-20).reverse().map(function (r) {
+    return {
+      when: r.when,
+      whenLabel: r.whenLabel,
+      tipo: r.tipo,
+      job: r.job,
+      jobNome: nomes[r.job] || r.job || 'Sistema',
+      status: r.status,
+      detalhe: r.detalhe,
+      canal: r.canal,
+      duracaoMs: r.duracaoMs
+    };
+  });
+
+  return {
+    success: true,
+    jobs: jobs,
+    history: history,
+    summary: {
+      total: jobs.length,
+      green: jobs.filter(function (j) { return j.light === 'green'; }).length,
+      yellow: jobs.filter(function (j) { return j.light === 'yellow'; }).length,
+      red: jobs.filter(function (j) { return j.light === 'red'; }).length
+    },
+    generatedAt: new Date().toISOString(),
+    timezone: getTimeZone_()
+  };
+}
+
+/** Executa agora um job seguro (snapshot, backup, resumo semanal). */
+function runAutomationNow(jobId) {
+  exigirDonoWeb_();
+  var id = String(jobId || '');
+  if (id === 'snapshot') return recordDailySnapshot();
+  if (id === 'backup') return backupDiario();
+  if (id === 'weekly') return sendWeeklySummary();
+  throw new Error('Este job não pode ser executado manualmente.');
+}
+
+/** Recria os gatilhos faltantes (idempotente). */
+function reinstalarGatilhos() {
+  exigirDonoWeb_();
+  var created = [], failed = [];
+  try {
+    var r = installTriggers_();
+    created = (r && r.created) || [];
+    failed = (r && r.failed) || [];
+  } catch (e) { failed.push(e.message); }
+  try { if (garantirTriggerBackup_()) created.push('backupDiario'); } catch (e2) { failed.push('backupDiario: ' + e2.message); }
+  try { ensureAaveTrigger_(); } catch (e3) { failed.push('sendAaveLoanAlert: ' + e3.message); }
+  return { success: failed.length === 0, created: created, failed: failed, status: getAutomationStatus() };
 }
 
 // -----------------------------------------------------------------------------
@@ -2228,6 +2481,10 @@ function preencherBuracosDiarios_(ss, limite) {
 }
 
 function recordDailySnapshot() {
+  return executarJob_('snapshot', 'Snapshot diário', recordDailySnapshot_);
+}
+
+function recordDailySnapshot_() {
   var lock = LockService.getScriptLock();
   lock.waitLock(30000);
   try {
@@ -3739,6 +3996,10 @@ function dcaWeeklyMessage_(plan, market) {
  * Usa o halving AO VIVO (altura real do bloco) para a decisão de período.
  */
 function sendWeeklyDcaAlert() {
+  return executarJob_('dca', 'Alerta de DCA', sendWeeklyDcaAlert_);
+}
+
+function sendWeeklyDcaAlert_() {
   var canais = avisoCanais_('dca');
   if (!canais.algum) return { skipped: true, message: 'Alerta de DCA desativado nas notificações.' };
   var config = getTelegramConfig_();
@@ -3763,7 +4024,7 @@ function sendWeeklyDcaAlert() {
 
   // Dentro da janela, mas sem caixa normal: avisa para registrar o caixa.
   if (plan.reason === 'no-cash' && plan.inWindow) {
-    enviarAviso_(canais, [
+    var enviadosSemCaixa = enviarAviso_(canais, [
       '<b>₿ SATOSHI LEDGER · DCA SEM CAIXA</b>',
       '',
       'Você está em período de DCA, mas o <b>caixa normal está zerado</b>.',
@@ -3776,8 +4037,8 @@ function sendWeeklyDcaAlert() {
       sub: 'você está em período de DCA, mas não há caixa para o aporte da semana',
       linhas: [['Caixa normal', formatMoney_(plan.cashUsd || 0, 'BRL')], ['Caixa especial', formatMoney_(plan.specialUsd || 0, 'BRL')]],
       nota: 'Ajuste o caixa no card de Patrimônio (lápis) para voltar a ter aporte semanal.'
-    });
-    return { success: true, message: 'Aviso de caixa vazio enviado.' };
+    }, { job: 'dca', nome: 'Alerta de DCA', detalhe: 'Caixa normal zerado' });
+    return { success: enviadosSemCaixa.length > 0, sent: enviadosSemCaixa.length > 0, message: enviadosSemCaixa.length ? 'Aviso de caixa vazio enviado.' : 'Nenhum canal entregou o aviso de caixa vazio.' };
   }
   if (!plan.active) return { skipped: true, message: 'Fora da janela de DCA (' + plan.reason + ').' };
 
@@ -3789,7 +4050,7 @@ function sendWeeklyDcaAlert() {
   var faltam = Math.max(0, Number(plan.weeksRemaining) || 0);
   var semanas = 'faltam ' + faltam + (faltam === 1 ? ' semana' : ' semanas');
   var fxEmail = cleanNumber_(market && market.usdBrl) || 0;
-  enviarAviso_(canais, dcaWeeklyMessage_(plan, market), {
+  var enviadosDca = enviarAviso_(canais, dcaWeeklyMessage_(plan, market), {
     assunto: 'Faltam ' + formatMoney_(plan.suggestedUsd, 'USD') + ' para fechar a semana',
     kicker: 'DCA · ' + semanas,
     titulo: 'DCA da semana',
@@ -3802,12 +4063,16 @@ function sendWeeklyDcaAlert() {
       ['Equivale a', formatNumber_(plan.suggestedBtc || 0, 8) + ' BTC']
     ].concat(fxEmail > 0 ? [['Referência em reais', formatMoney_(plan.suggestedUsd * fxEmail, 'BRL')]] : []),
     nota: 'O valor principal está em <b>dólar (US$)</b>. Registre como compra com origem <b>Caixa</b> em Movimentações. Se já aportou e não quer repetir, ignore este e-mail.'
-  });
-  return { success: true, message: 'Aporte da semana enviado.' };
+  }, { job: 'dca', nome: 'Alerta de DCA', detalhe: 'Faltam ' + formatMoney_(plan.suggestedUsd, 'USD') });
+  return { success: enviadosDca.length > 0, sent: enviadosDca.length > 0, message: enviadosDca.length ? 'Aporte da semana enviado.' : 'Nenhum canal entregou o alerta de DCA.' };
 }
 
 /** Resumo semanal (domingo à noite) — Telegram. Respeita o interruptor do tipo. */
 function sendWeeklySummary() {
+  return executarJob_('weekly', 'Resumo semanal', sendWeeklySummary_);
+}
+
+function sendWeeklySummary_() {
   var canais = avisoCanais_('weekly');
   if (!canais.algum) return { skipped: true, message: 'Resumo semanal desativado nas notificações.' };
   var config = getTelegramConfig_();
@@ -3854,7 +4119,7 @@ function sendWeeklySummary() {
     'Aportado na semana: <b>' + formatMoney_(aportado, 'USD') + '</b>' + (semana.length ? ' em ' + semana.length + (semana.length === 1 ? ' aporte' : ' aportes') : ''),
     'DCA: ' + dcaTxt
   ];
-  enviarAviso_(canais, linhas.join('\n'), {
+  var enviadosSemana = enviarAviso_(canais, linhas.join('\n'), {
     assunto: 'Sua semana: ' + formatMoney_(pos.marketValueUsd, 'BRL') + (varPct === null ? '' : ' (' + (varPct >= 0 ? '+' : '') + formatNumber_(varPct, 1) + '%)'),
     kicker: 'Resumo semanal',
     titulo: 'A semana em números',
@@ -3870,8 +4135,8 @@ function sendWeeklySummary() {
       ['DCA', dcaTxt]
     ],
     nota: 'O resumo completo fica no dashboard, em Movimentações e nos gráficos.'
-  });
-  return { success: true, message: 'Resumo semanal enviado.' };
+  }, { job: 'weekly', nome: 'Resumo semanal', detalhe: 'Sua semana' });
+  return { success: enviadosSemana.length > 0, sent: enviadosSemana.length > 0, message: enviadosSemana.length ? 'Resumo semanal enviado.' : 'Nenhum canal entregou o resumo semanal.' };
 }
 
 /** Confirmação curta no Telegram a cada movimentação registrada (opcional). */
@@ -3901,7 +4166,7 @@ function notificarAporte_(contributions, item) {
         ['Posição agora', Number(pos.quantityBtc).toFixed(8) + ' BTC']
       ],
       nota: 'Se lançou por engano, edite ou exclua em <b>Movimentações</b> — o histórico se recalcula sozinho.'
-    });
+    }, { job: 'aportes', nome: 'Confirmação de aporte', detalhe: (venda ? 'Venda registrada' : 'Aporte registrado') + ' · ' + formatMoney_(Math.abs(item.amountUsd), 'USD') });
   } catch (e) {
     console.warn('notificarAporte_ falhou: ' + e.message);
   }
@@ -3909,16 +4174,26 @@ function notificarAporte_(contributions, item) {
 
 /** Botão de teste do modal de ajuda: envia uma mensagem de teste ao Telegram. */
 function sendDcaTestAlert() {
+  exigirDonoWeb_();
   var config = getTelegramConfig_();
-  if (!config.token || !config.chatId) return { success: false, message: 'Configure o Telegram no painel de Integrações primeiro.' };
-  var r = buildLiveDcaPlan_();
-  var plan = r.plan;
-  if (plan.active) {
-    telegramSendMessage_('<b>₿ SATOSHI LEDGER · TESTE</b>\n\n' + dcaWeeklyMessage_(plan, r.market));
-  } else {
-    telegramSendMessage_('<b>₿ SATOSHI LEDGER · TESTE</b>\n\nAlerta de teste. Status do DCA: <code>' + plan.reason + '</code>.');
+  if (!config.token || !config.chatId) {
+    registrarExecucao_('alerta', 'dca', 'falhou', 'Telegram não configurado (teste)', 'Telegram');
+    return { success: false, message: 'Configure o Telegram no painel de Configurações primeiro.' };
   }
-  return { success: true, message: 'Alerta de teste enviado ao Telegram.' };
+  try {
+    var r = buildLiveDcaPlan_();
+    var plan = r.plan;
+    if (plan.active) {
+      telegramSendMessage_('<b>₿ SATOSHI LEDGER · TESTE</b>\n\n' + dcaWeeklyMessage_(plan, r.market));
+    } else {
+      telegramSendMessage_('<b>₿ SATOSHI LEDGER · TESTE</b>\n\nAlerta de teste. Status do DCA: <code>' + plan.reason + '</code>.');
+    }
+    registrarExecucao_('alerta', 'dca', 'entregue', 'Teste de alerta DCA', 'Telegram');
+    return { success: true, message: 'Alerta de teste enviado ao Telegram.' };
+  } catch (e) {
+    registrarExecucao_('alerta', 'dca', 'falhou', e.message, 'Telegram');
+    throw e;
+  }
 }
 
 // -----------------------------------------------------------------------------
@@ -3926,6 +4201,10 @@ function sendDcaTestAlert() {
 // -----------------------------------------------------------------------------
 
 function sendMonthlyReportIfNeeded() {
+  return executarJob_('monthly', 'Relatório mensal', sendMonthlyReportIfNeeded_);
+}
+
+function sendMonthlyReportIfNeeded_() {
   if (!notifLigada_('monthly')) return { success: true, skipped: true, message: 'Relatório mensal desativado nas notificações.' };
   var now = new Date();
   var tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
@@ -3948,12 +4227,18 @@ function sendMonthlyReportIfNeeded() {
  */
 function sendMonthlyReport(mes) {
   var alvo = mes || Utilities.formatDate(new Date(), getTimeZone_(), 'yyyy-MM');
-  var envio = enviarEmailRelatorioMensal(alvo);
-  return {
-    success: true,
-    message: 'Relatório de ' + alvo + ' enviado por email para ' + envio.enviadoPara + '.',
-    email: envio
-  };
+  try {
+    var envio = enviarEmailRelatorioMensal(alvo);
+    registrarExecucao_('alerta', 'monthly', 'entregue', 'Relatório mensal ' + alvo, 'E-mail');
+    return {
+      success: true,
+      message: 'Relatório de ' + alvo + ' enviado por email para ' + envio.enviadoPara + '.',
+      email: envio
+    };
+  } catch (e) {
+    registrarExecucao_('alerta', 'monthly', 'falhou', e.message, 'E-mail');
+    throw e;
+  }
 }
 
 function telegramSendMessage_(text) {
@@ -4235,6 +4520,10 @@ function limparBackupsAntigos_(pasta) {
 
 /** Backup completo: um zip por dia. */
 function backupDiario() {
+  return executarJob_('backup', 'Backup diário', backupDiario_);
+}
+
+function backupDiario_() {
   try { garantirTriggerBackup_(); } catch (e) {}
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var pasta = pastaBackup_();
@@ -4347,7 +4636,7 @@ function abrirBackup() {
  * Devolve {ok, mensagem}.
  */
 /** Abas que o restore pode tocar. O resto nunca é sobrescrito. */
-var RESTORE_ABAS = Object.freeze(['Aportes', 'Histórico Diário', 'Histórico Mensal', 'Moedas', 'IRPF', 'Aave Histórico']);
+var RESTORE_ABAS = Object.freeze(['Aportes', 'Histórico Diário', 'Histórico Mensal', 'Moedas', 'IRPF', 'Aave Histórico', 'Execuções']);
 
 /** Converte "2026-12-07T03:00:00.000Z" de volta para Date. */
 function reidratarData_(v) {

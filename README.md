@@ -47,6 +47,7 @@ assinatura, nenhum servidor, nenhum cartão de crédito — só uma conta Google
 | **Análise detalhada** | insights da carteira, do DCA e projeção de cenários |
 | **Modo fiscal** | controle separado do que você declara à Receita |
 | **Notificações** | cada aviso escolhe o canal: Telegram, e-mail ou os dois |
+| **Automações** | status dos jobs, última execução, histórico e “Executar agora” |
 | **Backup automático** | todo dia às 3h, zip único na pasta `Backup`, retenção de 7 dias |
 | **Restauração** | valida e restaura qualquer dia, com backup do estado atual antes |
 | **Privacidade** | borra valores, gráficos, DCA, régua e empréstimo com um clique |
@@ -250,9 +251,9 @@ um resumo mensal.
 2. Mande uma mensagem qualquer para o seu bot.
 3. Descubra seu **chat id** abrindo:
    `https://api.telegram.org/bot<SEU_TOKEN>/getUpdates` e procure `"chat":{"id":...}`.
-4. No dashboard, clique no ícone de **sino** (Notificações) e cole o token e o
+4. No dashboard, clique na **engrenagem** (Configurações) → aba **Notificações** e cole o token e o
    chat id. Salve — é o mesmo painel onde você liga/desliga cada tipo de aviso.
-5. Teste pelo menu da planilha: **₿ Satoshi Ledger → Enviar alerta de teste**.
+5. Teste pela aba **Notificações** (botão **Enviar alerta de teste**) ou pelo menu da planilha: **₿ Satoshi Ledger → Enviar alerta de teste**.
 
 📖 [`docs/06-telegram.md`](docs/06-telegram.md) — inclui como criar o bot do zero.
 
@@ -359,9 +360,13 @@ Todas as capturas abaixo usam o **tema escuro** e **dados fictícios** — nenhu
 
 ![Análise](images/pc-analise.jpg)
 
-**Notificações** (ícone de sino no topo) — cada aviso escolhe o canal
+**Configurações** (engrenagem no topo) — aba **Notificações**: cada aviso escolhe o canal
 
 ![Notificações](images/pc-notificacoes.jpg)
+
+Aba **Automações**: semáforo, última execução e histórico dos jobs
+
+![Automações](images/pc-automacoes.jpg)
 
 **Empréstimo Aave** (só aparece se você cadastrar um)
 

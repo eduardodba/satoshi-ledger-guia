@@ -62,11 +62,11 @@ Pela planilha: menu **₿ Satoshi Ledger → Enviar relatório mensal por email*
 
 Se a mensagem chegar, está pronto.
 
-## Painel de notificações (no dashboard)
+## Configurações → Notificações (no dashboard)
 
 ![Painel de notificações](../images/pc-notificacoes.jpg)
 
-Clique no ícone de **sino** no topo do dashboard. O painel tem duas partes:
+Clique na **engrenagem** no topo do dashboard e abra a aba **Notificações**. O painel tem duas partes:
 
 **Canais**
 

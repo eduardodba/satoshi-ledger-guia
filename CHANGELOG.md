@@ -19,6 +19,19 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 2.76.0 · 09/12/2026 — Configurações e histórico de automações
+
+- **Sino → engrenagem**: o modal virou **Configurações**, com as abas **Notificações** e **Automações**.
+- **Notificações** mantém canais, tipos de aviso e o alerta de teste.
+- **Automações** lista os jobs (snapshot, backup, DCA, resumo semanal, relatório mensal e risco Aave) com:
+  - semáforo (ativo, atrasado, falhou, nunca executou ou sem gatilho);
+  - última execução, resultado, próxima prevista e último alerta por canal;
+  - histórico das últimas execuções, incluindo entregas/falhas de Telegram e e-mail.
+- **Aba Execuções** na planilha registra cada job e cada entrega de alerta; o histórico é podado em 5.000 linhas.
+- **Executar agora** para snapshot, backup e resumo semanal, com confirmação.
+- **Reinstalar gatilhos** quando algum job estiver sem gatilho.
+- O alerta de teste e os envios de DCA, resumo, Aave, aporte e relatório mensal agora registram o resultado por canal.
+
 ## 2.75.4 · 09/12/2026 — Ajuste visual
 
 - Campo **“Total emprestado (US$)”** sem o tracejado; ao focar, aparece uma linha sólida discreta.

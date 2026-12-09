@@ -31,7 +31,7 @@ são criados **seis** gatilhos: cinco em `installTriggers_()` e o do backup em
 
 Você **não precisa criar nada à mão** se usou o `setupProject`. Os seis já estão
 ativos (o resumo semanal e o alerta do Aave só enviam se estiverem ligados no
-painel de notificações).
+Configurações → Notificações).
 
 ## Como conferir
 
