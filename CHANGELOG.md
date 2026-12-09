@@ -19,6 +19,14 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 2.83.1 · 09/12/2026 — Dados por investidor no Aave e no DCA
+
+- **Aave**: empréstimo, dívida, health/liquidação e pontos de colateral respeitam o investidor selecionado.
+- Se o investidor não tem lotes na Aave, o card e os pontos no gráfico BTC × preço médio não aparecem.
+- A dívida é rateada pelo valor dos lotes quando o empréstimo é compartilhado.
+- **DCA**: ciclos, aportes, gráficos, “depois da janela” e alvo de venda filtrados pelo investidor.
+- Visão de investidor específico na Aave é somente leitura; editar/liquidar fica em “Todos”.
+
 ## 2.83.0 · 09/12/2026 — Aviso de falha em automação e ajustes do Aave
 
 - **Notificações**: novo tipo “Falha em automação”, com canais Telegram/e-mail e teste.

@@ -2232,8 +2232,24 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     if(!nomes.length)nomes.push('Principal');
     return nomes.sort(function(a,b){return a.localeCompare(b,'pt-BR')});
   }
-  function aaveCalc_(){
+  function aaveLoanForInvestor_(){
     const loan=state.data&&state.data.aaveLoan;
+    if(!loan)return null;
+    if(state.investor==='all')return loan;
+    const lots=(loan.lots||[]).filter(function(l){return (l.investor||loan.investor||'Principal')===state.investor});
+    if(!lots.length)return null;
+    const usdOf=function(l){return n(l.usd)>0?n(l.usd):n(l.btc)*n(l.price)};
+    const totalUsd=(loan.lots||[]).reduce(function(s2,l){return s2+usdOf(l)},0);
+    const partUsd=lots.reduce(function(s2,l){return s2+usdOf(l)},0);
+    const ratio=totalUsd>0?Math.max(0,Math.min(1,partUsd/totalUsd)):1;
+    const out=Object.assign({},loan,{lots:lots,investor:state.investor});
+    out.borrowedUsd=n(loan.borrowedUsd)*ratio;
+    out.debtUsd=n(loan.debtUsd)*ratio;
+    out.debtCalibratedUsd=n(loan.debtCalibratedUsd)*ratio;
+    return out;
+  }
+  function aaveCalc_(){
+    const loan=aaveLoanForInvestor_();
     if(!loan)return null;
     const m=state.data.market||{},price=n(m.btcUsd),fx=n(m.usdBrl)||1;
     const lots=aaveLots_(loan);
@@ -2264,8 +2280,15 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     const cur=aaveCur_();
     if(sec)sec.classList.toggle('empty',!c);
     const act=$('aaveActions');
-    if(act)act.style.display=c?'flex':'none';
+    if(act)act.style.display=(c&&state.investor==='all')?'flex':'none';
     if(!c){
+      if(state.investor!=='all'){
+        if(sec)sec.classList.add('hidden');
+        if(act)act.style.display='none';
+        el.innerHTML='';
+        return;
+      }
+      if(sec)sec.classList.remove('hidden');
       el.innerHTML='<article class="card av-empty"><div class="av-empty-tx"><strong>Empréstimo Aave <button type="button" class="aave-help-btn" onclick="openAaveHelp()" title="Como funciona o empréstimo" aria-label="Como funciona o empréstimo">?</button></strong><span>Tudo o que está na Aave é colateral: informe cada aporte com data, BTC, valor em US$ e a origem (supply ou empréstimo). O resto é calculado.</span></div><button class="soft-btn" onclick="openAaveModal()">Cadastrar empréstimo</button></article>';
       return;
     }
@@ -2787,7 +2810,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   function raioPonto_(ctx){
     return (ctx.raw && ctx.raw.raio) || BOLHA_MIN;
   }
-  function renderPriceChart(target){const key=target?'full':'price';destroyChart(key);const h=state.view.history,idx={},curr=state.currency==='BRL'?'BRL':'USD',mult=curr==='BRL'?state.data.market.usdBrl:1;h.forEach((d,i)=>idx[d.date]=i);const buys=[],sells=[];(function(){const g={};state.view.transactions.forEach(function(t){if(idx[t.date]===undefined)return;if(isAdjustment(t)||isCoinAdjustment(t))return;const q=Math.abs(n(t.quantity)),preco=n(t.priceUsd),amt=Math.abs(n(t.amountUsd));if(!(q>0)&&!(preco>0))return;const k=(n(t.amountUsd)>=0?'b':'s')+'|'+t.date;const a=g[k]||(g[k]={date:t.date,buy:n(t.amountUsd)>=0,valor:0,qtd:0,count:0,precoSoma:0,precoN:0});a.valor+=amt;a.qtd+=q;a.count++;if(preco>0){a.precoSoma+=preco;a.precoN++}});Object.keys(g).forEach(function(k){const a=g[k];const preco=a.qtd>0?a.valor/a.qtd:(a.precoN>0?a.precoSoma/a.precoN:0);if(!(preco>0))return;const ponto={x:idx[a.date],y:preco*mult,tx:{amountUsd:a.valor||preco*a.qtd,quantity:a.qtd,count:a.count,date:a.date},volume:a.valor||preco*a.qtd};(a.buy?buys:sells).push(ponto)})})();const colat=(function(){const loan=state.data&&state.data.aaveLoan;if(!loan||!loan.lots)return [];const g={};loan.lots.forEach(function(l){if(!l.date||idx[l.date]===undefined||!(n(l.btc)>0&&(n(l.usd)>0||n(l.price)>0)))return;const a=g[l.date]||(g[l.date]={date:l.date,btc:0,valor:0,count:0});a.btc+=n(l.btc);a.valor+=n(l.usd)>0?n(l.usd):n(l.btc)*n(l.price);a.count++});return Object.keys(g).map(function(d){const a=g[d];return {x:idx[a.date],y:(a.valor/a.btc)*mult,tx:null,colat:true,qty:a.btc,volume:a.valor,count:a.count}});})();const pmSerie=(function(){if(!state.view.transactions||!state.view.transactions.length)return h.map(function(d){return n(d.averagePrice)?n(d.averagePrice)*mult:null});const txs=state.view.transactions.filter(function(t){return !isAdjustment(t)}).slice().sort(function(a,b){return a.date.localeCompare(b.date)||(a.row||0)-(b.row||0)});let qtd=0,custo=0,pi=0;return h.map(function(d){while(pi<txs.length&&txs[pi].date<=d.date){const t=txs[pi++];if(isCoinAdjustment(t)){const pm=qtd>0?custo/qtd:0;qtd=Math.max(0,qtd+n(t.quantity));custo=pm*qtd;continue}const q=n(t.quantity),amt=n(t.amountUsd);if(q>0&&amt>0){qtd+=q;custo+=amt}else if(q<0||amt<0){const sq=Math.min(Math.abs(q),Math.max(0,qtd));const ac=qtd>0?custo/qtd:0;qtd=Math.max(0,qtd-sq);custo=Math.max(0,custo-ac*sq)}}return qtd>0?custo/qtd*mult:null});})();const movimentos=buys.concat(sells).concat(colat),refVolume=mediana_(movimentos.map(p=>p.volume));movimentos.forEach(p=>{p.raio=raioBolha_(p.volume,refVolume)});const opts=baseChartOptions();opts.interaction={mode:'nearest',intersect:false};opts.scales.x={type:'linear',min:0,max:Math.max(0,h.length-1),grid:{display:false},ticks:{color:chartColors().text,font:{size:9},maxTicksLimit:8,callback:v=>h[Math.round(v)]?fmtDate(h[Math.round(v)].date):''}};opts.scales.y.ticks.callback=v=>compactDirect(v,curr);opts.plugins.legend={display:false};opts.plugins.tooltip.callbacks={title:items=>{const i=Math.round(items[0].parsed.x);return h[i]?fmtDate(h[i].date):''},label:ctx=>{if(ctx.raw.tx)return['Total: '+money(Math.abs(ctx.raw.tx.amountUsd),curr),'Quantidade: '+Math.abs(ctx.raw.tx.quantity).toFixed(8)+' BTC','PM pago: '+directMoney(ctx.parsed.y,curr)].concat(ctx.raw.tx.count>1?[ctx.raw.tx.count+' registros no dia']:[]);if(ctx.raw.colat)return['Colateral: '+money(ctx.raw.volume,curr),'Quantidade: '+ctx.raw.qty.toFixed(8)+' BTC','PM pago: '+directMoney(ctx.parsed.y,curr),'vira compra quando liquidar'].concat(ctx.raw.count>1?[ctx.raw.count+' lotes no dia']:[]);return ctx.dataset.label+': '+directMoney(ctx.parsed.y,curr)}};const datasets=[{label:'BTC',data:h.map((d,i)=>({x:i,y:n(d.btcPrice)*mult})),borderColor:'#f59e0b',backgroundColor:'rgba(245,158,11,.06)',fill:true,pointRadius:0,borderWidth:2,tension:.25},{label:'Preço médio',data:h.map((d,i)=>({x:i,y:pmSerie[i]})),borderColor:'#a78bfa',borderDash:[5,5],pointRadius:0,borderWidth:1.6},{label:'Compra',type:'scatter',data:buys,backgroundColor:'#20c997',borderColor:'#fff',borderWidth:1.5,pointRadius:raioPonto_,pointHoverRadius:ctx=>raioPonto_(ctx)+3,pointHitRadius:6},{label:'Venda',type:'scatter',data:sells,backgroundColor:'#fb6476',borderColor:'#fff',borderWidth:1.5,pointRadius:raioPonto_,pointHoverRadius:ctx=>raioPonto_(ctx)+3,pointHitRadius:6},{label:'Colateral',type:'scatter',data:colat,backgroundColor:'#a78bfa',borderColor:'#fff',borderWidth:1.5,pointRadius:raioPonto_,pointHoverRadius:ctx=>raioPonto_(ctx)+3,pointHitRadius:6}];const lg=$('priceLegendColl');if(lg&&!target)lg.style.display=colat.length?'':'none';state.charts[key]=new Chart($(target||'priceChart'),{type:'line',data:{datasets},plugins:target?[RULER_PLUGIN]:[],options:opts});
+  function renderPriceChart(target){const key=target?'full':'price';destroyChart(key);const h=state.view.history,idx={},curr=state.currency==='BRL'?'BRL':'USD',mult=curr==='BRL'?state.data.market.usdBrl:1;h.forEach((d,i)=>idx[d.date]=i);const buys=[],sells=[];(function(){const g={};state.view.transactions.forEach(function(t){if(idx[t.date]===undefined)return;if(isAdjustment(t)||isCoinAdjustment(t))return;const q=Math.abs(n(t.quantity)),preco=n(t.priceUsd),amt=Math.abs(n(t.amountUsd));if(!(q>0)&&!(preco>0))return;const k=(n(t.amountUsd)>=0?'b':'s')+'|'+t.date;const a=g[k]||(g[k]={date:t.date,buy:n(t.amountUsd)>=0,valor:0,qtd:0,count:0,precoSoma:0,precoN:0});a.valor+=amt;a.qtd+=q;a.count++;if(preco>0){a.precoSoma+=preco;a.precoN++}});Object.keys(g).forEach(function(k){const a=g[k];const preco=a.qtd>0?a.valor/a.qtd:(a.precoN>0?a.precoSoma/a.precoN:0);if(!(preco>0))return;const ponto={x:idx[a.date],y:preco*mult,tx:{amountUsd:a.valor||preco*a.qtd,quantity:a.qtd,count:a.count,date:a.date},volume:a.valor||preco*a.qtd};(a.buy?buys:sells).push(ponto)})})();const colat=(function(){const loan=state.data&&state.data.aaveLoan;if(!loan||!loan.lots)return [];const g={};loan.lots.forEach(function(l){if(state.investor!=='all'&&(l.investor||loan.investor)!==state.investor)return;if(!l.date||idx[l.date]===undefined||!(n(l.btc)>0&&(n(l.usd)>0||n(l.price)>0)))return;const a=g[l.date]||(g[l.date]={date:l.date,btc:0,valor:0,count:0});a.btc+=n(l.btc);a.valor+=n(l.usd)>0?n(l.usd):n(l.btc)*n(l.price);a.count++});return Object.keys(g).map(function(d){const a=g[d];return {x:idx[a.date],y:(a.valor/a.btc)*mult,tx:null,colat:true,qty:a.btc,volume:a.valor,count:a.count}});})();const pmSerie=(function(){if(!state.view.transactions||!state.view.transactions.length)return h.map(function(d){return n(d.averagePrice)?n(d.averagePrice)*mult:null});const txs=state.view.transactions.filter(function(t){return !isAdjustment(t)}).slice().sort(function(a,b){return a.date.localeCompare(b.date)||(a.row||0)-(b.row||0)});let qtd=0,custo=0,pi=0;return h.map(function(d){while(pi<txs.length&&txs[pi].date<=d.date){const t=txs[pi++];if(isCoinAdjustment(t)){const pm=qtd>0?custo/qtd:0;qtd=Math.max(0,qtd+n(t.quantity));custo=pm*qtd;continue}const q=n(t.quantity),amt=n(t.amountUsd);if(q>0&&amt>0){qtd+=q;custo+=amt}else if(q<0||amt<0){const sq=Math.min(Math.abs(q),Math.max(0,qtd));const ac=qtd>0?custo/qtd:0;qtd=Math.max(0,qtd-sq);custo=Math.max(0,custo-ac*sq)}}return qtd>0?custo/qtd*mult:null});})();const movimentos=buys.concat(sells).concat(colat),refVolume=mediana_(movimentos.map(p=>p.volume));movimentos.forEach(p=>{p.raio=raioBolha_(p.volume,refVolume)});const opts=baseChartOptions();opts.interaction={mode:'nearest',intersect:false};opts.scales.x={type:'linear',min:0,max:Math.max(0,h.length-1),grid:{display:false},ticks:{color:chartColors().text,font:{size:9},maxTicksLimit:8,callback:v=>h[Math.round(v)]?fmtDate(h[Math.round(v)].date):''}};opts.scales.y.ticks.callback=v=>compactDirect(v,curr);opts.plugins.legend={display:false};opts.plugins.tooltip.callbacks={title:items=>{const i=Math.round(items[0].parsed.x);return h[i]?fmtDate(h[i].date):''},label:ctx=>{if(ctx.raw.tx)return['Total: '+money(Math.abs(ctx.raw.tx.amountUsd),curr),'Quantidade: '+Math.abs(ctx.raw.tx.quantity).toFixed(8)+' BTC','PM pago: '+directMoney(ctx.parsed.y,curr)].concat(ctx.raw.tx.count>1?[ctx.raw.tx.count+' registros no dia']:[]);if(ctx.raw.colat)return['Colateral: '+money(ctx.raw.volume,curr),'Quantidade: '+ctx.raw.qty.toFixed(8)+' BTC','PM pago: '+directMoney(ctx.parsed.y,curr),'vira compra quando liquidar'].concat(ctx.raw.count>1?[ctx.raw.count+' lotes no dia']:[]);return ctx.dataset.label+': '+directMoney(ctx.parsed.y,curr)}};const datasets=[{label:'BTC',data:h.map((d,i)=>({x:i,y:n(d.btcPrice)*mult})),borderColor:'#f59e0b',backgroundColor:'rgba(245,158,11,.06)',fill:true,pointRadius:0,borderWidth:2,tension:.25},{label:'Preço médio',data:h.map((d,i)=>({x:i,y:pmSerie[i]})),borderColor:'#a78bfa',borderDash:[5,5],pointRadius:0,borderWidth:1.6},{label:'Compra',type:'scatter',data:buys,backgroundColor:'#20c997',borderColor:'#fff',borderWidth:1.5,pointRadius:raioPonto_,pointHoverRadius:ctx=>raioPonto_(ctx)+3,pointHitRadius:6},{label:'Venda',type:'scatter',data:sells,backgroundColor:'#fb6476',borderColor:'#fff',borderWidth:1.5,pointRadius:raioPonto_,pointHoverRadius:ctx=>raioPonto_(ctx)+3,pointHitRadius:6},{label:'Colateral',type:'scatter',data:colat,backgroundColor:'#a78bfa',borderColor:'#fff',borderWidth:1.5,pointRadius:raioPonto_,pointHoverRadius:ctx=>raioPonto_(ctx)+3,pointHitRadius:6}];const lg=$('priceLegendColl');if(lg&&!target)lg.style.display=colat.length?'':'none';state.charts[key]=new Chart($(target||'priceChart'),{type:'line',data:{datasets},plugins:target?[RULER_PLUGIN]:[],options:opts});
     if(target){const ch=state.charts[key];ch.$dates=h.map(d=>fmtDate(d.date));ch.$tipo='preco';ligarRegua_(ch);if(state.ruler.on){opts.plugins.tooltip.enabled=false;ch.options.plugins.tooltip.enabled=false;ch.update('none');}}}
   function renderMonthlyChart(target){const key='full';destroyChart(key);const m=monthlyInRange(state.view.monthly),opts=baseChartOptions();opts.scales.y.ticks.callback=v=>v.toFixed(0)+'%';opts.plugins.tooltip.callbacks={label:ctx=>'Retorno: '+pct(ctx.parsed.y)};state.charts[key]=new Chart($(target||'monthlyChart'),{type:'bar',data:{labels:m.map(x=>monthName(x.month,true)),datasets:[{data:m.map(x=>x.ret||0),backgroundColor:m.map(x=>n(x.ret)>=0?'rgba(32,201,151,.72)':'rgba(251,100,118,.72)'),borderColor:m.map(x=>n(x.ret)>=0?'#20c997':'#fb6476'),borderWidth:1,borderRadius:6}]},options:opts})}
 
@@ -3367,9 +3390,40 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     state.view.dca=oldDca;state.view.transactions=oldTx;state.dcaSellPlan=oldSell;
   }
 
+  function dcaPlanForInvestor_(plan){
+    if(!plan||state.investor==='all')return plan;
+    const txs=(state.data.contributions||[]).filter(function(t){return t.investor===state.investor&&!isAdjustment(t)&&!isCoinAdjustment(t)});
+    const end=plan.windowEndIso||'';
+    const after=txs.filter(function(t){return n(t.amountUsd)>0&&n(t.quantity)>0&&(!end||t.date>end)});
+    return Object.assign({},plan,{
+      afterWindowCount:after.length,
+      afterWindowUsd:after.reduce(function(s2,t){return s2+n(t.amountUsd)},0),
+      afterWindowBtc:after.reduce(function(s2,t){return s2+n(t.quantity)},0),
+      afterWindowLastIso:after.length?after[after.length-1].date:''
+    });
+  }
+  function dcaSellPlanForInvestor_(sp){
+    if(!sp||state.investor==='all')return sp;
+    const tx=(state.view&&state.view.transactions||[]).filter(function(t){return !isAdjustment(t)&&!isCoinAdjustment(t)});
+    const pos=n(state.view&&state.view.position&&state.view.position.qty);
+    const posAtStart=sp.windowStartIso?dcaPositionAt_(tx,sp.windowStartIso).quantityBtc:pos;
+    const target=Math.max(0,posAtStart*0.20);
+    const sold=tx.filter(function(t){return t.date>=sp.windowStartIso&&t.date<=sp.windowEndIso&&(n(t.amountUsd)<0||n(t.quantity)<0)});
+    const soldBtc=sold.reduce(function(s2,t){return s2+Math.abs(n(t.quantity))},0);
+    const soldUsd=sold.reduce(function(s2,t){return s2+Math.abs(n(t.amountUsd))},0);
+    const weeksRemaining=Math.max(1,n(sp.weeksRemaining));
+    const remaining=Math.max(0,target-soldBtc);
+    const spot=n(state.data.market&&state.data.market.btcUsd)||0;
+    return Object.assign({},sp,{
+      targetBtc:target,targetUsd:target*spot,soldBtc:soldBtc,soldUsd:soldUsd,
+      soldPct:target>0?Math.min(100,soldBtc/target*100):0,
+      positionBtc:pos,weeklyBtc:remaining/weeksRemaining,weeklyUsd:remaining/weeksRemaining*spot
+    });
+  }
+
   function renderDca(){
-    const dca=state.view&&state.view.dca,plan=state.data&&state.data.accumulationPlan;
-    const sp=state.data&&state.data.sellPlan;
+    const dca=state.view&&state.view.dca,plan=dcaPlanForInvestor_(state.data&&state.data.accumulationPlan);
+    const sp=dcaSellPlanForInvestor_(state.data&&state.data.sellPlan);
     const section=$('dca'),nav=$('navDca'),navM=$('navDcaMobile');
     const cycles=dcaCycleDefs_();
     if(!cycles.length){if(section)section.classList.add('hidden');return}
@@ -4011,6 +4065,11 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   // Só entra aqui o que muda o USO: recurso novo, funcionalidade, regra de
   // cálculo. Ajuste de cor, botão, espaçamento e afins fica no CHANGELOG.
   const NOVIDADES=[
+    {v:'2.83.1',d:'09/12',t:'Dados por investidor no Aave e no DCA',b:[
+      'Aave: o empréstimo, a dívida, o health/liquidação e os pontos de colateral respeitam o investidor selecionado.',
+      'Se o investidor não tem lotes na Aave, o card e os pontos no gráfico BTC × preço médio não aparecem.',
+      'DCA: ciclos, aportes, gráficos, “depois da janela” e alvo de venda são filtrados pelo investidor.',
+      'Visão por investidor na Aave é somente leitura; edição/liquidação ficam na visão “Todos”.']},
     {v:'2.83.0',d:'09/12',t:'Aviso de falha em automação e ajustes do Aave',b:[
       'Configurações → Notificações ganhou “Falha em automação”, com Telegram/e-mail e teste.',
       'Um monitor a cada 6 h avisa quando um job com scheduler falha ou não roda; job sem gatilho não alarma.',
