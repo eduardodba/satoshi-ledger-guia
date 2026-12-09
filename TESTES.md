@@ -1,6 +1,6 @@
 # Bateria de testes — Satoshi Ledger
 
-**Versão alvo:** 2.85.0  
+**Versão alvo:** 2.86.0  
 **Última atualização:** 09/12/2026  
 **Tipo:** roteiro manual e semi-automatizado, para projeto de teste com dados fictícios.  
 **Estado:** documento de planejamento. Nenhum teste abaixo foi executado na criação deste arquivo.
@@ -165,7 +165,7 @@ Observações:
 |---|---|---|---|---|---|
 | T-1.01 | P0 | R | Cópia de teste | Copiar a planilha de produção para “Satoshi Ledger — TESTE”. Confirmar que o script está vinculado à cópia. | Produção intacta; cópia abre com os dados. |
 | T-1.02 | P0 | R | Backup inicial | Menu → Fazer backup agora. Abrir a pasta Backup. | Zip do dia criado; contém `dados.json`, `propriedades.json`, `planilha.xlsx` e código. |
-| T-1.03 | P0 | S | Versão e ambiente | Conferir `APP.VERSION`, web app e commit. | Versão `2.85.0`; link de teste; acesso “Somente eu”. |
+| T-1.03 | P0 | S | Versão e ambiente | Conferir `APP.VERSION`, web app e commit. | Versão `2.86.0`; link de teste; acesso “Somente eu”. |
 | T-1.04 | P0 | F | Abas obrigatórias | Conferir Aportes, Histórico Diário, Histórico Mensal, Moedas, IRPF, Aave Histórico, Execuções. | Todas existem; cabeçalhos legíveis; sem linhas quebradas. |
 | T-1.05 | P0 | F | Gatilhos | Abrir Configurações → Automações. Conferir a lista. | 7 jobs: Snapshot, Backup, DCA, Resumo semanal, Relatório mensal, Aave e Cotação do halving. |
 | T-1.06 | P0 | F | Gatilho do halving | Conferir o card “Cotação do halving”. | Agenda “A cada 15 min”; último status; sem botão “Executar agora”. |
@@ -723,6 +723,26 @@ Suspeita (arquivo/função):
 | T-22.10 | P1 | U | Mobile fiscal/análise | Abrir no celular o menu “Mais”. | Relatório para a Receita e Análise detalhada acessíveis. |
 | T-22.11 | P1 | U | Mobile filtros/modal | Abrir Movimentações e Nova movimentação. | 5 filtros de período na linha; Cancelar/Salvar visíveis sem rolar. |
 | T-22.12 | P2 | U | Mobile bolhas/FAB | Abrir Performance e rolar. | Primeira bolha inteira; FAB não cobre o valor em leitura. |
+
+
+
+---
+
+## 23. Reteste 2.85.0 — correções 2.86.0 — **NOVO**
+
+| ID | Pri. | Tipo | Cenário | Passos | Esperado |
+|---|---|---|---|---|---|
+| T-23.01 | P0 | D | Ajuste BTC em Todos | Dois investidores; ajustar BTC na visão Todos. | Bloqueia e pede para escolher o investidor; nenhum salto em “Principal”. |
+| T-23.02 | P0 | D | Aave concorrente | Editar/remover empréstimo durante coleta/liquidação. | Trava impede sobrescrita/recriação; operações concluem ou dão erro claro. |
+| T-23.03 | P0 | D | Retry liquidação Aave | Falhar após gravar e antes de IRPF/rebuild; repetir. | Retry conclui IRPF/rebuild/remoção sem duplicar; venda parecida de outra operação não é confundida. |
+| T-23.04 | P0 | R | Rollback com aba criada | Restore de backup com IRPF/Aave Dívida ausente antes. | Falha depois de aplicar remove as abas criadas no rollback. |
+| T-23.05 | P0 | R | Tipos/opcionais no restore | `Aportes` como string, props `null`/booleana, aba opcional malformada. | Reprova com mensagem; nada é aplicado. |
+| T-23.06 | P0 | R | Código/XLSX ocos | Zip com código-lixo do tamanho mínimo e XLSX sem abas reais. | Reprova; não substitui backup bom. |
+| T-23.07 | P0 | R | Rename do backup | Simular falha ao renomear o zip novo. | Backup anterior continua nomeado/restaurável; nada fica só em `.tmp`. |
+| T-23.08 | P0 | D | Retry com marca pendente | Timeout após gravar, retry com valor corrigido. | Pede recarregar; não casa com linha antiga/qualquer linha idêntica. |
+| T-23.09 | P1 | F | Aave sem dívida | Remover empréstimo e abrir Automações. | Juros Aave fica “Sem dívida”; monitor não alarma. |
+| T-23.10 | P0 | D | DCA anterior bordas | Ciclo 2024 encerrado, com ajuste BTC e aportes fora de ordem. | Série termina no preço do encerramento, ordenada; alvo inclui ajuste; compra “encerrada”. |
+| T-23.11 | P1 | U | Bolhas/Sobre/FAB | Mobile, performance e Sobre. | Bolhas com folga; Sobre sem overflow; botão da Movimentações substitui o FAB. |
 
 
 ---

@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '2.85.0',
+  VERSION: '2.86.0',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -1108,6 +1108,11 @@ function registrarAaveDebt_(rate, debt, origem) {
 /** Cria/atualiza o empréstimo acompanhado. */
 function saveAaveLoan(payload) {
   exigirDonoWeb_();
+  var lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try { return saveAaveLoan_(payload); } finally { lock.releaseLock(); }
+}
+function saveAaveLoan_(payload) {
   payload = payload || {};
 
   var lots = [];
@@ -1185,8 +1190,12 @@ function saveAaveLoan(payload) {
 /** Remove o acompanhamento (não mexe em aportes já registrados). */
 function clearAaveLoan() {
   exigirDonoWeb_();
-  PropertiesService.getScriptProperties().deleteProperty(APP.PROPERTIES.AAVE_LOAN);
-  return { success: true, message: 'Empréstimo removido.', aaveLoan: null };
+  var lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    PropertiesService.getScriptProperties().deleteProperty(APP.PROPERTIES.AAVE_LOAN);
+    return { success: true, message: 'Empréstimo removido.', aaveLoan: null };
+  } finally { lock.releaseLock(); }
 }
 
 /**
@@ -1234,16 +1243,34 @@ function settleAaveLoan(payload) {
     var dateIso = payload.date ? String(payload.date).slice(0, 10) : toIsoDate_(new Date());
     if (!/^\d{4}-\d{2}-\d{2}$/.test(dateIso)) throw new Error('Data inválida.');
 
-    // Idempotência: a venda da dívida pode estar rateada entre investidores.
+    // Idempotência: só retoma uma tentativa NOSSA (marcador pendente) que
+    // tenha gravado as vendas. Vendas Aave parecidas de outra operação não
+    // podem ser confundidas com esta liquidação.
+    var pendenteRaw = props.getProperty('AAVE_SETTLEMENT_PENDING');
+    var pendente = null;
+    try { pendente = pendenteRaw ? JSON.parse(pendenteRaw) : null; } catch (ePend) { pendente = null; }
     var existentes = readContributions_(ss).filter(function (c) {
       return c.origin === CONTRIBUTION_ORIGIN.AAVE_SETTLEMENT &&
         cleanNumber_(c.amountUsd) < 0 &&
         Math.abs(new Date(c.date) - new Date(dateIso)) <= 2 * 86400000;
     });
     var vendidoExistente = existentes.reduce(function (s2, c) { return s2 + Math.abs(cleanNumber_(c.amountUsd)); }, 0);
-    if (Math.abs(vendidoExistente - debt) < 0.05) {
+    if (pendente && pendente.date === dateIso && Math.abs(cleanNumber_(pendente.debt) - debt) < 0.05 && Math.abs(vendidoExistente - debt) < 0.05) {
+      // Completa o que faltou depois da gravação (IRPF, rebuild, remoção).
+      if (payload.irpf === true || String(payload.irpf) === 'true') {
+        var marcadasEx = lerIrpfFlag_();
+        var inicio = Number(pendente.targetRow) || 0, qtd = Number(pendente.rows) || 0;
+        for (var ei = 0; ei < qtd; ei++) {
+          var linhaEx = inicio + ei;
+          if (linhaEx >= 2 && marcadasEx.indexOf(linhaEx) < 0) marcadasEx.push(linhaEx);
+        }
+        salvarIrpfFlag_(marcadasEx);
+      }
       props.deleteProperty(APP.PROPERTIES.AAVE_LOAN);
-      return { success: true, already: true, message: 'Liquidação já registrada; empréstimo removido.', aaveLoan: null };
+      props.deleteProperty('AAVE_SETTLEMENT_PENDING');
+      try { rebuildHistoriesFrom_(ss, pendente.earliest || dateIso); } catch (eRb) { console.warn('Retry Aave rebuild: ' + eRb.message); }
+      try { if (irpfTemDados_()) rebuildIrpfSheet_(ss); } catch (eIrpfEx) { console.warn('Retry Aave IRPF: ' + eIrpfEx.message); }
+      return { success: true, already: true, message: 'Liquidação já registrada; pós-processamento concluído.', aaveLoan: null };
     }
 
     var investorPadrao = String(loan.investor || 'Principal').trim().slice(0, 50) || 'Principal';
@@ -1304,6 +1331,12 @@ function settleAaveLoan(payload) {
     });
     validateLedgerBalances_(candidate);
 
+    // Marca a tentativa antes de gravar. Se falhar no meio, o retry sabe que
+    // estas vendas são desta liquidação e completa IRPF/rebuild/remoção.
+    props.setProperty('AAVE_SETTLEMENT_PENDING', JSON.stringify({
+      date: dateIso, debt: debt, targetRow: targetRow, rows: rows.length, earliest: earliest
+    }));
+
     // Gravação atômica: todas as linhas de uma vez.
     sheet.getRange(targetRow, 1, rows.length, FX_COLUMN).setValues(rows);
     for (var i = 0; i < rows.length; i++) formatContributionRow_(sheet, targetRow + i);
@@ -1320,6 +1353,7 @@ function settleAaveLoan(payload) {
 
     // Só depois de gravar tudo o empréstimo sai.
     props.deleteProperty(APP.PROPERTIES.AAVE_LOAN);
+    props.deleteProperty('AAVE_SETTLEMENT_PENDING');
     rebuildHistoriesFrom_(ss, earliest);
     if (irpfAntes || irpfTemDados_()) rebuildIrpfSheet_(ss);
     return {
@@ -1405,19 +1439,26 @@ function getAaveUsdtRate_() {
 
 /** Trigger horária: acumula juros pela taxa pública USDT/USD e grava a coleta. */
 function accrualAaveDebt() {
+  var primeiro = getAaveLoan_();
+  if (!primeiro || !(cleanNumber_(primeiro.debtUsd) > 0)) {
+    try { registrarExecucao_('job', 'aaveDebt', 'ok', 'Ignorado: sem empréstimo/dívida Aave.', '', 0); } catch (eSkip) {}
+    return { skipped: true, message: 'Sem empréstimo/dívida para acumular.' };
+  }
+  // A consulta pública pode demorar; ocorre FORA do lock para não travar
+  // edição/remoção/liquidação do empréstimo.
+  var rateObj = getAaveUsdtRate_();
+  if (!rateObj || !rateObj.ok) {
+    var msg = (rateObj && rateObj.message) || 'Taxa da Aave indisponível.';
+    try { registrarExecucao_('job', 'aaveDebt', 'erro', msg, '', 0); } catch (eLog) {}
+    return { success: false, message: msg };
+  }
   var lock = LockService.getScriptLock();
   lock.waitLock(10000);
   try {
     var loan = getAaveLoan_();
     if (!loan || !(cleanNumber_(loan.debtUsd) > 0)) {
-      try { registrarExecucao_('job', 'aaveDebt', 'ok', 'Ignorado: sem empréstimo/dívida Aave.', '', 0); } catch (eSkip) {}
+      try { registrarExecucao_('job', 'aaveDebt', 'ok', 'Ignorado: sem empréstimo/dívida Aave.', '', 0); } catch (eSkip2) {}
       return { skipped: true, message: 'Sem empréstimo/dívida para acumular.' };
-    }
-    var rateObj = getAaveUsdtRate_();
-    if (!rateObj || !rateObj.ok) {
-      var msg = (rateObj && rateObj.message) || 'Taxa da Aave indisponível.';
-      try { registrarExecucao_('job', 'aaveDebt', 'erro', msg, '', 0); } catch (eLog) {}
-      return { success: false, message: msg };
     }
     var now = new Date();
     var lastRaw = loan.lastAccrualAt || loan.debtCalibratedAt;
@@ -1722,7 +1763,13 @@ function buildAutomationStatus_(force, internalToken) {
     var triggerOk = !!handlers[j.fn];
     var ageH = last ? (now.getTime() - new Date(last.when).getTime()) / 3600000 : null;
     var light = 'red', statusText = 'Sem gatilho';
-    if (!triggerOk) {
+    var semDividaAave = false;
+    if (j.id === 'aaveDebt') {
+      try { var lA = getAaveLoan_(); semDividaAave = !(lA && cleanNumber_(lA.debtUsd) > 0); } catch (eLA) { semDividaAave = false; }
+    }
+    if (semDividaAave) {
+      light = 'green'; statusText = 'Sem dívida';
+    } else if (!triggerOk) {
       light = 'red'; statusText = 'Sem gatilho';
     } else if (!last) {
       if (logAgeH < j.expected) {
@@ -1799,7 +1846,10 @@ function monitorAutomacoes() {
     var canais = avisoCanais_('automacao');
     if (!canais.algum) return { ok: true, skipped: true, message: 'Aviso de falha em automação desligado.' };
     var status = buildAutomationStatus_(true, automationStatusToken_());
+    var temDividaAave = false;
+    try { var lM = getAaveLoan_(); temDividaAave = !!(lM && cleanNumber_(lM.debtUsd) > 0); } catch (eMonA) {}
     var jobs = (status.jobs || []).filter(function (j) {
+      if (j.id === 'aaveDebt' && !temDividaAave) return false;
       return !!j.scheduleText && j.light === 'red';
     });
     if (!jobs.length) return { ok: true, skipped: true, message: 'Nenhuma automação com scheduler com problema.' };
@@ -3663,7 +3713,9 @@ function saveContribution_(payload, rowNumber) {
         var pendenteRaw = reqCache.get('contrib_pending_' + requestId);
         if (pendenteRaw) {
           var pendente = JSON.parse(pendenteRaw);
+          if (pendente.hash && pendente.hash !== requestHash) throw new Error('Esta solicitação já foi iniciada com outros valores. Recarregue a página e tente novamente.');
           var achouIgual = ledger.filter(function (item) {
+            if (pendente.row && Number(item.row) !== Number(pendente.row)) return false;
             return item.date === pendente.date && Math.abs(cleanNumber_(item.amountUsd) - cleanNumber_(pendente.amountUsd)) < 0.01 &&
               Math.abs(cleanNumber_(item.quantity) - cleanNumber_(pendente.quantity)) < 1e-9 && item.investor === pendente.investor &&
               item.origin === pendente.origin;
@@ -3740,7 +3792,7 @@ function saveContribution_(payload, rowNumber) {
     // Cotação do dólar do dia do aporte (coluna I) — preenchida sozinha.
 
     if (requestId) {
-      try { reqCache.put('contrib_pending_' + requestId, JSON.stringify({row:rowNumber||targetRow,date:payload.date,amountUsd:amountUsd,quantity:quantity,investor:investor,origin:origin}), 21600); } catch (ePendPut) {}
+      try { reqCache.put('contrib_pending_' + requestId, JSON.stringify({row:rowNumber||targetRow,date:payload.date,amountUsd:amountUsd,quantity:quantity,investor:investor,origin:origin,hash:requestHash}), 21600); } catch (ePendPut) {}
     }
     sheet.getRange(targetRow, 1, 1, FX_COLUMN).setValues([[
       date, 'BTC', amountUsd, priceUsd, priceBrl, quantity, investor, origin, dolarDia
@@ -4332,6 +4384,7 @@ function saveIrpfExtra_(payload) {
   var requestId = String(payload.requestId || '').slice(0, 100);
   var requestHash = JSON.stringify({id:payload.id||'',date:data,price:payload.priceUsd||'',qty:payload.quantity||'',note:payload.note||''});
   var reqCache = CacheService.getScriptCache();
+  var idPendente = '';
   if (requestId) {
     try {
       var jaFeita = reqCache.get('irpf_req_' + requestId);
@@ -4340,7 +4393,13 @@ function saveIrpfExtra_(payload) {
         if (anterior._hash && anterior._hash !== requestHash) throw new Error('Esta solicitação já foi concluída com outros valores. Recarregue a página e tente novamente.');
         return anterior;
       }
-    } catch (eReq) { if (eReq && /já foi concluída/.test(eReq.message)) throw eReq; }
+      var pendAntes = reqCache.get('irpf_pending_' + requestId);
+      if (pendAntes) {
+        var pa = JSON.parse(pendAntes);
+        if (pa.hash && pa.hash !== requestHash) throw new Error('Esta solicitação já foi iniciada com outros valores. Recarregue a página e tente novamente.');
+        idPendente = String(pa.id || '');
+      }
+    } catch (eReq) { if (eReq && /já foi (concluída|iniciada)/.test(eReq.message)) throw eReq; }
   }
   var preco = cleanNumber_(payload.priceUsd);
   var qtd = cleanNumber_(payload.quantity);
@@ -4356,6 +4415,7 @@ function saveIrpfExtra_(payload) {
       if (pendRaw) {
         var pend = JSON.parse(pendRaw);
         var hit = lista.filter(function (x) {
+          if (pend.id && String(x.id) !== String(pend.id)) return false;
           return x.date === pend.date && Math.abs(cleanNumber_(x.priceUsd) - cleanNumber_(pend.priceUsd)) < 0.01 && Math.abs(cleanNumber_(x.quantity) - cleanNumber_(pend.quantity)) < 1e-9;
         })[0];
         if (hit) {
@@ -4366,7 +4426,7 @@ function saveIrpfExtra_(payload) {
       }
     } catch (ePend) {}
   }
-  var id = String(payload.id || '').trim();
+  var id = String(payload.id || '').trim() || idPendente;
   var item = {
     id: id || ('x' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)),
     date: data,
@@ -4381,7 +4441,7 @@ function saveIrpfExtra_(payload) {
     if (String(lista[i].id) === item.id) { lista[i] = item; achou = true; break; }
   }
   if (!achou) lista.push(item);
-  if (requestId) { try { reqCache.put('irpf_pending_' + requestId, JSON.stringify({date:data,priceUsd:preco,quantity:qtd}), 21600); } catch (ePendPut) {} }
+  if (requestId) { try { reqCache.put('irpf_pending_' + requestId, JSON.stringify({id:item.id,date:data,priceUsd:preco,quantity:qtd,hash:requestHash}), 21600); } catch (ePendPut) {} }
   salvarIrpfExtra_(lista);
   rebuildIrpfSheet_();
   var resultado = { success: true, message: achou ? 'Compra fiscal atualizada.' : 'Compra fiscal registrada. Sua carteira não foi alterada.', irpfExtra: lista, id: item.id, _hash: requestHash };
@@ -5086,7 +5146,10 @@ function xlsxBlob_(ss) {
       { headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true }
     );
     if (resp.getResponseCode() !== 200) return null;
-    return resp.getBlob().setName('planilha.xlsx');
+    var blob = resp.getBlob();
+    var bytes = blob.getBytes();
+    if (!bytes || bytes.length < 4 || bytes[0] !== 80 || bytes[1] !== 75) return null;
+    return blob.setName('planilha.xlsx');
   } catch (e) {
     return null;
   }
@@ -5154,7 +5217,7 @@ function validarPropriedadesBackup_(p) {
   var achadas = 0;
   for (var i = 0; i < chaves.length; i++) {
     var k = chaves[i], v = p[k];
-    if (v !== null && typeof v === 'object') return { ok: false, erro: 'propriedades.json com valor inválido em ' + k };
+    if (typeof v !== 'string') return { ok: false, erro: 'propriedades.json com valor não textual em ' + k };
     if (conhecidas.indexOf(k) >= 0) achadas++;
   }
   if (achadas < 2) return { ok: false, erro: 'propriedades.json sem chaves reconhecidas do app' };
@@ -5173,17 +5236,27 @@ function validarConteudoBackup_(blob) {
     else if (/\.xlsx$/i.test(n)) xlsx = b;
     else if (/\.(gs|js|html)$/i.test(n) || /^appsscript\.json$/i.test(n)) {
       var txt = String(b.getDataAsString() || '');
+      var lower = n.toLowerCase();
       var min = /^Code/i.test(n) ? 2000 : /^Dashboard/i.test(n) ? 5000 : /^appsscript/i.test(n) ? 50 : 100;
-      if (txt.trim().length >= min) codigo.push(n);
+      var assinatura = true;
+      if (lower.indexOf('dashboard') === 0) assinatura = /<html|<script|function\s/i.test(txt);
+      else if (lower.indexOf('appsscript') === 0) assinatura = /"timeZone"|"runtimeVersion"/i.test(txt);
+      else assinatura = /function\s+\w+|const\s+\w+|var\s+\w+/i.test(txt);
+      if (txt.trim().length >= min && assinatura) codigo.push(n);
     }
   });
-  if (!dados) return { ok: false, erro: 'dados.json ausente/ilegível' };
+  if (!dados || typeof dados !== 'object' || Array.isArray(dados)) return { ok: false, erro: 'dados.json com formato inválido' };
   // Backups antigos não tinham backup-meta.json; aceita desde que todo o resto valide.
   if (meta && meta.app !== 'satoshi-ledger') return { ok: false, erro: 'backup-meta.json de outro app' };
   var obrigatorias = ['Aportes', 'Histórico Diário', 'Histórico Mensal', 'Moedas'];
-  var faltando = obrigatorias.filter(function (a) { return !dados[a]; });
-  if (faltando.length) return { ok: false, erro: 'abas ausentes: ' + faltando.join(', ') };
-  var aportes = dados['Aportes'] || [];
+  var faltando = obrigatorias.filter(function (a) { return !Array.isArray(dados[a]); });
+  if (faltando.length) return { ok: false, erro: 'abas ausentes/inválidas: ' + faltando.join(', ') };
+  var todasAbas = Object.keys(dados);
+  for (var ai0 = 0; ai0 < todasAbas.length; ai0++) {
+    if (!Array.isArray(dados[todasAbas[ai0]])) return { ok: false, erro: 'aba com formato inválido: ' + todasAbas[ai0] };
+  }
+  var aportes = dados['Aportes'];
+  if (!aportes.every(function (r) { return Array.isArray(r); })) return { ok: false, erro: 'Aportes com linhas em formato inválido' };
   if (aportes.length < 2) return { ok: false, erro: 'Aportes sem movimentações' };
   var temMov = aportes.slice(1).some(function (r) { return r && r[0] && (cleanNumber_(r[2]) || cleanNumber_(r[5])); });
   if (!temMov) return { ok: false, erro: 'Aportes sem movimentações válidas' };
@@ -5196,17 +5269,21 @@ function validarConteudoBackup_(blob) {
     var arr = dados[abasShape[ai]];
     if (!Array.isArray(arr) || !arr.length) return { ok: false, erro: 'aba vazia/inválida: ' + abasShape[ai] };
   }
+  for (var ao = 0; ao < RESTORE_ABAS.length; ao++) {
+    var nomeOpc = RESTORE_ABAS[ao];
+    if (dados[nomeOpc] !== undefined && !Array.isArray(dados[nomeOpc])) return { ok: false, erro: 'aba opcional inválida: ' + nomeOpc };
+  }
   if (!props) return { ok: false, erro: 'propriedades.json ausente/ilegível' };
   var propsCheck = validarPropriedadesBackup_(props);
   if (!propsCheck.ok) return propsCheck;
   if (!xlsx) return { ok: false, erro: 'planilha.xlsx ausente' };
   try {
     var xls = Utilities.unzip(xlsx);
-    var temWorkbook = xls.some(function (b) { return /\[Content_Types\]\.xml$|xl\/workbook\.xml$/i.test(String(b.getName() || '')); });
-    var temSheet = xls.some(function (b) {
-      return /xl\/worksheets\/sheet1\.xml$/i.test(String(b.getName() || '')) && String(b.getDataAsString() || '').length > 100;
-    });
-    if (!temWorkbook || !temSheet) return { ok: false, erro: 'planilha.xlsx inválida (sem workbook/planilha)' };
+    var wbBlob = xls.filter(function (b) { return /xl\/workbook\.xml$/i.test(String(b.getName() || '')); })[0];
+    var shBlob = xls.filter(function (b) { return /xl\/worksheets\/sheet1\.xml$/i.test(String(b.getName() || '')); })[0];
+    var wbTxt = wbBlob ? String(wbBlob.getDataAsString() || '') : '';
+    var shTxt = shBlob ? String(shBlob.getDataAsString() || '') : '';
+    if (!/<sheets[\s>]/i.test(wbTxt) || !/<worksheet[\s>]/i.test(shTxt)) return { ok: false, erro: 'planilha.xlsx inválida (sem abas reais)' };
   } catch (e2) { return { ok: false, erro: 'planilha.xlsx inválida/corrompida' }; }
   var obrigatoriosCodigo = ['Code', 'Dashboard', 'Email', 'Cotacao', 'GravaHistoricoMensal', 'appsscript'];
   var codigoOk = obrigatoriosCodigo.every(function (prefixo) { return codigo.some(function (n) { return n.toLowerCase().indexOf(prefixo.toLowerCase()) === 0; }); });
@@ -5254,11 +5331,23 @@ function backupDiario_() {
     var zip = zipDoDia_(ss);
     var conteudo = validarConteudoBackup_(zip);
     if (!conteudo.ok) throw new Error('Backup incompleto: ' + conteudo.erro + '. O zip anterior foi preservado.');
-    var tempNome = BACKUP.PREFIXO + dia + '.tmp.zip';
-    var temp = pasta.createFile(zip.setName(tempNome));
-    // Só remove o anterior depois que o novo está íntegro.
-    limparHoje_(pasta, nome);
-    temp.setName(nome);
+    // Troca segura: o arquivo do dia anterior vira um nome temporário (fora
+    // do prefixo), o novo é criado com o nome final e só então o antigo sai.
+    var antigo = null;
+    var itHoje = pasta.getFilesByName(nome);
+    if (itHoje.hasNext()) antigo = itHoje.next();
+    var antigoTemp = 'anterior-' + Utilities.getUuid() + '.zip';
+    var moveuAntigo = false;
+    if (antigo) {
+      try { antigo.setName(antigoTemp); moveuAntigo = true; } catch (eMove) { throw new Error('Não consegui preservar o backup anterior: ' + eMove.message); }
+    }
+    try {
+      pasta.createFile(zip.setName(nome));
+    } catch (eCreate) {
+      if (moveuAntigo) { try { antigo.setName(nome); } catch (eRestoreName) { eCreate.message += ' (e não consegui restaurar o anterior: ' + eRestoreName.message + ')'; } }
+      throw eCreate;
+    }
+    if (antigo) { try { antigo.setTrashed(true); } catch (eTrash) {} }
     feito.ok = true;
   } catch (e) {
     feito.ok = false;
@@ -5528,6 +5617,14 @@ function restaurarBackup_(dia, fileId) {
   var rollbackRestore = function () {
     var rbAbas = '', rbProps = '', rbFmt = '', rbRebuild = '';
     try { aplicarRestoreAbas_(ss, antes); } catch (eRbAbas) { rbAbas = eRbAbas.message; }
+    // Remove abas que o restore criou e não existiam no snapshot anterior.
+    RESTORE_ABAS.forEach(function (nomeAba) {
+      if (antes && Object.prototype.hasOwnProperty.call(antes, nomeAba)) return;
+      try {
+        var criada = ss.getSheetByName(nomeAba);
+        if (criada) ss.deleteSheet(criada);
+      } catch (eDelAba) { rbAbas = (rbAbas ? rbAbas + ' | ' : '') + nomeAba + ': ' + eDelAba.message; }
+    });
     try { substituirPropsRestore_(antesProps, false); } catch (eRbProps) { rbProps = eRbProps.message; }
     try { formatSheets_(ss); } catch (eRbFmt) { rbFmt = eRbFmt.message; }
     try { rebuildHistoriesUnlocked_(ss); } catch (eRbRebuild) { rbRebuild = eRbRebuild.message; }

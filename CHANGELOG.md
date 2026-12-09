@@ -19,6 +19,17 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 2.86.0 · 09/12/2026 — Correções do reteste 2.85.0
+
+- **Ajuste BTC**: em “Todos”, com mais de um investidor, bloqueia e pede para escolher o investidor.
+- **Aave**: salvar/remover com trava; a coleta consulta a taxa fora do lock; retry da liquidação tem marcador próprio e conclui IRPF/rebuild.
+- **Restore**: rejeita propriedades não textuais e abas opcionais malformadas; rollback remove abas criadas pelo restore.
+- **Backup**: troca segura do zip do dia; validação de assinatura real de código/XLSX.
+- **Retry**: marca pendente com hash e linha; fiscal com id pendente.
+- **Monitor**: não alarma juros Aave sem dívida; card “Sem dívida”.
+- **DCA anterior**: preço final histórico, série ordenada, ajuste BTC no alvo e compra “encerrada”.
+- **Mobile**: bolhas com folga, Sobre sem overflow e FAB substituído pelo botão da Movimentações.
+
 ## 2.85.0 · 09/12/2026 — Correções da bateria 2.84.0
 
 - **Ajuste de BTC** por investidor; o caixa global não entra no patrimônio individual e aparece como “Caixa global”.
