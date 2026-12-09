@@ -1437,11 +1437,12 @@
   })();
 </script>
 <script>
-  const state={data:null,currency:'USD',period:'all',rangeStart:null,rangeEnd:null,investor:'all',tradeRange:'30',tradeOp:'all',privacy:false,theme:'dark',charts:{},view:null,goalBtc:0,fullChart:null};
+  const state={data:null,currency:'USD',period:'all',rangeStart:null,rangeEnd:null,investor:'all',tradeRange:'30',tradeOp:'all',privacy:false,theme:'dark',charts:{},view:null,goalBtc:0,fullChart:null,tradeRequestId:null,irpfRequestId:null};
   const $=id=>document.getElementById(id); const n=v=>Number(v)||0;
   const icons={wallet:'<svg viewBox="0 0 24 24"><path d="M3 6h16v13H3zM3 6l13-3v3m0 6h3"/></svg>',cost:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15 8.5c-.8-.7-1.8-1-3-1-1.7 0-3 .8-3 2s1.1 1.8 3 2 3 .8 3 2-1.3 2-3 2c-1.2 0-2.4-.4-3-1.1M12 5v14"/></svg>',pnl:'<svg viewBox="0 0 24 24"><path d="m3 17 6-6 4 4 8-9"/><path d="M17 6h4v4"/></svg>',avg:'<svg viewBox="0 0 24 24"><path d="M4 18V9m5 9V5m6 13v-7m5 7V3"/></svg>',flow:'<svg viewBox="0 0 24 24"><path d="M7 7h12l-3-3m3 3-3 3M17 17H5l3 3m-3-3 3-3"/></svg>',return:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 14l3-3 2 2 3-4"/></svg>'};
 
   function gas(name,...args){return new Promise((resolve,reject)=>{let settled=false;const timer=setTimeout(()=>{if(!settled){settled=true;reject(new Error('O servidor não respondeu em 45 segundos. Verifique a implantação e as autorizações.'))}},45000);const success=value=>{if(settled)return;settled=true;clearTimeout(timer);resolve(value)};const failure=error=>{if(settled)return;settled=true;clearTimeout(timer);reject(new Error(error&&error.message?error.message:String(error)))};try{const runner=google.script.run.withSuccessHandler(success).withFailureHandler(failure);runner[name](...args)}catch(error){failure(error)}})}
+  function novoRequestId_(){try{return crypto.randomUUID()}catch(e){return 'r'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10)}}
   function todayIso(){const d=new Date(),off=d.getTimezoneOffset();return new Date(d-off*60000).toISOString().slice(0,10)}
   function parseDate(s){return new Date(String(s).slice(0,10)+'T12:00:00')}
   function fmtDate(s){return parseDate(s).toLocaleDateString('pt-BR')}
@@ -2050,6 +2051,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   }
   function newIrpfItem(){
     $('irpfEditKey').value='';
+    state.irpfRequestId=novoRequestId_();
     $('irpfEditTitle').textContent='Nova compra fiscal';
     $('irpfEditDate').value=todayIso();
     $('irpfEditPrice').value=state.data&&state.data.market&&n(state.data.market.btcUsd)?n(state.data.market.btcUsd).toFixed(2):'';
@@ -2098,6 +2100,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     try{
       let res;
       if(!key){
+        v.requestId=state.irpfRequestId||undefined;
         res=await gas('saveIrpfExtra',v);
         state.data.irpfExtra=res.irpfExtra||[];
       }else if(key.charAt(0)==='r'){
@@ -3640,11 +3643,11 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   function toggleTheme(){state.theme=state.theme==='dark'?'light':'dark';document.body.dataset.theme=state.theme;localStorage.setItem('satoshi-theme',state.theme);if(state.data)render()}
   function togglePrivacy(){state.privacy=!state.privacy;document.body.classList.toggle('privacy',state.privacy);localStorage.setItem('satoshi-privacy',String(state.privacy))}
 
-  function openTradeModal(){if(!state.data)return;$('tradeModalTitle').textContent='Nova movimentação';if($('tradeIrpf'))$('tradeIrpf').checked=false;$('tradeRow').value='';$('tradeDate').value=todayIso();$('tradeType').value='buy';$('tradeCurrency').value=state.currency==='BRL'?'BRL':'USD';$('tradeInvestor').value=state.investor==='all'?'':state.investor;const brl=$('tradeCurrency').value==='BRL';$('tradePrice').value=(brl?state.data.market.btcBrl:state.data.market.btcUsd).toFixed(2);$('tradeAmount').value='';setTradeOrigin('Novo');$('tradePriceLabel').textContent='Cotação do BTC ('+(brl?'R$':'US$')+')';$('tradeAmountLabel').textContent='Valor da movimentação ('+(brl?'R$':'US$')+')';$('tradePrice').placeholder=brl?'Ex.: 350000':'Ex.: 65000';$('tradeAmount').placeholder=brl?'Ex.: 2500':'Ex.: 500';updateEstimate();openModal('tradeModal')}
+  function openTradeModal(){if(!state.data)return;$('tradeModalTitle').textContent='Nova movimentação';if($('tradeIrpf'))$('tradeIrpf').checked=false;$('tradeRow').value='';$('tradeDate').value=todayIso();$('tradeType').value='buy';$('tradeCurrency').value=state.currency==='BRL'?'BRL':'USD';$('tradeInvestor').value=state.investor==='all'?'':state.investor;const brl=$('tradeCurrency').value==='BRL';$('tradePrice').value=(brl?state.data.market.btcBrl:state.data.market.btcUsd).toFixed(2);$('tradeAmount').value='';setTradeOrigin('Novo');$('tradePriceLabel').textContent='Cotação do BTC ('+(brl?'R$':'US$')+')';$('tradeAmountLabel').textContent='Valor da movimentação ('+(brl?'R$':'US$')+')';$('tradePrice').placeholder=brl?'Ex.: 350000':'Ex.: 65000';$('tradeAmount').placeholder=brl?'Ex.: 2500':'Ex.: 500';state.tradeRequestId=novoRequestId_();updateEstimate();openModal('tradeModal')}
   function editTrade(row){const t=state.data.contributions.find(x=>x.row===row);if(!t)return;
     // Linhas de ajuste de caixa não são editáveis pelo modal de movimentação.
     if(isAdjustment(t)){toast('Ajustes de caixa são gerenciados pelo botão de caixa.','error');return}
-    $('tradeModalTitle').textContent='Editar movimentação';if($('tradeIrpf'))$('tradeIrpf').checked=!!t.irpf;$('tradeRow').value=t.row;$('tradeDate').value=t.date;$('tradeType').value=n(t.amountUsd)>=0?'buy':'sell';$('tradeCurrency').value='USD';$('tradeInvestor').value=t.investor;$('tradePrice').value=n(t.priceUsd).toFixed(2);$('tradeAmount').value=Math.abs(n(t.amountUsd)).toFixed(2);$('tradePriceLabel').textContent='Cotação do BTC (US$)';$('tradeAmountLabel').textContent='Valor da movimentação (US$)';$('tradePrice').placeholder='Ex.: 65000';$('tradeAmount').placeholder='Ex.: 500';setTradeOrigin(normOrigin(t.origin)==='Especial'?'CaixaEspecial':(normOrigin(t.origin)==='Caixa'?'Caixa':'Novo'));updateEstimate();openModal('tradeModal')}
+    $('tradeModalTitle').textContent='Editar movimentação';if($('tradeIrpf'))$('tradeIrpf').checked=!!t.irpf;$('tradeRow').value=t.row;$('tradeDate').value=t.date;$('tradeType').value=n(t.amountUsd)>=0?'buy':'sell';$('tradeCurrency').value='USD';$('tradeInvestor').value=t.investor;$('tradePrice').value=n(t.priceUsd).toFixed(2);$('tradeAmount').value=Math.abs(n(t.amountUsd)).toFixed(2);$('tradePriceLabel').textContent='Cotação do BTC (US$)';$('tradeAmountLabel').textContent='Valor da movimentação (US$)';$('tradePrice').placeholder='Ex.: 65000';$('tradeAmount').placeholder='Ex.: 500';setTradeOrigin(normOrigin(t.origin)==='Especial'?'CaixaEspecial':(normOrigin(t.origin)==='Caixa'?'Caixa':'Novo'));state.tradeRequestId=novoRequestId_();updateEstimate();openModal('tradeModal')}
   // Define a origem selecionada nos botões toggle e atualiza a legenda.
   function setTradeOrigin(value){$('tradeOrigin').value=value;document.querySelectorAll('#tradeOriginToggle .origin-opt').forEach(b=>b.classList.toggle('active',b.dataset.value===value));syncOriginField()}
   // Origem só se aplica a compras. Em vendas, esconde o campo (a venda alimenta o caixa).
@@ -3664,7 +3667,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   }
 
   function updateEstimate(){const q=n($('tradeAmount').value)/n($('tradePrice').value);$('tradeEstimate').textContent=q?`Quantidade estimada: ${q.toFixed(8)} BTC`:'A quantidade de BTC será calculada automaticamente.'}
-  async function saveTrade(){const btn=$('saveTradeBtn'),isSell=$('tradeType').value==='sell',rawOrigin=$('tradeOrigin').value,special=(!isSell&&rawOrigin==='CaixaEspecial'),origin=isSell?'Novo':(rawOrigin==='CaixaEspecial'?'Caixa':rawOrigin),payload={row:n($('tradeRow').value)||undefined,date:$('tradeDate').value,type:$('tradeType').value,currency:$('tradeCurrency').value,price:$('tradePrice').value,amount:$('tradeAmount').value,investor:$('tradeInvestor').value.trim()||'Principal',irpf:!!($('tradeIrpf')&&$('tradeIrpf').checked),origin:origin,special:special};if(!payload.date||!n(payload.price)||!n(payload.amount)){toast('Preencha data, cotação e valor.','error');return}btn.disabled=true;btn.textContent='Salvando…';try{const res=await gas(payload.row?'updateContribution':'addContribution',payload);toast(res.message);closeModal('tradeModal');await refreshData(false)}catch(e){toast(e.message,'error')}finally{btn.disabled=false;btn.textContent='Salvar'}}
+  async function saveTrade(){const btn=$('saveTradeBtn'),isSell=$('tradeType').value==='sell',rawOrigin=$('tradeOrigin').value,special=(!isSell&&rawOrigin==='CaixaEspecial'),origin=isSell?'Novo':(rawOrigin==='CaixaEspecial'?'Caixa':rawOrigin),payload={row:n($('tradeRow').value)||undefined,date:$('tradeDate').value,type:$('tradeType').value,currency:$('tradeCurrency').value,price:$('tradePrice').value,amount:$('tradeAmount').value,investor:$('tradeInvestor').value.trim()||'Principal',irpf:!!($('tradeIrpf')&&$('tradeIrpf').checked),origin:origin,special:special,requestId:state.tradeRequestId||undefined};if(!payload.date||!n(payload.price)||!n(payload.amount)){toast('Preencha data, cotação e valor.','error');return}btn.disabled=true;btn.textContent='Salvando…';try{const res=await gas(payload.row?'updateContribution':'addContribution',payload);toast(res.message);closeModal('tradeModal');await refreshData(false)}catch(e){toast(e.message,'error')}finally{btn.disabled=false;btn.textContent='Salvar'}}
   function askDelete(row){
     const t=(state.data&&state.data.contributions||[]).find(x=>x.row===row);
     const expected=t?{date:t.date,amountUsd:t.amountUsd,quantity:t.quantity,investor:t.investor,origin:t.origin}:null;
@@ -3760,6 +3763,12 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   // Só entra aqui o que muda o USO: recurso novo, funcionalidade, regra de
   // cálculo. Ajuste de cor, botão, espaçamento e afins fica no CHANGELOG.
   const NOVIDADES=[
+    {v:'2.78.0',d:'09/12',t:'Críticos de dados, alertas e gatilhos',b:[
+      'Cotação do halving aparece no painel de Automações; Reinstalar gatilhos cria o de 15 min e aquece o cache.',
+      'Chave-mestra não apaga mais os tipos de alerta; configuração salva em outra aba é recusada.',
+      'Cache local sem histórico financeiro, com expiração de 1h e campos sanitizados.',
+      'Setup aborta se Aportes sumiu; backup valida o zip novo antes de trocar; retry não duplica compra; restore com rollback e propriedades substituídas.',
+      'E-mails de aporte/DCA e vendas do mensal com moeda correta.']},
     {v:'2.77.0',d:'09/12',t:'Janela do DCA ao vivo e selo de estimativa',b:[
       'Novo trigger de 15 min aquece a cotação do halving; a janela do DCA usa a estimativa ao vivo.',
       'Se a estimativa fixa for usada (cache frio ou falha), o card mostra “estimada” e o halving indica “estimativa”.',
@@ -3971,11 +3980,17 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     }catch(e){toast(e.message,'error')}
   }
 
-  const _settingsCache = { notif: null, notifAt: 0, notifPromise: null, notifRendered: false, auto: null, autoAt: 0, autoPromise: null, autoRendered: false };
+  const _settingsCache = { notif: null, notifAt: 0, notifPromise: null, notifRendered: false, notifDirty: false, auto: null, autoAt: 0, autoPromise: null, autoRendered: false };
 const SETTINGS_STORE_KEY = 'satoshi-settings-v2';
 function limparEmailNotif_(st){const c=JSON.parse(JSON.stringify(st||{}));if(c.email)delete c.email.to;return c}
-function lerSettingsStore_(){try{const raw=localStorage.getItem(SETTINGS_STORE_KEY);if(!raw)return null;const x=JSON.parse(raw);return x&&typeof x==='object'?x:null}catch(e){return null}}
-function salvarSettingsStore_(){try{localStorage.setItem(SETTINGS_STORE_KEY,JSON.stringify({notif:_settingsCache.notif?limparEmailNotif_(_settingsCache.notif):null,notifAt:_settingsCache.notifAt,auto:_settingsCache.auto,autoAt:_settingsCache.autoAt}))}catch(e){}}
+function autoLight_(st){
+  if(!st)return null;
+  return {success:!!st.success,summary:st.summary||{},generatedAt:st.generatedAt||'',logStartedAt:st.logStartedAt||'',timezone:st.timezone||'',
+    jobs:(st.jobs||[]).map(function(j){return {id:j.id,nome:j.nome,categoria:j.categoria,scheduleText:j.scheduleText,triggerOk:!!j.triggerOk,light:j.light,statusText:j.statusText,runNow:!!j.runNow,note:j.note||'',
+      last:j.last?{when:j.last.when,whenLabel:j.last.whenLabel,status:j.last.status,detalhe:''}:null}})};
+}
+function lerSettingsStore_(){try{const raw=localStorage.getItem(SETTINGS_STORE_KEY);if(!raw)return null;const x=JSON.parse(raw);if(!x||typeof x!=='object')return null;if(x.expiresAt&&Date.now()>Number(x.expiresAt)){localStorage.removeItem(SETTINGS_STORE_KEY);return null}return x}catch(e){return null}}
+function salvarSettingsStore_(){try{localStorage.setItem(SETTINGS_STORE_KEY,JSON.stringify({notif:_settingsCache.notif?limparEmailNotif_(_settingsCache.notif):null,notifAt:_settingsCache.notifAt,auto:autoLight_(_settingsCache.auto),autoAt:_settingsCache.autoAt,expiresAt:Date.now()+3600000}))}catch(e){}}
 (function carregarSettingsStore_(){const s=lerSettingsStore_();if(!s)return;if(s.notif){_settingsCache.notif=limparEmailNotif_(s.notif);_settingsCache.notifAt=Number(s.notifAt)||0}if(s.auto){_settingsCache.auto=s.auto;_settingsCache.autoAt=Number(s.autoAt)||0}})();
 let _settingsPrefetched = false;
   const SETTINGS_TTL = 60000;
@@ -3983,6 +3998,7 @@ let _settingsPrefetched = false;
     const notice = $('autoNotice');
     if (notice) { notice.className = 'auto-notice hidden'; notice.textContent = ''; }
     _settingsCache.notifRendered = false;
+    _settingsCache.notifDirty = false;
     _settingsCache.autoRendered = false;
     openModal('settingsModal');
     setSettingsTab(tab || 'notif');
@@ -4005,6 +4021,7 @@ let _settingsPrefetched = false;
     else loadAutomations(false);
   }
   async function loadNotifSettings(force){
+    if (!force && _settingsCache.notifDirty) return;
     if (!force && _settingsCache.notif && _settingsCache.notifRendered) return;
     if (_settingsCache.notif) {
       renderNotif(_settingsCache.notif);
@@ -4058,8 +4075,8 @@ let _settingsPrefetched = false;
           '<label for="ntTgToken">Token do bot</label>' +
           '<input id="ntTgToken" type="password" autocomplete="off" placeholder="' + (tg.hasToken ? '••••••' : '1234567890:AAH...') + '">' +
           '<label for="ntTgChat">Chat ID</label>' +
-          '<input id="ntTgChat" type="text" inputmode="numeric" placeholder="' + (tg.chatMasked || 'ex.: 123456789') + '">' +
-          '<div class="nt-status ' + (tg.configured ? 'ok' : '') + '">' + (tg.configured ? 'Configurado ✓ ' + (tg.chatMasked || '') : 'Ainda não configurado') + '</div>' +
+          '<input id="ntTgChat" type="text" inputmode="numeric" placeholder="' + esc(tg.chatMasked || 'ex.: 123456789') + '">' +
+          '<div class="nt-status ' + (tg.configured ? 'ok' : '') + '">' + (tg.configured ? 'Configurado ✓ ' + esc(tg.chatMasked || '') : 'Ainda não configurado') + '</div>' +
         '</div>' +
         linha('ntEmail', 'E-mail', 'Relatório mensal completo', 'E-mail', em.enabled !== false) +
         '<div class="nt-fields"><div class="nt-status ok">Enviado somente para o e-mail do dono da conta.</div></div>' +
@@ -4071,6 +4088,13 @@ let _settingsPrefetched = false;
         linhaCanais('ntAportes', 'Confirmação de aporte', 'A cada movimentação registrada', ch.aportes) +
         linhaCanais('ntAave', 'Risco de liquidação (Aave)', 'De hora em hora · quando faltar menos de 40% para liquidar', ch.aave) +
       '</div>';
+    const body = $('notifBody');
+    if (body && !body.dataset.dirtyBound) {
+      body.dataset.dirtyBound = '1';
+      const mark = function(){ _settingsCache.notifDirty = true; };
+      body.addEventListener('input', mark);
+      body.addEventListener('change', mark);
+    }
   }
 
   async function saveNotif(){
@@ -4089,7 +4113,8 @@ let _settingsPrefetched = false;
         monthly: { tg: $('ntMonthlyTg').checked, email: $('ntMonthlyEmail').checked },
         aportes: { tg: $('ntAportesTg').checked, email: $('ntAportesEmail').checked },
         aave: { tg: $('ntAaveTg').checked, email: $('ntAaveEmail').checked }
-      }
+      },
+      updatedAt: (_settingsCache.notif && _settingsCache.notif.updatedAt) || ''
     };
     const tk = ($('ntTgToken').value || '').trim();
     const ch = ($('ntTgChat').value || '').trim();
@@ -4098,7 +4123,7 @@ let _settingsPrefetched = false;
     btn.disabled = true; btn.textContent = 'Salvando…';
     try {
       const r = await gas('saveNotificationSettings', payload);
-      if (r && r.settings) { _settingsCache.notif = limparEmailNotif_(r.settings); _settingsCache.notifAt = Date.now(); salvarSettingsStore_(); }
+      if (r && r.settings) { _settingsCache.notif = limparEmailNotif_(r.settings); _settingsCache.notifAt = Date.now(); _settingsCache.notifDirty = false; salvarSettingsStore_(); }
       toast(r.message || 'Notificações salvas.');
       closeModal('settingsModal');
       if (state.data) state.data.integrationStatus = Object.assign({}, state.data.integrationStatus || {}, { telegramConfigured: !!(r.settings && r.settings.telegram && r.settings.telegram.configured) });
@@ -4145,8 +4170,10 @@ let _settingsPrefetched = false;
       { id: 'relatorios', nome: 'Relatórios' }
     ];
     function card(j){
+      const light = (j.light === 'green' || j.light === 'yellow' || j.light === 'red') ? j.light : 'red';
+      const jobId = String(j.id || '').replace(/[^a-z0-9_-]/gi, '');
       const last = j.last
-        ? (esc(j.last.whenLabel) + ' · ' + (j.last.status === 'ok' ? 'ok' : 'erro') + ' · ' + esc(j.last.detalhe))
+        ? (esc(j.last.whenLabel) + ' · ' + (j.last.status === 'ok' ? 'ok' : 'erro') + (j.last.detalhe ? ' · ' + esc(j.last.detalhe) : ''))
         : (j.statusText === 'Aguardando 1ª execução' ? 'aguardando 1ª execução' : 'nunca executou');
       const meta = [];
       if (j.scheduleText) meta.push('agenda: ' + esc(j.scheduleText));
@@ -4156,14 +4183,14 @@ let _settingsPrefetched = false;
         ? ('último alerta: ' + esc(j.lastAlert.canal || '—') + ' · ' + esc(j.lastAlert.status) + ' · ' + esc(j.lastAlert.whenLabel))
         : '';
       return '<div class="auto-job">' +
-        '<span class="auto-light ' + j.light + '"></span>' +
+        '<span class="auto-light ' + light + '"></span>' +
         '<div class="auto-info"><b>' + esc(j.nome) + '</b>' +
           '<em>última: ' + last + '</em>' +
           (meta.length ? '<em>' + meta.join(' · ') + '</em>' : '') +
           (alert ? '<em>' + alert + '</em>' : '') +
         '</div>' +
-        '<span class="auto-status ' + j.light + '">' + esc(j.statusText) + '</span>' +
-        (j.runNow ? '<button type="button" class="auto-btn auto-run" onclick="runAutomation(\'' + j.id + '\',this)">Executar agora</button>' : '') +
+        '<span class="auto-status ' + light + '">' + esc(j.statusText) + '</span>' +
+        (j.runNow ? '<button type="button" class="auto-btn auto-run" onclick="runAutomation(\'' + jobId + '\',this)">Executar agora</button>' : '') +
       '</div>';
     }
     const gruposHtml = grupos.map(function(g){

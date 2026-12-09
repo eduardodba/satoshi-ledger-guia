@@ -223,6 +223,7 @@ function dadosDoMes_(mes) {
     aportesBrl: compras.reduce(function (a, c) { return a + c.amountUsd * cambialDaLinha_(c, fxFim); }, 0),
     resgatesN: vendas.length,
     resgatesUsd: Math.abs(vendas.reduce(function (a, c) { return a + c.amountUsd; }, 0)),
+    resgatesBrl: Math.abs(vendas.reduce(function (a, c) { return a + c.amountUsd * cambialDaLinha_(c, fxFim); }, 0)),
     retornoBrl: retorno.brl,
     retornoUsd: retorno.usd,
     resultadoBrl: retorno.resultadoBrl,

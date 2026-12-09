@@ -19,6 +19,17 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 2.78.0 · 09/12/2026 — Críticos de dados, alertas e gatilhos
+
+- **Gatilho do halving no painel**: “Cotação do halving” aparece em Automações (a cada 15 min), com último status vindo da propriedade `HALVING_WARM`; não infla a aba Execuções.
+- **Chave-mestra não apaga tipos**: o painel lê os canais crus; o envio aplica a mestre. Salvar com cache de outra aba é recusado por `updatedAt`.
+- **Cache local**: só resumo leve, sem histórico financeiro, expira em 1h; `light`/`id` sanitizados; alterações em andamento não são sobrescritas por refresh.
+- **Setup**: aborta se existe histórico e “Aportes” sumiu/está vazia.
+- **Backup**: gera e valida o zip novo antes de remover o anterior; lista de código corrigida; falha se faltar XLSX/código.
+- **Retry**: compras e compras fiscais têm `requestId`; o servidor devolve o mesmo resultado em vez de duplicar.
+- **Restore**: valida que o arquivo é backup da pasta, faz rollback das abas/propriedades em caso de falha, substitui propriedades do app e reconstrói sem pegar a trava de novo.
+- **E-mails**: resgates do mensal com BRL; aporte/DCA sem caixa com US$ correto.
+
 ## 2.77.0 · 09/12/2026 — Janela do DCA ao vivo e selo de estimativa
 
 - **Trigger de 15 min (`aquecerHalving`)** mantém o cache da estimativa ao vivo do halving fresco; a carga do dashboard continua usando cache/fallback, sem esperar rede.

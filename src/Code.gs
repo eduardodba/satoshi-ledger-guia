@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '2.77.0',
+  VERSION: '2.78.0',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -42,6 +42,7 @@ var APP = Object.freeze({
     LAST_MONTHLY_REPORT: 'LAST_MONTHLY_REPORT',
     SPREADSHEET_ID: 'SPREADSHEET_ID',
     AUTOMATION_LOG_STARTED_AT: 'AUTOMATION_LOG_STARTED_AT',
+    HALVING_WARM: 'HALVING_WARM',
     CASH_SPECIAL: 'CASH_SPECIAL',
     DCA_WEEKLY_FIXED: 'DCA_WEEKLY_FIXED',
     WEEKLY_MIDCYCLE_FIX: 'WEEKLY_MIDCYCLE_FIX_V1',
@@ -238,6 +239,15 @@ function onOpen() {
 function setupProject() {
   exigirDonoWeb_();
   var ss = getSpreadsheet_();
+  var aportesExistentes = ss.getSheetByName(APP.SHEETS.CONTRIBUTIONS);
+  var diarioExistente = ss.getSheetByName(APP.SHEETS.DAILY);
+  var mensalExistente = ss.getSheetByName(APP.SHEETS.MONTHLY);
+  var temHistorico = (diarioExistente && diarioExistente.getLastRow() > 1) || (mensalExistente && mensalExistente.getLastRow() > 1);
+  var aportesVazio = !aportesExistentes || aportesExistentes.getLastRow() < 2;
+  if (temHistorico && aportesVazio) {
+    ss.toast('Setup abortado: existe histórico, mas a aba "Aportes" está ausente ou vazia. Verifique se ela foi renomeada.', 'Satoshi Ledger', 10);
+    throw new Error('Setup abortado: existe Histórico Diário/Mensal, mas "Aportes" está ausente ou vazia. Nada foi alterado. Renomeie a aba de volta para "Aportes" e tente de novo.');
+  }
   ensureSheet_(ss, APP.SHEETS.CONTRIBUTIONS, APP.HEADERS.CONTRIBUTIONS);
   ensureSheet_(ss, APP.SHEETS.DAILY, APP.HEADERS.DAILY);
   ensureSheet_(ss, APP.SHEETS.MONTHLY, APP.HEADERS.MONTHLY);
@@ -674,14 +684,21 @@ function lerCanaisAviso_() {
   return map;
 }
 
-function avisoCanais_(tipo) {
+function canaisAvisoBrutos_(tipo) {
   var map = lerCanaisAviso_();
   var d = AVISO_PADRAO[tipo] || { tg: true, email: false };
   var item = map[tipo] || {};
-  var tg = item.tg === undefined ? d.tg : !!item.tg;
-  var email = item.email === undefined ? d.email : !!item.email;
-  // Chaves mestras de canal continuam valendo.
+  return {
+    tg: item.tg === undefined ? d.tg : !!item.tg,
+    email: item.email === undefined ? d.email : !!item.email
+  };
+}
+
+function avisoCanais_(tipo) {
+  var c = canaisAvisoBrutos_(tipo);
+  // Chaves mestras de canal pausam o envio, sem apagar a escolha por tipo.
   var props = PropertiesService.getScriptProperties();
+  var tg = c.tg, email = c.email;
   if (!notifBool_(APP.PROPERTIES.NOTIFY_TELEGRAM, NOTIF_DEFAULTS.telegram)) tg = false;
   if (!notifBool_(APP.PROPERTIES.NOTIFY_EMAIL, NOTIF_DEFAULTS.email)) email = false;
   return { tg: tg, email: email, algum: tg || email };
@@ -714,12 +731,13 @@ function getNotificationSettings() {
     },
     email: { enabled: notifBool_(P.NOTIFY_EMAIL, d.email) },
     channels: {
-      dca: avisoCanais_('dca'),
-      weekly: avisoCanais_('weekly'),
-      monthly: avisoCanais_('monthly'),
-      aportes: avisoCanais_('aportes'),
-      aave: avisoCanais_('aave')
+      dca: canaisAvisoBrutos_('dca'),
+      weekly: canaisAvisoBrutos_('weekly'),
+      monthly: canaisAvisoBrutos_('monthly'),
+      aportes: canaisAvisoBrutos_('aportes'),
+      aave: canaisAvisoBrutos_('aave')
     },
+    updatedAt: props.getProperty('NOTIFY_UPDATED_AT') || '',
     types: {
       dca: notifBool_(P.NOTIFY_DCA, d.dca),
       weekly: notifBool_(P.NOTIFY_WEEKLY, d.weekly),
@@ -736,6 +754,9 @@ function saveNotificationSettings(payload) {
   payload = payload || {};
   var P = APP.PROPERTIES;
   var props = PropertiesService.getScriptProperties();
+  if (payload.updatedAt !== undefined && String(payload.updatedAt || '') !== String(props.getProperty('NOTIFY_UPDATED_AT') || '')) {
+    throw new Error('As configurações mudaram em outra aba. Reabra o painel e tente de novo.');
+  }
   var liga = function (prop, valor) { props.setProperty(prop, valor ? 'on' : 'off'); };
 
   if (payload.telegramEnabled !== undefined) liga(P.NOTIFY_TELEGRAM, !!payload.telegramEnabled);
@@ -756,6 +777,7 @@ function saveNotificationSettings(payload) {
     alvo[k] = { tg: c ? !!c.tg : !!base.tg, email: c ? !!c.email : !!base.email };
   });
   props.setProperty('NOTIFY_CHANNELS', JSON.stringify(alvo));
+  props.setProperty('NOTIFY_UPDATED_AT', String(Date.now()));
 
   if (payload.telegramToken) {
     var token = String(payload.telegramToken).trim();
@@ -1302,7 +1324,8 @@ var AUTOMATION_JOBS = Object.freeze([
   { id: 'dca', nome: 'Alerta de DCA', categoria: 'alertas', fn: 'sendWeeklyDcaAlert', schedule: { type: 'weekly', weekday: 3, hour: 13 }, scheduleText: 'Quarta · 13:00', expected: 7 * 24, warn: 7.5 * 24, red: 8 * 24, runNow: false, note: '' },
   { id: 'weekly', nome: 'Resumo semanal', categoria: 'relatorios', fn: 'sendWeeklySummary', schedule: { type: 'weekly', weekday: 0, hour: 20 }, scheduleText: 'Domingo · 20:00', expected: 7 * 24, warn: 7.5 * 24, red: 8 * 24, runNow: true, note: '' },
   { id: 'monthly', nome: 'Relatório mensal', categoria: 'relatorios', fn: 'sendMonthlyReportIfNeeded', schedule: { type: 'daily', hour: 22 }, scheduleText: 'Checagem diária · 22:00', expected: 24, warn: 30, red: 36, runNow: false, note: 'Envia no último dia do mês.' },
-  { id: 'aave', nome: 'Alerta de risco Aave', categoria: 'alertas', fn: 'sendAaveLoanAlert', schedule: { type: 'hourly' }, scheduleText: 'A cada hora', expected: 1, warn: 2, red: 3, runNow: false, note: '' }
+  { id: 'aave', nome: 'Alerta de risco Aave', categoria: 'alertas', fn: 'sendAaveLoanAlert', schedule: { type: 'hourly' }, scheduleText: 'A cada hora', expected: 1, warn: 2, red: 3, runNow: false, note: '' },
+  { id: 'halving', nome: 'Cotação do halving', categoria: 'dados', fn: 'aquecerHalving', schedule: { type: 'minutes', minutes: 15 }, scheduleText: 'A cada 15 min', expected: 0.25, warn: 0.5, red: 1, runNow: false, note: 'Mantém a janela do DCA atualizada.' }
 ]);
 
 /** Garante a aba Execuções com um cabeçalho legível, mesmo em projetos antigos. */
@@ -1397,6 +1420,9 @@ function proximaExecucao_(job, now) {
   if (s.type === 'hourly') {
     return Utilities.formatDate(new Date(now.getTime() + 3600000), tz, 'dd/MM HH:00');
   }
+  if (s.type === 'minutes') {
+    return Utilities.formatDate(new Date(now.getTime() + Math.max(1, Number(s.minutes) || 15) * 60000), tz, 'dd/MM HH:mm');
+  }
   if (s.type === 'daily') {
     var d = new Date(now.getFullYear(), now.getMonth(), now.getDate(), s.hour, 0, 0);
     if (d.getTime() <= now.getTime()) d.setDate(d.getDate() + 1);
@@ -1451,6 +1477,22 @@ function getAutomationStatus(force) {
       if (r.tipo === 'job') last = r;
       else if (r.tipo === 'alerta') lastAlert = r;
     });
+    if (j.fn === 'aquecerHalving' && !last) {
+      try {
+        var warm = JSON.parse(props.getProperty(APP.PROPERTIES.HALVING_WARM) || 'null');
+        if (warm && warm.when) {
+          last = {
+            when: warm.when,
+            whenLabel: Utilities.formatDate(new Date(warm.when), getTimeZone_(), 'dd/MM HH:mm'),
+            tipo: 'job',
+            job: j.id,
+            status: warm.status || 'ok',
+            detalhe: warm.detalhe || '',
+            duracaoMs: warm.duracaoMs || 0
+          };
+        }
+      } catch (eWarm) {}
+    }
     var triggerOk = !!handlers[j.fn];
     var ageH = last ? (now.getTime() - new Date(last.when).getTime()) / 3600000 : null;
     var light = 'red', statusText = 'Sem gatilho';
@@ -1764,8 +1806,24 @@ function getLastKnownFx_() {
 
 /** Trigger de 15 em 15 min: mantém o cache do halving fresco para a janela do DCA. */
 function aquecerHalving() {
-  try { getHalvingData(true); }
-  catch (e) { console.warn('Aquecer halving: ' + e.message); }
+  var started = Date.now();
+  var status = 'ok', detalhe = 'Estimativa ao vivo atualizada.';
+  try {
+    var h = getHalvingData(true);
+    if (h && h.source === 'deterministic-date') {
+      status = 'erro';
+      detalhe = 'Fontes indisponíveis; usando estimativa fixa.';
+    }
+  } catch (e) {
+    status = 'erro';
+    detalhe = 'Falha ao atualizar: ' + e.message;
+  }
+  try {
+    PropertiesService.getScriptProperties().setProperty(APP.PROPERTIES.HALVING_WARM, JSON.stringify({
+      when: new Date().toISOString(), status: status, detalhe: detalhe, duracaoMs: Date.now() - started
+    }));
+  } catch (eProp) {}
+  return { success: status === 'ok', status: status, detalhe: detalhe };
 }
 
 /**
@@ -3260,7 +3318,15 @@ function saveContribution_(payload, rowNumber) {
   validateContributionPayload_(payload);
   var lock = LockService.getScriptLock();
   lock.waitLock(30000);
+  var requestId = String(payload.requestId || '').slice(0, 100);
+  var reqCache = CacheService.getScriptCache();
   try {
+    if (requestId) {
+      try {
+        var jaFeita = reqCache.get('contrib_req_' + requestId);
+        if (jaFeita) return JSON.parse(jaFeita);
+      } catch (eReq) {}
+    }
     var ss = getSpreadsheet_();
     var sheet = ss.getSheetByName(APP.SHEETS.CONTRIBUTIONS);
     if (!sheet) throw new Error('Aba "Aportes" não encontrada. Execute setupProject().');
@@ -3395,7 +3461,11 @@ function saveContribution_(payload, rowNumber) {
       var criada = novas.filter(function (c) { return c.row === targetRow; })[0];
       if (criada && criada.amountUsd) notificarAporte_(novas, criada);
     }
-    return { success: true, message: rowNumber ? 'Movimentação atualizada.' : 'Movimentação registrada.' };
+    var resultado = { success: true, message: rowNumber ? 'Movimentação atualizada.' : 'Movimentação registrada.' };
+    if (requestId) {
+      try { reqCache.put('contrib_req_' + requestId, JSON.stringify(resultado), 21600); } catch (eReqPut) {}
+    }
+    return resultado;
   } finally {
     lock.releaseLock();
   }
@@ -3927,6 +3997,14 @@ function saveIrpfExtra(payload) {
   payload = payload || {};
   var data = String(payload.date || '').slice(0, 10);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) throw new Error('Informe uma data válida.');
+  var requestId = String(payload.requestId || '').slice(0, 100);
+  var reqCache = CacheService.getScriptCache();
+  if (requestId) {
+    try {
+      var jaFeita = reqCache.get('irpf_req_' + requestId);
+      if (jaFeita) return JSON.parse(jaFeita);
+    } catch (eReq) {}
+  }
   var preco = cleanNumber_(payload.priceUsd);
   var qtd = cleanNumber_(payload.quantity);
   if (!(preco > 0)) throw new Error('Informe a cotação do BTC.');
@@ -3952,7 +4030,11 @@ function saveIrpfExtra(payload) {
   if (!achou) lista.push(item);
   salvarIrpfExtra_(lista);
   rebuildIrpfSheet_();
-  return { success: true, message: achou ? 'Compra fiscal atualizada.' : 'Compra fiscal registrada. Sua carteira não foi alterada.', irpfExtra: lista, id: item.id };
+  var resultado = { success: true, message: achou ? 'Compra fiscal atualizada.' : 'Compra fiscal registrada. Sua carteira não foi alterada.', irpfExtra: lista, id: item.id };
+  if (requestId) {
+    try { reqCache.put('irpf_req_' + requestId, JSON.stringify(resultado), 21600); } catch (eReqPut) {}
+  }
+  return resultado;
 }
 
 /** Remove uma compra do caderno fiscal (não toca no ledger). */
@@ -4214,9 +4296,9 @@ function sendWeeklyDcaAlert_() {
       assunto: 'DCA sem caixa: ajuste o caixa para aportar',
       kicker: 'DCA · atenção',
       titulo: 'Caixa normal zerado',
-      valor: 'R$ 0,00',
+      valor: formatMoney_(0, 'USD'),
       sub: 'você está em período de DCA, mas não há caixa para o aporte da semana',
-      linhas: [['Caixa normal', formatMoney_(plan.cashUsd || 0, 'BRL')], ['Caixa especial', formatMoney_(plan.specialUsd || 0, 'BRL')]],
+      linhas: [['Caixa normal', formatMoney_(plan.cashUsd || 0, 'USD')], ['Caixa especial', formatMoney_(plan.specialUsd || 0, 'USD')]],
       nota: 'Ajuste o caixa no card de Patrimônio (lápis) para voltar a ter aporte semanal.'
     }, { job: 'dca', nome: 'Alerta de DCA', detalhe: 'Caixa normal zerado' });
     return { success: enviadosSemCaixa.length > 0, sent: enviadosSemCaixa.length > 0, message: enviadosSemCaixa.length ? 'Aviso de caixa vazio enviado.' : 'Nenhum canal entregou o aviso de caixa vazio.' };
@@ -4336,14 +4418,14 @@ function notificarAporte_(contributions, item) {
       '',
       'Novo patrimônio: <b>' + formatMoney_(pos.marketValueUsd, 'USD') + '</b>'
     ].join('\n'), {
-      assunto: (venda ? 'Venda registrada: ' : 'Aporte registrado: ') + formatMoney_(Math.abs(item.amountUsd), 'BRL'),
+      assunto: (venda ? 'Venda registrada: ' : 'Aporte registrado: ') + formatMoney_(Math.abs(item.amountUsd), 'USD'),
       kicker: 'Movimentação registrada',
       titulo: venda ? 'Venda registrada' : 'Aporte registrado',
-      valor: formatMoney_(Math.abs(item.amountUsd), 'BRL'),
+      valor: formatMoney_(Math.abs(item.amountUsd), 'USD'),
       sub: (venda ? 'venda' : 'compra') + ' · ' + String(item.date || '').split('-').reverse().join('/') + ' · ' + Math.abs(Number(item.quantity) || 0).toFixed(8) + ' BTC',
       linhas: [
-        ['Preço por BTC', formatMoney_(item.priceUsd, 'BRL')],
-        ['Novo preço médio', formatMoney_(pos.averagePrice, 'BRL')],
+        ['Preço por BTC', formatMoney_(item.priceUsd, 'USD')],
+        ['Novo preço médio', formatMoney_(pos.averagePrice, 'USD')],
         ['Posição agora', Number(pos.quantityBtc).toFixed(8) + ' BTC']
       ],
       nota: 'Se lançou por engano, edite ou exclua em <b>Movimentações</b> — o histórico se recalcula sozinho.'
@@ -4676,7 +4758,7 @@ function blobsCodigo_() {
 
   try {
     var lista = ['Code.gs', 'Cotacao.gs', 'Dashboard.html', 'Email.gs',
-      'GravaHistoricoDario.gs', 'GravaHistoricoMensal.gs', 'ResumoMensal.gs', 'appsscript.json'];
+      'GravaHistoricoMensal.gs', 'appsscript.json'];
     var blobs = [];
     for (var i = 0; i < lista.length; i++) {
       var r = UrlFetchApp.fetch('https://raw.githubusercontent.com/eduardodba/satoshi-ledger-guia/main/src/' + lista[i], { muteHttpExceptions: true });
@@ -4737,9 +4819,21 @@ function backupDiario_() {
   var feito = { dia: dia, arquivo: nome };
 
   try {
-    limparHoje_(pasta, nome);
     var zip = zipDoDia_(ss);
-    pasta.createFile(zip.setName(nome));
+    var conteudo = Utilities.unzip(zip);
+    var temPlanilha = false, temCodigo = false;
+    conteudo.forEach(function (b) {
+      var n = String(b.getName() || '').toLowerCase();
+      if (/\.xlsx$/.test(n)) temPlanilha = true;
+      if (/\.(gs|js|html)$/.test(n)) temCodigo = true;
+    });
+    if (!temPlanilha) throw new Error('Backup incompleto: planilha XLSX ausente.');
+    if (!temCodigo) throw new Error('Backup incompleto: código do projeto ausente.');
+    var tempNome = BACKUP.PREFIXO + dia + '.tmp.zip';
+    var temp = pasta.createFile(zip.setName(tempNome));
+    // Só remove o anterior depois que o novo está íntegro.
+    limparHoje_(pasta, nome);
+    temp.setName(nome);
     feito.ok = true;
   } catch (e) {
     feito.ok = false;
@@ -4861,6 +4955,62 @@ function reidratarData_(v) {
  * Restaura um dia. Valida o zip antes, converte as datas de volta para Date,
  * reaplica o formato e reconstrói os históricos.
  */
+function arquivoBackupValido_(arquivo, pasta) {
+  if (!arquivo) return false;
+  try { if (String(arquivo.getName() || '').indexOf(BACKUP.PREFIXO) !== 0) return false; } catch (e) { return false; }
+  try {
+    var pais = arquivo.getParents();
+    while (pais.hasNext()) { if (pais.next().getId() === pasta.getId()) return true; }
+  } catch (e2) {}
+  return false;
+}
+
+/** Aplica as abas do backup (whitelist). Usado no restore e no rollback. */
+function aplicarRestoreAbas_(ss, dados) {
+  var restauradas = [], ignoradas = [];
+  Object.keys(dados || {}).forEach(function (nomeAba) {
+    if (RESTORE_ABAS.indexOf(nomeAba) < 0) { ignoradas.push(nomeAba); return; }
+    var valores = dados[nomeAba] || [];
+    var aba = ss.getSheetByName(nomeAba);
+    if (!valores.length) {
+      if (aba) aba.clear();
+      restauradas.push(nomeAba + ' (vazia)');
+      return;
+    }
+    if (!aba) aba = ss.insertSheet(nomeAba);
+    var linhas = valores.length;
+    var colunas = Math.max.apply(null, valores.map(function (l) { return l.length; }));
+    if (aba.getMaxRows() < linhas) aba.insertRowsAfter(aba.getMaxRows(), linhas - aba.getMaxRows());
+    if (aba.getMaxColumns() < colunas) aba.insertColumnsAfter(aba.getMaxColumns(), colunas - aba.getMaxColumns());
+    aba.clear();
+    aba.getRange(1, 1, linhas, colunas).setValues(valores.map(function (l) {
+      var linha = l.slice();
+      while (linha.length < colunas) linha.push('');
+      return linha.map(reidratarData_);
+    }));
+    restauradas.push(nomeAba);
+  });
+  return { restauradas: restauradas, ignoradas: ignoradas };
+}
+
+/** Substitui as propriedades do app pelas do backup (ou restaura o rollback). */
+function substituirPropsRestore_(novas, manterCredenciais) {
+  var props = PropertiesService.getScriptProperties();
+  var atuais = props.getProperties();
+  var protegidas = /^(EMAIL_DESTINO|TELEGRAM_TOKEN|TELEGRAM_CHAT_ID|SPREADSHEET_ID|BACKUP_)/;
+  Object.keys(atuais).forEach(function (k) {
+    if (manterCredenciais && protegidas.test(k)) return;
+    if (!(k in (novas || {}))) { try { props.deleteProperty(k); } catch (e) {} }
+  });
+  var n = 0;
+  Object.keys(novas || {}).forEach(function (k) {
+    if (/TOKEN|SECRET|SENHA/i.test(k)) return;
+    if (manterCredenciais && protegidas.test(k)) return;
+    try { props.setProperty(k, String(novas[k])); n++; } catch (e2) {}
+  });
+  return n;
+}
+
 function restaurarBackup(dia, fileId) {
   exigirDonoWeb_();
   var lock = LockService.getScriptLock();
@@ -4886,6 +5036,9 @@ function restaurarBackup_(dia, fileId) {
     if (it.hasNext()) alvo = it.next();
   }
   if (!alvo) return { ok: false, mensagem: 'Backup de ' + dia + ' não encontrado.' };
+  if (!arquivoBackupValido_(alvo, pasta)) {
+    return { ok: false, mensagem: 'O arquivo indicado não é um backup do sistema na pasta Backup.' };
+  }
 
   // 1) valida ANTES de mexer em qualquer coisa
   var checagem = validarBackup(dia, fileId);
@@ -4923,48 +5076,30 @@ function restaurarBackup_(dia, fileId) {
     return { ok: false, mensagem: 'Backup sem movimentações em Aportes — nada foi alterado.' };
   }
 
-  // 4) aplica os dados (só nas abas do app)
-  var restauradas = [], ignoradas = [];
-  Object.keys(dados).forEach(function (nomeAba) {
-    if (RESTORE_ABAS.indexOf(nomeAba) < 0) { ignoradas.push(nomeAba); return; }
-
-    var valores = dados[nomeAba] || [];
-    var aba = ss.getSheetByName(nomeAba);
-    if (!valores.length) {
-      if (aba) aba.clear();          // aba vazia no backup = aba vazia agora
-      restauradas.push(nomeAba + ' (vazia)');
-      return;
-    }
-    if (!aba) aba = ss.insertSheet(nomeAba);
-
-    var linhas = valores.length;
-    var colunas = Math.max.apply(null, valores.map(function (l) { return l.length; }));
-    if (aba.getMaxRows() < linhas) aba.insertRowsAfter(aba.getMaxRows(), linhas - aba.getMaxRows());
-    if (aba.getMaxColumns() < colunas) aba.insertColumnsAfter(aba.getMaxColumns(), colunas - aba.getMaxColumns());
-    aba.clear();
-    aba.getRange(1, 1, linhas, colunas).setValues(valores.map(function (l) {
-      var linha = l.slice();
-      while (linha.length < colunas) linha.push('');
-      return linha.map(reidratarData_);
-    }));
-    restauradas.push(nomeAba);
-  });
-
-  // 5) propriedades (sem credenciais)
-  var propsAplicadas = 0;
-  if (props) {
-    var propsAtuais = PropertiesService.getScriptProperties();
-    Object.keys(props).forEach(function (k) {
-      if (/TOKEN|SECRET|SENHA/i.test(k)) return;
-      propsAtuais.setProperty(k, String(props[k]));
-      propsAplicadas++;
-    });
+  // 4) snapshot do estado atual para rollback + aplica os dados
+  var antes = dadosDaPlanilha_(ss);
+  var antesProps = PropertiesService.getScriptProperties().getProperties();
+  var restauradas = [], ignoradas = [], propsAplicadas = 0;
+  try {
+    var aplicado = aplicarRestoreAbas_(ss, dados);
+    restauradas = aplicado.restauradas;
+    ignoradas = aplicado.ignoradas;
+    // 5) propriedades: substitui o estado do app, preservando credenciais/identidade
+    propsAplicadas = substituirPropsRestore_(props || {}, true);
+  } catch (eApply) {
+    try { aplicarRestoreAbas_(ss, antes); } catch (eRollbackAbas) {}
+    try { substituirPropsRestore_(antesProps, false); } catch (eRollbackProps) {}
+    return {
+      ok: false,
+      mensagem: 'Falha ao aplicar o backup: ' + eApply.message +
+        '. Estado anterior restaurado; o zip de segurança está na pasta Backup. Confira o dashboard.'
+    };
   }
 
   // 6) reaplica formato e reconstrói os históricos
   var formatoOk = false, rebuildOk = false;
   try { formatSheets_(ss); formatoOk = true; } catch (e) {}
-  try { rebuildHistories(); rebuildOk = true; } catch (e) {}
+  try { rebuildHistoriesUnlocked_(ss); rebuildOk = true; } catch (e) { console.warn('Restore: rebuild falhou: ' + e.message); }
 
   return {
     ok: true,
