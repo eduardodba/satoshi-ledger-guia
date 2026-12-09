@@ -76,7 +76,8 @@
     .toolbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;margin:0 0 16px;padding:11px 14px;background:var(--surface);border:1px solid var(--border);border-radius:15px}
     .tb-toggle{display:none}.toolbar-group{display:flex;align-items:center;gap:10px;min-width:0}.toolbar-side{gap:16px}.toolbar-field{display:flex;align-items:center;gap:8px}.toolbar-label{font-size:9px;color:var(--soft);font-weight:700;text-transform:uppercase;letter-spacing:.8px;white-space:nowrap}.segmented{display:flex;padding:3px;background:var(--surface-2);border-radius:10px;gap:2px}.seg-btn{display:inline-flex;align-items:center;gap:5px;border:0;background:transparent;color:var(--muted);font-size:10px;font-weight:700;padding:6px 10px;border-radius:8px;cursor:pointer;white-space:nowrap}.seg-btn:hover{color:var(--text)}.seg-btn.active{background:var(--surface-3);color:var(--text);box-shadow:0 2px 8px rgba(0,0,0,.08)}.seg-custom svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}.select-compact{border:1px solid var(--border);background:var(--surface-2);color:var(--text);border-radius:9px;padding:7px 28px 7px 9px;font-size:10px;outline:none}
     .kpi-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:12px;margin-bottom:28px}.kpi{position:relative;background:var(--surface);border:1px solid var(--border);border-radius:17px;padding:16px;min-width:0;overflow:hidden;transition:transform .18s,border-color .18s}.kpi:hover,.kpi:focus{transform:translateY(-2px);border-color:var(--border-strong)}.kpi:focus{outline:2px solid color-mix(in srgb,var(--btc) 55%,transparent);outline-offset:2px}.kpi:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--kpi-accent,var(--muted));opacity:.9}.kpi-top{display:flex;align-items:center;justify-content:space-between}.kpi-label{font-size:9px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);font-weight:750}.kpi-icon{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:color-mix(in srgb,var(--kpi-accent,var(--muted)) 14%,var(--surface-2));color:var(--kpi-accent,var(--muted))}.kpi-icon svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.8}.kpi-value{display:flex;align-items:center;gap:6px;font-size:19px;font-weight:760;margin-top:14px;letter-spacing:-.5px;white-space:nowrap;overflow:hidden}.kpi-value .kpi-num{overflow:hidden;text-overflow:ellipsis}.kpi-trend{font-size:11px;font-weight:800;flex:none}.kpi-sub{font-size:9px;color:var(--soft);margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kpi-info{position:absolute;right:8px;bottom:7px;width:16px;height:16px;border:1px solid var(--border-strong);border-radius:50%;display:grid;place-items:center;color:var(--muted);background:var(--surface-2);font-size:9px;font-weight:800;line-height:1}.kpi-explainer{position:absolute;inset:0;z-index:4;display:flex;align-items:center;padding:17px;background:color-mix(in srgb,var(--surface) 96%,var(--kpi-accent,var(--muted)) 4%);color:var(--text);font-size:10px;font-weight:600;line-height:1.55;letter-spacing:0;white-space:normal;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .18s,visibility .18s}.kpi:hover .kpi-explainer,.kpi:focus .kpi-explainer{opacity:1;visibility:visible}
-    section{scroll-margin-top:92px;margin-bottom:28px}.section-head{display:flex;align-items:end;justify-content:space-between;margin-bottom:12px}.section-kicker{color:var(--btc);font-size:9px;font-weight:800;letter-spacing:1px;text-transform:uppercase;margin-bottom:4px}.section-title{font-size:20px;font-weight:780;letter-spacing:-.5px}.section-note{font-size:10px;color:var(--muted)}
+    section{scroll-margin-top:92px;margin-bottom:28px}.section-head{display:flex;align-items:end;justify-content:space-between;margin-bottom:12px}
+    .dca-head-right{display:flex;align-items:center;gap:9px;flex-wrap:wrap;justify-content:flex-end}.dca-cycle-picker{display:flex;align-items:center;gap:6px}.dca-cycle-picker select{font-family:inherit;font-size:9px;font-weight:750;color:var(--text);background:var(--surface-2);border:1px solid var(--border);border-radius:7px;padding:5px 7px;outline:none;cursor:pointer}.dca-cycle-picker select:focus{border-color:var(--btc)}.dca-phase{display:flex;border:1px solid var(--border);border-radius:7px;overflow:hidden}.dca-phase button{border:0;background:transparent;color:var(--muted);font-family:inherit;font-size:8.5px;font-weight:800;padding:5px 7px;cursor:pointer}.dca-phase button.active{background:var(--surface-3);color:var(--btc)}.section-kicker{color:var(--btc);font-size:9px;font-weight:800;letter-spacing:1px;text-transform:uppercase;margin-bottom:4px}.section-title{font-size:20px;font-weight:780;letter-spacing:-.5px}.section-note{font-size:10px;color:var(--muted)}
     .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:14px}.card{padding:18px}.chart-card{min-width:0}.card-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:15px;gap:14px}.card-title{font-size:12px;font-weight:720}.card-sub{font-size:9px;color:var(--muted);margin-top:3px}.legend{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:7px 12px;font-size:9px;color:var(--muted)}.legend span{display:flex;align-items:center;gap:5px;white-space:nowrap}.legend i{display:inline-block;flex:none;width:7px;height:7px;border-radius:50%}.legend i.legend-line{width:15px;height:2px;border-radius:99px}.legend i.legend-line.dashed{height:0;background:transparent!important;border-top:2px dashed var(--violet);border-radius:0}.legend i.legend-dot{width:7px;height:7px}.chart-box{height:300px;position:relative}.chart-box.short{height:230px}
     .insight-layout{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}.insights{display:grid;gap:9px}.insight{display:grid;grid-template-columns:34px 1fr;gap:10px;padding:11px 34px 11px 11px;border-radius:13px;background:var(--surface-2);border:1px solid var(--border)}.insight-icon{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;font-size:14px;background:var(--surface-3)}.insight strong{display:block;font-size:11px;margin-bottom:3px}.insight p{font-size:10px;line-height:1.45;color:var(--muted)}
     .risk-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}.risk-item{padding:13px 32px 13px 13px;border-radius:13px;background:var(--surface-2);border:1px solid var(--border)}.risk-item span{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px}.risk-item strong{display:block;font-size:17px;margin-top:8px}.risk-item small{display:block;color:var(--soft);font-size:8px;margin-top:3px}
@@ -558,7 +559,7 @@
       .db-head .db-val{font-size:15px}
       .db-val{font-size:12.5px}
     }
-.dca-a-esp{margin-top:auto;padding-top:18px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:0;font-size:10px}
+.dca-historical .dca-a-esp{display:none}.dca-a-esp{margin-top:auto;padding-top:18px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:0;font-size:10px}
     .dca-a-esp .star{color:var(--btc)}
     .dca-a-esp b{font-size:8px;text-transform:uppercase;letter-spacing:.5px;color:var(--btc);font-weight:800;white-space:nowrap}
     .dca-a-esp strong{font-size:13px}
@@ -1188,7 +1189,7 @@
       </section>
 
       <section id="dca" class="hidden">
-        <div class="section-head"><div><div class="section-kicker">Aportes recorrentes</div><h2 class="section-title">Meu DCA <button type="button" class="dca-help-btn" onclick="openDcaHelp()" aria-label="Como funciona o DCA por intensidade">?</button></h2></div><div class="section-note" id="dcaNote">Ciclo de compras semanais ativo</div></div>
+        <div class="section-head"><div><div class="section-kicker">Aportes recorrentes</div><h2 class="section-title">Meu DCA <button type="button" class="dca-help-btn" onclick="openDcaHelp()" aria-label="Como funciona o DCA por intensidade">?</button></h2></div><div class="dca-head-right"><div class="section-note" id="dcaNote">Ciclo de compras semanais ativo</div><div id="dcaCyclePicker" class="dca-cycle-picker"></div></div></div>
         <div id="dcaPlan"></div>
 
       </section>
@@ -1458,7 +1459,7 @@
   })();
 </script>
 <script>
-  const state={data:null,currency:'USD',period:'all',rangeStart:null,rangeEnd:null,investor:'all',tradeRange:'30',tradeOp:'all',privacy:false,theme:'dark',charts:{},view:null,goalBtc:0,fullChart:null,tradeRequestId:null,irpfRequestId:null,tradeLimit:120};
+  const state={data:null,currency:'USD',period:'all',rangeStart:null,rangeEnd:null,investor:'all',tradeRange:'30',tradeOp:'all',privacy:false,theme:'dark',charts:{},view:null,goalBtc:0,fullChart:null,tradeRequestId:null,irpfRequestId:null,tradeLimit:120,dcaCycleYear:null,dcaPhase:'buy',dcaCurrentYear:null};
   const $=id=>document.getElementById(id); const n=v=>Number(v)||0;
   const icons={wallet:'<svg viewBox="0 0 24 24"><path d="M3 6h16v13H3zM3 6l13-3v3m0 6h3"/></svg>',cost:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15 8.5c-.8-.7-1.8-1-3-1-1.7 0-3 .8-3 2s1.1 1.8 3 2 3 .8 3 2-1.3 2-3 2c-1.2 0-2.4-.4-3-1.1M12 5v14"/></svg>',pnl:'<svg viewBox="0 0 24 24"><path d="m3 17 6-6 4 4 8-9"/><path d="M17 6h4v4"/></svg>',avg:'<svg viewBox="0 0 24 24"><path d="M4 18V9m5 9V5m6 13v-7m5 7V3"/></svg>',flow:'<svg viewBox="0 0 24 24"><path d="M7 7h12l-3-3m3 3-3 3M17 17H5l3 3m-3-3 3-3"/></svg>',return:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 14l3-3 2 2 3-4"/></svg>'};
 
@@ -3039,7 +3040,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     const metaTexto=complete
       ? ('aportado nesta semana · ≈ '+btcSemana.toFixed(8)+' BTC')
       : ('≈ '+n(plan.suggestedBtc).toFixed(8)+' BTC · falta aportar · caixa '+money(plan.cashUsd,cur));
-    const semCaixa=n(plan.totalCashUsd)<1;
+    const semCaixa=!plan.historical&&n(plan.totalCashUsd)<1;
     // Passado 1 semana do fim da janela (500 dias antes do halving), a parte de
     // aporte da semana e do caixa especial sai de cena: fica só o resumo do ciclo.
     const fimJanela=plan.windowEndIso?parseDate(plan.windowEndIso):null;
@@ -3095,7 +3096,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     }
 
     el.innerHTML=`
-      <article class="card dca-a">
+      <article class="card dca-a${plan.historical?' dca-historical':''}">
         <div class="dca-a-left${somenteCiclo?' dca-a-left-min':''}">
           ${semCaixaAviso?'<div class="dca-nocash-line">Caixa normal zerado — ajuste o caixa (lápis no card de Patrimônio) para voltar a ter aporte semanal.</div>':''}
           ${somenteCiclo?`<div class="dca-a-top"><span class="dca-a-label">Ciclo de aportes</span></div>`:`
@@ -3222,7 +3223,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
 
   function renderDcaChartVenda(){
     const key='sell'; destroyChart(key);
-    const sp=state.data&&state.data.sellPlan; const canvas=$('sellSpark');
+    const sp=state.dcaSellPlan||(state.data&&state.data.sellPlan); const canvas=$('sellSpark');
     if(!sp||!canvas||!sp.windowStartIso) return;
     const m=state.data.market||{}, cur=state.currency==='BRL'?'BRL':'USD', fx=n(m.usdBrl)||1, spot=n(m.btcUsd);
     const total=Math.max(1,n(sp.weeksTotal));
@@ -3258,12 +3259,129 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
               y:{display:false,beginAtZero:true,suggestedMax:alvo*1.05}}}});
   }
 
+  // ---- Ciclos do DCA por halving -------------------------------------------
+  const DCA_CYCLE_DAYS={beforeStart:725,beforeEnd:500,afterStart:480,afterEnd:550};
+  function dcaAddDays_(iso,days){return dcaIso(new Date(parseDate(iso).getTime()+days*86400000))}
+  function dcaCycleDefs_(){
+    const known={2012:'2012-11-28',2016:'2016-07-09',2020:'2020-05-11',2024:'2024-04-20',2028:'2028-04-20',2032:'2032-04-20'};
+    const h=state.data&&state.data.halving;
+    if(h&&h.targetDate){const d=new Date(h.targetDate);if(!isNaN(d.getTime())){const y=d.getFullYear();known[y]=toIsoDateLocal_(d)}}
+    const today=todayIso();
+    const all=(state.data&&state.data.contributions||[]).filter(t=>!isAdjustment(t)&&!isCoinAdjustment(t)&&(state.investor==='all'||t.investor===state.investor));
+    const defs=Object.keys(known).sort().map(function(y){
+      const hs=known[y];
+      const buyStart=dcaAddDays_(hs,-DCA_CYCLE_DAYS.beforeStart),buyEnd=dcaAddDays_(hs,-DCA_CYCLE_DAYS.beforeEnd);
+      const sellStart=dcaAddDays_(hs,DCA_CYCLE_DAYS.afterStart),sellEnd=dcaAddDays_(hs,DCA_CYCLE_DAYS.afterEnd);
+      const inCyc=all.filter(t=>t.date>=buyStart&&t.date<=sellEnd);
+      const sales=inCyc.filter(t=>n(t.amountUsd)<0||n(t.quantity)<0).sort((a,b)=>a.date.localeCompare(b.date));
+      const firstSale=sales[0];
+      const buys=inCyc.filter(t=>n(t.amountUsd)>0&&n(t.quantity)>0&&(!firstSale||t.date<firstSale.date));
+      const sells=sales.filter(t=>t.date>=sellStart&&t.date<=sellEnd);
+      return {year:Number(y),halvingIso:hs,buyStart,buyEnd,sellStart,sellEnd,hasBuy:buys.length>0,hasSell:sells.length>0,contains:today>=buyStart&&today<=sellEnd,txs:inCyc,buys:buys,sells:sells,current:false};
+    });
+    const atual=defs.find(c=>c.contains)||defs.find(c=>c.buyStart>today)||defs[defs.length-1];
+    defs.forEach(c=>{c.current=!!atual&&c.year===atual.year});
+    return defs.filter(c=>c.hasBuy||c.hasSell||c.current);
+  }
+  function toIsoDateLocal_(d){const p=x=>String(x).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())}
+  function dcaPositionAt_(tx,date){
+    let qty=0,cost=0;
+    tx.filter(t=>t.date<date).forEach(function(t){
+      if(isAdjustment(t)||isCoinAdjustment(t))return;
+      const q=n(t.quantity),a=n(t.amountUsd);
+      if(q>0&&a>0){qty+=q;cost+=a;return}
+      if(q<0){const sold=Math.min(Math.abs(q),Math.max(0,qty));const avg=qty>0?cost/qty:0;qty=Math.max(0,qty-sold);cost=Math.max(0,cost-avg*sold)}
+    });
+    return {quantityBtc:qty,averagePrice:qty>0?cost/qty:0,costBasisUsd:cost};
+  }
+  function dcaCycleData_(c){
+    const spot=n(state.data.market.btcUsd)||1;
+    let dca=buildDca({transactions:c.buys});
+    if(!dca.active&&c.buys.length){
+      const invested=c.buys.reduce((s2,b)=>s2+n(b.amountUsd),0);
+      const btc=c.buys.reduce((s2,b)=>s2+n(b.quantity),0);
+      const novo=c.buys.filter(b=>b.origem!=='Caixa'&&b.origem!=='Especial').reduce((s2,b)=>s2+n(b.amountUsd),0);
+      dca={active:true,paused:true,cycleStartIso:c.buys[0].date,buys:c.buys.length,investedUsd:invested,investedNovo:novo,investedCaixa:invested-novo,btcInCycle:btc,currentValueUsd:btc*spot,pnlUsd:btc*spot-invested,pnlPct:invested>0?(btc*spot-invested)/invested*100:0,series:[]};
+    }
+    const afterBuys=c.buys.filter(b=>b.date>c.buyEnd);
+    const totalWeeks=Math.round((DCA_CYCLE_DAYS.beforeStart-DCA_CYCLE_DAYS.beforeEnd)/7);
+    const buyPlan={historical:true,reason:'after-window',windowStartIso:c.buyStart,windowEndIso:c.buyEnd,totalWeeks:totalWeeks,weeksDone:totalWeeks,weeksRemaining:0,inWindow:false,afterWindowCount:afterBuys.length,afterWindowUsd:afterBuys.reduce((s2,b)=>s2+n(b.amountUsd),0),afterWindowBtc:afterBuys.reduce((s2,b)=>s2+n(b.quantity),0),cashUsd:0,totalCashUsd:0,specialUsd:0,specialPctOfTotal:0,suggestedUsd:0,suggestedBtc:0,weeklyTargetUsd:0,doneThisWeekUsd:0,weekComplete:false};
+    const posAt=dcaPositionAt_(c.txs,c.sellStart);
+    const target=Math.max(0,posAt.quantityBtc*0.20);
+    const soldBtc=c.sells.reduce((s2,t)=>s2+Math.abs(n(t.quantity)),0);
+    const soldUsd=c.sells.reduce((s2,t)=>s2+Math.abs(n(t.amountUsd)),0);
+    const weeksTotal=Math.round((DCA_CYCLE_DAYS.afterEnd-DCA_CYCLE_DAYS.afterStart)/7);
+    const today=todayIso();
+    const antes=today<c.sellStart;
+    const passou=today>c.sellEnd;
+    const weeksDone=antes?0:(passou?weeksTotal:Math.min(weeksTotal,Math.floor((parseDate(today)-parseDate(c.sellStart))/86400000/7)));
+    const remaining=Math.max(0,target-soldBtc);
+    const weeksRemaining=Math.max(1,weeksTotal-weeksDone);
+    const sellPlan={windowStartIso:c.sellStart,windowEndIso:c.sellEnd,weeksTotal:weeksTotal,weeksDone:weeksDone,weeksRemaining:weeksRemaining,targetBtc:target,targetUsd:target*spot,soldBtc:soldBtc,soldUsd:soldUsd,soldPct:target>0?Math.min(100,soldBtc/target*100):0,reason:antes?'before-window':'in-window',active:!antes,weeklyBtc:remaining/weeksRemaining,weeklyUsd:remaining/weeksRemaining*spot,daysToWindow:antes?Math.ceil((parseDate(c.sellStart)-parseDate(today))/86400000):0,positionBtc:posAt.quantityBtc,priceUsd:spot,usdBrl:n(state.data.market.usdBrl)||1};
+    return {dca:dca,buyPlan:buyPlan,sellPlan:sellPlan,hasBuy:c.hasBuy,hasSell:c.hasSell};
+  }
+  function renderDcaCyclePicker_(cycles,sel){
+    const el=$('dcaCyclePicker');if(!el)return;
+    if(!cycles.length){el.innerHTML='';return}
+    const opts=cycles.map(c=>'<option value="'+c.year+'"'+(c.year===sel.year?' selected':'')+'>Ciclo '+c.year+'</option>').join('');
+    const phase=sel.hasBuy&&sel.hasSell
+      ? '<div class="dca-phase"><button type="button" class="'+(state.dcaPhase==='buy'?'active':'')+'" onclick="selectDcaPhase(\'buy\')">Compra</button><button type="button" class="'+(state.dcaPhase==='sell'?'active':'')+'" onclick="selectDcaPhase(\'sell\')">Venda</button></div>'
+      : '';
+    el.innerHTML='<select aria-label="Selecionar ciclo do DCA" onchange="selectDcaCycle(this.value)">'+opts+'</select>'+phase;
+  }
+  function selectDcaCycle(year){
+    const c=dcaCycleDefs_().find(x=>x.year===Number(year));if(!c)return;
+    state.dcaCycleYear=c.year;
+    state.dcaPhase=c.hasBuy?'buy':(c.hasSell?'sell':'buy');
+    renderDca();
+  }
+  function selectDcaPhase(phase){
+    state.dcaPhase=phase==='sell'?'sell':'buy';
+    renderDca();
+  }
+  function renderDcaHistorical_(c){
+    const data=dcaCycleData_(c);
+    if(!data.hasBuy&&!data.hasSell){$('dcaPlan').innerHTML='';return}
+    if(state.dcaPhase==='sell'&&!data.hasSell)state.dcaPhase='buy';
+    if(state.dcaPhase==='buy'&&!data.hasBuy)state.dcaPhase='sell';
+    const oldDca=state.view.dca,oldTx=state.view.transactions,oldSell=state.dcaSellPlan;
+    state.view.dca=data.dca;state.view.transactions=c.txs;state.dcaSellPlan=data.sellPlan;
+    if(state.dcaPhase==='sell'){
+      renderDcaPlanVenda(data.sellPlan);renderDcaChartVenda();
+    }else{
+      renderDcaPlan(data.buyPlan);renderDcaChart();
+    }
+    state.view.dca=oldDca;state.view.transactions=oldTx;state.dcaSellPlan=oldSell;
+  }
+
   function renderDca(){
     const dca=state.view&&state.view.dca,plan=state.data&&state.data.accumulationPlan;
     const sp=state.data&&state.data.sellPlan;
     const section=$('dca'),nav=$('navDca'),navM=$('navDcaMobile');
+    const cycles=dcaCycleDefs_();
+    if(!cycles.length){if(section)section.classList.add('hidden');return}
+    const atual=cycles.find(function(c){return c.current})||null;
+    if(atual&&state.dcaCurrentYear&&state.dcaCurrentYear!==atual.year){
+      state.dcaCycleYear=atual.year;
+      state.dcaPhase=atual.hasBuy?'buy':(atual.hasSell?'sell':'buy');
+    }
+    if(atual)state.dcaCurrentYear=atual.year;
+    const primeiraSelecao=!state.dcaCycleYear;
+    let sel=cycles.find(function(c){return c.year===state.dcaCycleYear})||cycles.find(function(c){return c.current})||cycles[0];
+    state.dcaCycleYear=sel.year;
+    if(primeiraSelecao&&sel.current&&sp&&sp.reason==='in-window')state.dcaPhase='sell';
+    if(!state.dcaPhase||(state.dcaPhase==='buy'&&!sel.hasBuy)||(state.dcaPhase==='sell'&&!sel.hasSell))state.dcaPhase=sel.hasBuy?'buy':(sel.hasSell?'sell':'buy');
+    renderDcaCyclePicker_(cycles,sel);
+    if(!sel.current){
+      if(section)section.classList.remove('hidden');
+      if(nav)nav.classList.remove('hidden');
+      if(navM)navM.classList.remove('hidden');
+      if($('dcaNote'))$('dcaNote').textContent='Ciclo '+sel.year+' · '+(state.dcaPhase==='sell'?'venda':'compra');
+      renderDcaHistorical_(sel);
+      return;
+    }
     // Dentro da janela de venda, o card de venda substitui o de compra.
-    const modoVenda=!!(sp&&sp.reason==='in-window');
+    const modoVenda=state.dcaPhase==='sell'&&sel.hasSell&&!!sp;
     if(modoVenda){
       if(section)section.classList.remove('hidden');
       if(nav)nav.classList.remove('hidden');
@@ -3271,7 +3389,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
       destroyChart('dca');
       renderDcaPlanVenda(sp);
       renderDcaChartVenda();
-      if($('dcaNote'))$('dcaNote').textContent='Plano de saída por intensidade';
+      if($('dcaNote'))$('dcaNote').textContent='Ciclo '+sel.year+' · venda';
       return;
     }
     const planActive=plan&&plan.active;
@@ -3291,7 +3409,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     // hospeda o canvas do gráfico "Aportado × valor".
     const planEncerrado=!!(plan&&plan.reason==='after-window'&&cycleActive);
     renderDcaPlan((planActive||noCashInWindow||planEncerrado)?plan:null);
-    if($('dcaNote'))$('dcaNote').textContent='Plano de acúmulo por intensidade';
+    if($('dcaNote'))$('dcaNote').textContent='Ciclo '+sel.year+' · compra';
     if(!cycleActive){destroyChart('dca');return}
     renderDcaChart();
   }
@@ -3891,6 +4009,11 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   // Só entra aqui o que muda o USO: recurso novo, funcionalidade, regra de
   // cálculo. Ajuste de cor, botão, espaçamento e afins fica no CHANGELOG.
   const NOVIDADES=[
+    {v:'2.82.0',d:'09/12',t:'DCA por ciclo do halving',b:[
+      'Seletor discreto no card Meu DCA com os ciclos pelo ano do halving; padrão é o ciclo atual.',
+      'Cada ciclo mostra total aportado, preço médio, semanas, progresso e gráfico no mesmo layout.',
+      'Compra/venda aparecem só se a fase existir; quando as duas existem, um toggle discreto alterna.',
+      'Ciclos passados são somente leitura e continuam acessíveis; ao virar o ciclo, o card assume o novo automaticamente.']},
     {v:'2.81.3',d:'09/12',t:'Configurações mais limpas',b:[
       'Automações em lista compacta, sem cards, com último status por gatilho/alerta.',
       'Token e Chat ID lado a lado; removida a linha “Configurado”.',

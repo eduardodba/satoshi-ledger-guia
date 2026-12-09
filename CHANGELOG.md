@@ -19,6 +19,16 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 2.82.0 · 09/12/2026 — DCA por ciclo do halving
+
+- **Seletor de ciclo** no card Meu DCA, discreto no canto superior, com os ciclos identificados pelo ano do halving.
+- Padrão ao abrir: **ciclo atual**; ciclos anteriores ficam acessíveis para consulta.
+- Cada ciclo mostra o mesmo layout: total aportado, preço médio, semanas, progresso, gráfico e dados do ciclo.
+- **Compra/venda condicionais**: se o ciclo não tem venda, a parte de venda não aparece; se não tem compra, aparece só a venda. Quando as duas existem, um toggle discreto alterna.
+- **Ciclos passados são somente leitura**: selecionar não grava nada.
+- **Virada automática**: quando um novo ciclo de compra começa, o card assume o novo; o anterior continua no seletor.
+- Ajustes no cálculo da posição no início da fase de venda e no resumo de ciclos encerrados.
+
 ## 2.81.3 · 09/12/2026 — Configurações mais limpas
 
 - **Automações em lista**: cada gatilho/alerta vira uma linha compacta, sem cards.

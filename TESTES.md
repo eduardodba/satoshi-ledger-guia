@@ -1,6 +1,6 @@
 # Bateria de testes — Satoshi Ledger
 
-**Versão alvo:** 2.81.3  
+**Versão alvo:** 2.82.0  
 **Última atualização:** 09/12/2026  
 **Tipo:** roteiro manual e semi-automatizado, para projeto de teste com dados fictícios.  
 **Estado:** documento de planejamento. Nenhum teste abaixo foi executado na criação deste arquivo.
@@ -327,6 +327,9 @@ Observações:
 | T-7.20 | P0 | U | Mês sem venda | Mês sem venda; conferir hero. | Métrica “Vendas no mês” e alerta ficam ocultos. |
 | T-7.21 | P0 | U | Venda acima do limite | Vender acima de R$ 35.000 no mês. | Alerta e imposto estimado aparecem no topo do resumo. |
 | T-7.19 | P0 | D | Aviso antes de vender | Venda que ultrapassa R$ 35.000 no mês. | Aviso antes de salvar; se continuar, total/limite e estimativa de imposto aparecem. |
+| T-7.22 | P0 | U | Seletor de ciclo do DCA | Abrir Meu DCA e trocar entre ciclos. | Padrão ciclo atual; card muda total/PM/semanas/progresso; ciclo passado não grava. |
+| T-7.23 | P0 | U | Compra/venda condicional | Ciclo com venda, sem venda e sem compra. | Mostra só as fases existentes; sem seção vazia; toggle quando as duas existem. |
+| T-7.24 | P1 | U | Virada de ciclo | Simular início do próximo ciclo. | Card assume o novo ciclo; o anterior continua acessível no seletor. |
 
 ---
 
