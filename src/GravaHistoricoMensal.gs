@@ -1,6 +1,6 @@
 function gravarHistoricoMensal() {
 
-  const planilha = SpreadsheetApp.getActiveSpreadsheet();
+  const planilha = getSpreadsheet_();
 
   const abaHistorico = planilha.getSheetByName("Histórico Diário");
   const abaMensal = planilha.getSheetByName("Histórico Mensal");

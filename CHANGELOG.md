@@ -19,6 +19,15 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 2.76.2 · 09/12/2026 — Liquidação Aave, automações e atualização
+
+- **Editar a venda da liquidação Aave** não transforma mais a origem em “Novo”: a venda continua fora do caixa. Editar 100 → 101 não cria mais US$ 101 de caixa fantasma.
+- **Executar agora** usa confirmação em duas etapas (sem `window.confirm`, que pode ser bloqueado no Apps Script) e mostra o resultado/erro na própria aba, inclusive falha de backup.
+- **Backup diário** devolve `success/message`; falha não aparece mais como “Executado”.
+- **Planilha estável nos gatilhos**: a planilha é resolvida pelo ID guardado quando o gatilho roda sem planilha ativa; o ID é salvo no primeiro acesso da web app/menu.
+- **Depois de liquidar ou excluir**, a tela mostra o carregamento, atualiza os dados e avisa para recarregar se a atualização falhar.
+- **Engrenagem visível no celular**.
+
 ## 2.76.1 · 09/12/2026 — Teste por tipo e automações por categoria
 
 - **Teste por notificação**: cada tipo (DCA, resumo, mensal, aporte e Aave) tem seu botão **Testar**, usando os canais configurados para aquele tipo.

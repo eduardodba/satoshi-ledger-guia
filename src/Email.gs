@@ -173,7 +173,7 @@ function mesFechadoAnterior_() {
 }
 
 function dadosDoMes_(mes) {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var ss = getSpreadsheet_();
   var contribuicoes = readContributions_(ss);
   var diario = readDailyHistory_(ss);
   var linhas = diario.filter(function (d) { return d.date.slice(0, 7) === mes; });

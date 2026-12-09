@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '2.76.1',
+  VERSION: '2.76.2',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -38,6 +38,7 @@ var APP = Object.freeze({
     TELEGRAM_TOKEN: 'TELEGRAM_TOKEN',
     TELEGRAM_CHAT_ID: 'TELEGRAM_CHAT_ID',
     LAST_MONTHLY_REPORT: 'LAST_MONTHLY_REPORT',
+    SPREADSHEET_ID: 'SPREADSHEET_ID',
     AUTOMATION_LOG_STARTED_AT: 'AUTOMATION_LOG_STARTED_AT',
     CASH_SPECIAL: 'CASH_SPECIAL',
     DCA_WEEKLY_FIXED: 'DCA_WEEKLY_FIXED',
@@ -170,6 +171,28 @@ function exigirDonoWeb_() {
   throw new Error('Acesso restrito.');
 }
 
+/**
+ * Resolve a planilha do projeto de forma estável.
+ * Na web app/menu, getActiveSpreadsheet funciona e guarda o ID. Em gatilhos
+ * time-driven o "ativo" pode vir nulo; aí abrimos pelo ID já guardado.
+ */
+function getSpreadsheet_() {
+  var props = PropertiesService.getScriptProperties();
+  // Web app/menu tem planilha ativa: usa ela e guarda o ID para os gatilhos.
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  if (ss) {
+    try { props.setProperty(APP.PROPERTIES.SPREADSHEET_ID, ss.getId()); } catch (e2) {}
+    return ss;
+  }
+  // Gatilho time-driven pode vir sem planilha ativa: abre pelo ID guardado.
+  var id = String(props.getProperty(APP.PROPERTIES.SPREADSHEET_ID) || '').trim();
+  if (id) {
+    try { return SpreadsheetApp.openById(id); }
+    catch (e) { console.warn('Planilha salva não abriu: ' + e.message); }
+  }
+  throw new Error('Planilha não encontrada. Abra o dashboard uma vez para registrar a planilha.');
+}
+
 function doGet() {
   exigirDonoWeb_();
   return HtmlService.createHtmlOutputFromFile('Dashboard')
@@ -202,7 +225,7 @@ function onOpen() {
 /** Cria/ajusta abas, formatos e gatilhos sem apagar os dados existentes. */
 function setupProject() {
   exigirDonoWeb_();
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var ss = getSpreadsheet_();
   ensureSheet_(ss, APP.SHEETS.CONTRIBUTIONS, APP.HEADERS.CONTRIBUTIONS);
   ensureSheet_(ss, APP.SHEETS.DAILY, APP.HEADERS.DAILY);
   ensureSheet_(ss, APP.SHEETS.MONTHLY, APP.HEADERS.MONTHLY);
@@ -1059,7 +1082,7 @@ function settleAaveLoan(payload) {
   var lock = LockService.getScriptLock();
   lock.waitLock(30000);
   try {
-    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var ss = getSpreadsheet_();
     var sheet = ss.getSheetByName(APP.SHEETS.CONTRIBUTIONS);
     if (!sheet) throw new Error('Aba "Aportes" não encontrada. Execute setupProject().');
 
@@ -1283,7 +1306,7 @@ function ensureRunSheet_(ss) {
 /** Grava uma execução ou entrega de alerta na aba Execuções. Nunca lança. */
 function registrarExecucao_(tipo, job, status, detalhe, canal, duracaoMs) {
   try {
-    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var ss = getSpreadsheet_();
     var sheet = ensureRunSheet_(ss);
     var row = sheet.getLastRow() + 1;
     sheet.getRange(row, 1, 1, 7).setValues([[
@@ -1302,7 +1325,9 @@ function registrarExecucao_(tipo, job, status, detalhe, canal, duracaoMs) {
     }
   } catch (e) {
     console.warn('Falha ao registrar execução: ' + e.message);
+    return { ok: false, error: e.message };
   }
+  return { ok: true };
 }
 
 /** Lê as últimas execuções (mais antigas primeiro). */
@@ -1340,10 +1365,15 @@ function executarJob_(jobId, jobName, fn) {
     var status = 'ok';
     if (result && (result.success === false || result.sent === false || result.ok === false)) status = 'erro';
     if (result && result.skipped) detail = 'Ignorado: ' + detail;
-    registrarExecucao_('job', jobId, status, detail, '', Date.now() - started);
+    var log = registrarExecucao_('job', jobId, status, detail, '', Date.now() - started);
+    if (log && log.ok === false) {
+      if (result && typeof result === 'object') result.logError = log.error;
+      else result = { success: true, message: (result && result.message) || (jobName + ' executado.'), logError: log.error };
+    }
     return result;
   } catch (e) {
-    registrarExecucao_('job', jobId, 'erro', e.message, '', Date.now() - started);
+    var logErro = registrarExecucao_('job', jobId, 'erro', e.message, '', Date.now() - started);
+    if (logErro && logErro.ok === false) e.message = e.message + ' (falha ao registrar execução: ' + logErro.error + ')';
     throw e;
   }
 }
@@ -1373,7 +1403,7 @@ function proximaExecucao_(job, now) {
 /** Status de todos os jobs + últimas execuções (inclui entregas de alerta). */
 function getAutomationStatus() {
   exigirDonoWeb_();
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var ss = getSpreadsheet_();
   var runs = readExecucoes_(ss, 500);
   var handlers = {};
   try {
@@ -1496,7 +1526,7 @@ function reinstalarGatilhos() {
 
 function getDashboardData() {
   exigirDonoWeb_();
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var ss = getSpreadsheet_();
   var market = getMarketSnapshot_();
   var contributions = readContributions_(ss);
   var daily = readDailyHistory_(ss);
@@ -1624,7 +1654,7 @@ function getMarketSnapshot_() {
   var cached = cache.get(APP.CACHE.MARKET);
   if (cached) return JSON.parse(cached);
 
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var ss = getSpreadsheet_();
   var currencySheet = ss.getSheetByName(APP.SHEETS.CURRENCIES);
   var sheetBtc = currencySheet ? cleanNumber_(currencySheet.getRange('B1').getValue()) : 0;
   var sheetUsdBrl = currencySheet ? cleanNumber_(currencySheet.getRange('B2').getValue()) : 0;
@@ -1691,7 +1721,7 @@ function getLastKnownFx_() {
   var stored = cleanNumber_(PropertiesService.getScriptProperties().getProperty(APP.PROPERTIES.LAST_FX));
   if (stored > 0) return stored;
   try {
-    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var ss = getSpreadsheet_();
     var sheet = ss.getSheetByName(APP.SHEETS.DAILY);
     if (sheet && sheet.getLastRow() >= 2) {
       var values = sheet.getRange(2, 2, sheet.getLastRow() - 1, 2).getValues();
@@ -2046,7 +2076,7 @@ function recomputeWeeklyFixed_(totalCashUsd, specialUsd) {
  * Grava como novo aporte fixo (fica constante até o próximo recálculo).
  */
 function recomputeWeeklyFromRemaining_() {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var ss = getSpreadsheet_();
   var market = getMarketSnapshot_();
   var cash = calculateCash_(readContributions_(ss), market);
   var totalCashUsd = cleanNumber_(cash.balanceUsd);
@@ -2074,7 +2104,7 @@ function reserveSpecialCash(payload) {
   var lock = LockService.getScriptLock();
   lock.waitLock(30000);
   try {
-    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var ss = getSpreadsheet_();
     var market = getMarketSnapshot_();
     var cash = calculateCash_(readContributions_(ss), market);
     var totalUsd = cleanNumber_(cash.balanceUsd);
@@ -2429,7 +2459,7 @@ function calculatePosition_(contributions, currentPrice) {
  * Devolve quantos dias gravou.
  */
 function preencherBuracosDiarios_(ss, limite) {
-  ss = ss || SpreadsheetApp.getActiveSpreadsheet();
+  ss = ss || getSpreadsheet_();
   limite = limite || 30;
   var sheet = ss.getSheetByName(APP.SHEETS.DAILY);
   if (!sheet || sheet.getLastRow() < 2) return 0;
@@ -2503,7 +2533,7 @@ function recordDailySnapshot_() {
   var lock = LockService.getScriptLock();
   lock.waitLock(30000);
   try {
-    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var ss = getSpreadsheet_();
     var sheet = ss.getSheetByName(APP.SHEETS.DAILY) || ensureSheet_(ss, APP.SHEETS.DAILY, APP.HEADERS.DAILY);
     var market = getMarketSnapshot_();
     var contributions = readContributions_(ss);
@@ -2565,7 +2595,7 @@ function formatDailyRow_(sheet, row) {
  * Retorna o nome da aba criada. Usado antes de reprocessar o histórico.
  */
 function backupDailyHistory_(ss) {
-  ss = ss || SpreadsheetApp.getActiveSpreadsheet();
+  ss = ss || getSpreadsheet_();
   var source = ss.getSheetByName(APP.SHEETS.DAILY);
   if (!source) throw new Error('Aba "' + APP.SHEETS.DAILY + '" não encontrada.');
   var stamp = Utilities.formatDate(new Date(), getTimeZone_(), 'yyyy-MM-dd_HH-mm-ss');
@@ -2583,7 +2613,7 @@ function backupDailyHistory_(ss) {
 
 /** Endpoint de menu: gera backup da aba Diário e só então reconstrói os históricos. */
 function backupAndRebuildHistories() {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var ss = getSpreadsheet_();
   var backupName = backupDailyHistory_(ss);
   var res = rebuildHistories();
   var msg = 'Backup criado em "' + backupName + '". Históricos reconstruídos (' +
@@ -2677,7 +2707,7 @@ function cotacaoDolarDoDia_(iso) {
 
 /** Garante a coluna "Dólar R$" na aba Aportes. */
 function ensureDolarColumn_(ss) {
-  ss = ss || SpreadsheetApp.getActiveSpreadsheet();
+  ss = ss || getSpreadsheet_();
   var sheet = ss.getSheetByName(APP.SHEETS.CONTRIBUTIONS);
   if (!sheet) return;
   if (String(sheet.getRange(1, FX_COLUMN).getValue() || '').trim() !== FX_HEADER) {
@@ -2691,7 +2721,7 @@ function ensureDolarColumn_(ss) {
  */
 function preencherDolarAportes() {
   var res = preencherDolarAportes_(false);
-  try { SpreadsheetApp.getActiveSpreadsheet().toast(res.message, 'Satoshi Ledger', 8); } catch (e) {}
+  try { getSpreadsheet_().toast(res.message, 'Satoshi Ledger', 8); } catch (e) {}
   return res;
 }
 
@@ -2703,7 +2733,7 @@ function testarPreenchimentoDolar() {
 }
 
 function preencherDolarAportes_(dryRun) {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var ss = getSpreadsheet_();
   var sheet = ss.getSheetByName(APP.SHEETS.CONTRIBUTIONS);
   if (!sheet || sheet.getLastRow() < 2) return { success: false, preenchidos: 0, message: 'Nenhum aporte cadastrado.' };
   ensureDolarColumn_(ss);
@@ -2835,7 +2865,7 @@ function buscarFechamentosDiarios_(inicioIso, fimIso) {
 function preencherHistoricoDiario() {
   var resultado = preencherHistoricoDiario_(false);
   try {
-    SpreadsheetApp.getActiveSpreadsheet().toast(resultado.message, 'Satoshi Ledger', 8);
+    getSpreadsheet_().toast(resultado.message, 'Satoshi Ledger', 8);
   } catch (e) {}
   return resultado;
 }
@@ -2848,7 +2878,7 @@ function testarPreenchimentoHistorico() {
 }
 
 function preencherHistoricoDiario_(dryRun) {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var ss = getSpreadsheet_();
   var lock = LockService.getScriptLock();
   lock.waitLock(30000);
   try {
@@ -2976,7 +3006,7 @@ function preencherHistoricoDiario_(dryRun) {
 }
 
 function rebuildHistories() {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var ss = getSpreadsheet_();
   var dailySheet = ss.getSheetByName(APP.SHEETS.DAILY);
   if (!dailySheet || dailySheet.getLastRow() < 2) {
     return recordDailySnapshot();
@@ -3046,7 +3076,7 @@ var MONTHLY_FORMAT = {
 
 /** Padroniza todas as abas de uma vez (formato + IRPF espelhando Aportes). */
 function padronizarPlanilha() {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var ss = getSpreadsheet_();
   var lock = LockService.getScriptLock();
   lock.waitLock(30000);
   try {
@@ -3174,7 +3204,7 @@ function saveContribution_(payload, rowNumber) {
   var lock = LockService.getScriptLock();
   lock.waitLock(30000);
   try {
-    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var ss = getSpreadsheet_();
     var sheet = ss.getSheetByName(APP.SHEETS.CONTRIBUTIONS);
     if (!sheet) throw new Error('Aba "Aportes" não encontrada. Execute setupProject().');
     if (rowNumber && rowNumber > sheet.getLastRow()) throw new Error('Registro não encontrado.');
@@ -3212,6 +3242,12 @@ function saveContribution_(payload, rowNumber) {
     var ledger = readContributions_(ss);
     var oldItem = rowNumber ? ledger.filter(function (item) { return item.row === rowNumber; })[0] : null;
     var oldSpecial = oldItem && oldItem.origin === CONTRIBUTION_ORIGIN.CASH_SPECIAL ? Math.max(0, cleanNumber_(oldItem.amountUsd)) : 0;
+    // A venda de liquidação da Aave é um registro de sistema: não pode virar
+    // uma venda "Novo" ao editar, senão os proceeds voltam para o caixa.
+    if (oldItem && oldItem.origin === CONTRIBUTION_ORIGIN.AAVE_SETTLEMENT && rowNumber) {
+      if (sign > 0) throw new Error('A liquidação Aave não pode ser transformada em compra. Exclua e registre novamente, se necessário.');
+      origin = CONTRIBUTION_ORIGIN.AAVE_SETTLEMENT;
+    }
     var candidateLedger = ledger.filter(function (item) {
       return item.row !== rowNumber;
     });
@@ -3310,7 +3346,7 @@ function deleteContribution(row, expected) {
   var lock = LockService.getScriptLock();
   lock.waitLock(30000);
   try {
-    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var ss = getSpreadsheet_();
     var sheet = ss.getSheetByName(APP.SHEETS.CONTRIBUTIONS);
     if (!sheet || row > sheet.getLastRow()) throw new Error('Registro não encontrado.');
     var rowValues = sheet.getRange(row, 1, 1, FX_COLUMN).getValues()[0];
@@ -3549,7 +3585,7 @@ function adjustCoin(payload) {
   var lock = LockService.getScriptLock();
   lock.waitLock(30000);
   try {
-    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var ss = getSpreadsheet_();
     var sheet = ss.getSheetByName(APP.SHEETS.CONTRIBUTIONS);
     if (!sheet) throw new Error('Aba "Aportes" não encontrada. Execute setupProject().');
 
@@ -3650,7 +3686,7 @@ function lerIrpfHidden_() {
  * Não é fonte de verdade e não entra em nenhum cálculo da carteira.
  */
 function rebuildIrpfSheet_(ss) {
-  ss = ss || SpreadsheetApp.getActiveSpreadsheet();
+  ss = ss || getSpreadsheet_();
   var sheet = ss.getSheetByName('IRPF') || ss.insertSheet('IRPF');
   var fxAtual = cleanNumber_(getExchangeRate_()) || 0;
   var marcadas = lerIrpfFlag_();
@@ -3831,7 +3867,7 @@ function setIrpfFlag(row, flag) {
   var lock = LockService.getScriptLock();
   lock.waitLock(30000);
   try {
-    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var ss = getSpreadsheet_();
     var sheet = ss.getSheetByName(APP.SHEETS.CONTRIBUTIONS);
     if (!sheet) throw new Error('Aba "Aportes" não encontrada.');
     var linha = Number(row);
@@ -3878,7 +3914,7 @@ function setIrpfPm(value) {
 
 function getCashBalance() {
   exigirDonoWeb_();
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var ss = getSpreadsheet_();
   var cash = calculateCash_(readContributions_(ss), getMarketSnapshot_());
   cash.specialUsd = getSpecialCashUsd_(cash.balanceUsd);
   cash.normalUsd = Math.max(0, cash.balanceUsd - cash.specialUsd);
@@ -3898,7 +3934,7 @@ function adjustCash(payload) {
   var lock = LockService.getScriptLock();
   lock.waitLock(30000);
   try {
-    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var ss = getSpreadsheet_();
     var sheet = ss.getSheetByName(APP.SHEETS.CONTRIBUTIONS);
     if (!sheet) throw new Error('Aba "Aportes" não encontrada. Execute setupProject().');
 
@@ -3965,7 +4001,7 @@ function adjustCash(payload) {
 
 /** Monta o plano "ao vivo" (DCA fixo + caixa especial). */
 function buildLiveDcaPlan_() {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var ss = getSpreadsheet_();
   var market = getMarketSnapshot_();
   var contributions = readContributions_(ss);
   var cash = calculateCash_(contributions, market);
@@ -4031,7 +4067,7 @@ function sendWeeklyDcaAlert_() {
   if (days > DCA_PLAN.START_DAYS_BEFORE_HALVING) return { skipped: true, message: 'Antes da janela de DCA (faltam ' + days + ' dias para o halving).' };
   if (days < DCA_PLAN.END_DAYS_BEFORE_HALVING) return { skipped: true, message: 'Após a janela de DCA.' };
 
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var ss = getSpreadsheet_();
   var market = getMarketSnapshot_();
   var contributions = readContributions_(ss);
   var cash = calculateCash_(contributions, market);
@@ -4094,7 +4130,7 @@ function sendWeeklySummary_() {
   if (canais.tg && (!config.token || !config.chatId)) canais.tg = false;
   if (!canais.tg && !canais.email) return { skipped: true, message: 'Nenhum canal disponível (Telegram não configurado).' };
 
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var ss = getSpreadsheet_();
   var market = getMarketSnapshot_();
   var contributions = readContributions_(ss);
   var pos = calculatePosition_(contributions, market.btcUsd);
@@ -4326,7 +4362,7 @@ var TIME_ZONE_CACHE_ = null;
 function getTimeZone_() {
   if (TIME_ZONE_CACHE_) return TIME_ZONE_CACHE_;
   try {
-    TIME_ZONE_CACHE_ = SpreadsheetApp.getActiveSpreadsheet().getSpreadsheetTimeZone();
+    TIME_ZONE_CACHE_ = getSpreadsheet_().getSpreadsheetTimeZone();
   } catch (e) {
     TIME_ZONE_CACHE_ = 'America/Sao_Paulo';
   }
@@ -4430,7 +4466,7 @@ var BACKUP = Object.freeze({
 function pastaBackup_() {
   var pai = null;
   try {
-    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var ss = getSpreadsheet_();
     var pais = DriveApp.getFileById(ss.getId()).getParents();
     if (pais.hasNext()) pai = pais.next();
   } catch (e) {}
@@ -4564,7 +4600,7 @@ function backupDiario() {
 
 function backupDiario_() {
   try { garantirTriggerBackup_(); } catch (e) {}
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var ss = getSpreadsheet_();
   var pasta = pastaBackup_();
   var dia = hojeBackup_();
   var nome = BACKUP.PREFIXO + dia + '.zip';
@@ -4580,6 +4616,10 @@ function backupDiario_() {
     feito.erro = e.message;
   }
   try { feito.apagados = limparBackupsAntigos_(pasta); } catch (e) {}
+  feito.success = !!feito.ok;
+  feito.message = feito.ok
+    ? ('Backup de ' + dia + ' criado.')
+    : ('Falha no backup: ' + (feito.erro || 'erro desconhecido'));
 
   Logger.log(JSON.stringify(feito));
   return feito;
@@ -4723,7 +4763,7 @@ function restaurarBackup_(dia, fileId) {
     return { ok: false, mensagem: 'Backup reprovado na validação — nada foi alterado. Veja o motivo em Validar.' };
   }
 
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var ss = getSpreadsheet_();
 
   // 2) segurança: salva o estado atual. Se não conseguir, NÃO restaura.
   try {
