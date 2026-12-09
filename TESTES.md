@@ -7,6 +7,44 @@
 
 ---
 
+## Avaliação dos relatórios recebidos
+
+Os arquivos `04-performance.md` (v2.76.4) e `05-problemas-abertos.md` (v2.76.9) foram recebidos como resultado de uma rodada **anterior**. Eles não descrevem a **2.78.0** e não devem ser tratados como lista de falhas atuais sem reteste. Use-os como baseline histórico e como fonte dos cenários abaixo.
+
+Regra de ouro: **primeiro confirme a versão em T-1.03**. Se o projeto de teste ainda estiver em 2.76.4/2.76.9, o resultado esperado é o antigo; atualize a implantação e rode novamente antes de abrir um defeito.
+
+### Rastreabilidade
+
+| Relatório/origem | Item | Teste nesta bateria | Status na 2.78.0 | Observação |
+|---|---|---|---|---|
+| 04 · 3.1 | Rebuild completo | T-5.07, T-13.02, T-13.03 | **Parcial** | Diário ficou incremental; mensal/formatação/releituras ainda pesam. |
+| 04 · 3.2 | Refresh total + halving forçado | T-3.03, T-3.12, T-7.01 | **Parcial** | DCA/cascata resolvidos; refresh completo pós-escrita ainda existe. |
+| 04 · 3.3 | Render total/quadrático | T-3.07, T-13.07 | **Parcial** | Série de caixa ficou linear; render/tabela/gráficos ainda recriam. |
+| 04 · 3.4 | Rede sequencial | T-14.01, T-14.05, T-14.14 | **Parcial** | Mercado voltou a sequencial com timeout; on-chain segue sequencial. |
+| 04 · 3.5 | Releituras/rede na trava | T-13.15 | **Aberto** | Ainda há leituras repetidas e notificação dentro da trava. |
+| 04 · 3.6 | Payload ilimitado | T-3.02, T-13.14 | **Parcial** | `monthlyHistory`/`position` removidos; diário completo continua no payload. |
+| 04 · 3.7 | Configurações sem cache | T-3.05, T-10.02, T-11.10 | **Corrigido** | Cache local + servidor e prefetch. |
+| 04 · 3.8 | Chart.js/blur/HTML | T-3.01 | **Parcial** | `defer` aplicado; minificação/blur não. |
+| 04 · 3.9 | Miudezas de Properties | T-13.06 | **Parcial** | Property da planilha otimizada; demais leituras/formatação não. |
+| 05 · 1 | DCA na estimativa fixa | T-7.01, T-7.02, T-7.03 | **Corrigido em 2.77.0** | Trigger de 15 min + selo; exige Reinstalar gatilhos uma vez. |
+| 05 · 2a | Setup zera históricos | T-12.11, T-17.01, T-17.02 | **Corrigido em 2.78.0** | Setup aborta se Aportes sumiu/está vazia. |
+| 05 · 2b | Restore sem rollback | T-12.06 a T-12.10, T-12.21, T-12.22 | **Parcial** | Rollback/propriedades/validação/deadlock corrigidos; fórmulas e backups do mesmo dia ainda exigem cuidado. |
+| 05 · 2c | Backup apaga antes | T-12.01 a T-12.03 | **Corrigido em 2.78.0** | Valida o zip novo antes de trocar; lista de código corrigida. |
+| 05 · 2d | Retry duplica compra | T-4.14, T-4.15, T-9.12 | **Corrigido em 2.78.0** | `requestId` no ledger e no fiscal; cache de 6h. |
+| 05 · 3a | Mestre apaga tipos | T-10.03 a T-10.06 | **Corrigido em 2.78.0** | Canais crus + `updatedAt`. |
+| 05 · 3b | Cache local com valores | T-10.10 a T-10.12 | **Parcial** | Histórico financeiro removido, expiração/sanitização; “Testar” ainda usa a configuração salva. |
+| 05 · 3c | Histórico de automações velho | T-11.10, T-11.13 | **Corrigido em 2.78.0** | `AUTO_STATUS` declarado, leitura protegida e força sem prefetch em voo. |
+| 05 · 3d | Meta só atualiza ao recarregar | T-10.15 | **Aberto (cosmético)** | Persiste; medidor pode ficar velho até refresh. |
+| 05 · 4a | Dólar como real / vendas R$ 0 | T-16.01 a T-16.04 | **Corrigido em 2.78.0** | `resgatesBrl` + rótulos US$. |
+| 05 · 4b | Dívida Aave retroativa | T-8.19, T-8.20 | **Aberto (produto)** | Modelo continua estimativo; precisa decisão de dívida real/abertura. |
+| 05 · 4c | Fallback gravado no snapshot | T-14.13 | **Aberto (raro)** | Ainda pode gravar preço de reserva sem selo/idade. |
+
+### O que a rodada anterior já validou como OK
+
+Operações e valores (compras com dinheiro novo/caixa/especial, venda com lucro, edição, exclusão, retroativa, ajustes, meta persistindo), ciclo Aave (cadastrar, remover, liquidar sem caixa fantasma, editar venda de liquidação, bloquear exclusão do supply), privacidade, caixa especial, gráfico de patrimônio incluindo caixa, automações executando com registro, trava de dono, token mascarado, e-mail só para o dono e link fechado. Performance observada na época: recarga 3–5 s, salvar/excluir 3–6 s, Configurações instantânea. Reconfirmar na 2.78.0.
+
+---
+
 ## 0. Como usar este roteiro
 
 ### 0.1 Regras de segurança
@@ -161,6 +199,8 @@ Observações:
 | T-3.13 | P1 | P | On-chain e halving | Abrir com caches frios. | Página não trava > 45 s; fallback com aviso; timeouts de 8 s respeitados. |
 | T-3.14 | P2 | U | Scroll | Rolar o dashboard no desktop e no celular. | Sem engasgo grave; topbar/modais sem blur excessivo no mobile. |
 | T-3.15 | P2 | U | Zoom | Zoom 100%, 125% e 150%. | Layout sem sobreposição; tabela e cards legíveis. |
+| T-3.16 | P1 | P | Baseline 04 × 2.78.0 | Repetir os cenários do relatório 04 (carga, salvar, excluir, Configurações, privacidade) e comparar. | Sem regressão; itens corrigidos não voltam; residuais documentados. |
+| T-3.17 | P1 | P | Carga com D/N grande | Fixture F/G; medir payload, parse e render. | Sem timeout; registrar D/N; meta provisória ≤ 5 s frio / ≤ 3 s quente. |
 
 ---
 
@@ -261,6 +301,8 @@ Observações:
 | T-7.13 | P1 | I | Alerta fora da janela | Executar fora. | Não envia; registra motivo. |
 | T-7.14 | P2 | U | Mobile | Abrir DCA no celular. | Card legível; gráfico e fita do ciclo; selo visível. |
 | T-7.15 | P2 | D | Virada de semana | Testar domingo/segunda e 13h. | Semana e alerta coerentes com o fuso America/Sao_Paulo. |
+| T-7.16 | P1 | D | DCA × alerta | Comparar janela do card com a usada pelo alerta de quarta. | Mesma janela; se fallback, ambos tratam como estimativa. |
+| T-7.17 | P1 | D | Vendas na janela | Vender no início real da janela; conferir plano de venda. | Venda conta; não sugere vender de novo o já vendido. |
 
 ---
 
@@ -286,6 +328,8 @@ Observações:
 | T-8.16 | P1 | F | Aave sem lotes | Remover todos. | Card/empréstimo limpo; sem erro. |
 | T-8.17 | P2 | D | Modelo de dívida | Taxa sobe e período longo. | Documentar limitação: taxa atual retroativa; comparar com dívida real. |
 | T-8.18 | P2 | R | Aave no restore | Backup com empréstimo; restaurar. | Empréstimo do backup; não mistura com o atual. |
+| T-8.19 | P1 | D | Dívida real | Comparar dívida exibida com a dívida real da Aave; tentar informar dívida/data de abertura. | Documentar a diferença; hoje o modelo é estimativo e a tela não tem campo de dívida real. |
+| T-8.20 | P1 | D | Taxa retroativa | Abrir edição com taxa atual; salvar; comparar o passado. | Documentar se a taxa de hoje é aplicada retroativamente; não tratar como precisão real. |
 
 ---
 
@@ -329,6 +373,9 @@ Observações:
 | T-10.12 | P1 | F | Refresh em edição | Começar a digitar e esperar refresh em segundo plano. | O que foi digitado não é apagado. |
 | T-10.13 | P1 | F | Salvar sem alterar | Abrir e salvar sem mudar. | Não apaga tipos; mensagem ok. |
 | T-10.14 | P2 | F | Fechar/reabrir rápido | Abrir/fechar 5 vezes. | Sem chamadas duplicadas; sem modal preso. |
+| T-10.15 | P1 | F | Meta manual/auto | Salvar 0,25 BTC; voltar para automática; olhar medidor. | Medidor muda na hora; se só mudar após recarregar, registrar 3d (cosmético). |
+| T-10.16 | P1 | F | Testar com config da tela | Alterar um canal sem salvar; clicar Testar. | Teste usa a configuração da tela, não a salva; se usar a salva, registrar 3b residual. |
+| T-10.17 | P1 | S | Cache com valores | Inspecionar `localStorage` após abrir Automações. | Sem histórico financeiro/valores; expiração de 1h. |
 
 ---
 
@@ -351,6 +398,7 @@ Observações:
 | T-11.13 | P1 | F | Falha de cache | Simular CacheService indisponível. | Status ainda carrega; sem erro na tela; sem status velho eterno. |
 | T-11.14 | P2 | F | Fuso | Executar perto da meia-noite. | Datas/horários no fuso America/Sao_Paulo. |
 | T-11.15 | P2 | F | Log cheio | Muitas execuções. | Histórico limita; não estoura payload; jobs recentes aparecem. |
+| T-11.16 | P0 | F | Card do halving no painel | Abrir Automações após Reinstalar. | “Cotação do halving” aparece em Dados, a cada 15 min, com último status; não exige “Executar agora”. |
 
 ---
 
@@ -378,6 +426,8 @@ Observações:
 | T-12.18 | P2 | R | Backup antigo | Backup > 7 dias. | Limpeza respeita a política; não apaga o do dia. |
 | T-12.19 | P2 | R | Pasta errada | Mover zip para outra pasta. | Validação/restore recusam; mensagem. |
 | T-12.20 | P2 | R | Credenciais | Restore não altera token/chat/e-mail. | Credenciais atuais preservadas. |
+| T-12.21 | P1 | R | Fórmulas e mesmo dia | Backup com fórmula e dois zips do mesmo dia; restaurar. | Documentar o comportamento de fórmula; escolher o zip correto; não confundir os dois. |
+| T-12.22 | P1 | R | Deadlock do rebuild | Restaurar e conferir se os históricos foram reconstruídos. | Sem espera de 30 s; retorno não diz “ok” com rebuild falho. |
 
 ---
 
@@ -397,6 +447,9 @@ Observações:
 | T-13.10 | P2 | P | Cache frio de APIs | Bloquear Coinbase/halving. | Timeout respeitado; fallback; sem prender 60 s. |
 | T-13.11 | P2 | P | Duas abas | Duas abas abertas; salvar em uma. | A outra não corrompe; refresh coerente. |
 | T-13.12 | P2 | P | Trigger concorrente | Rodar snapshot durante save. | Lock/retry; sem linha duplicada; sem timeout silencioso. |
+| T-13.13 | P1 | P | Refresh pós-escrita | Salvar/excluir hoje e retroativa; medir. | Baseline atual; se continuar 3–6 s, registrar residual de refresh/render. |
+| T-13.14 | P1 | P | Payload/render | Fixture F; medir diário/payload/render. | Sem timeout; documentar D/N e pontos de render. |
+| T-13.15 | P1 | P | Leituras na trava | Salvar com trigger concorrente. | Sem espera de 30 s; sem leitura/rede desnecessária dentro da trava. |
 
 ---
 
@@ -416,6 +469,8 @@ Observações:
 | T-14.10 | P2 | I | CacheService | Falha/serviço indisponível. | Status ainda carrega; sem erro fatal. |
 | T-14.11 | P2 | I | Sheets API | Falha temporária. | Erro claro; sem gravação parcial. |
 | T-14.12 | P2 | I | GitHub Actions | Push/deploy. | Workflow verde; versão publicada; sem segredo no log. |
+| T-14.13 | P1 | I | Fallback no snapshot | Forçar falha de preço no snapshot. | Preço de reserva não vira fechamento definitivo sem marca/idade; registrar 4c se ocorrer. |
+| T-14.14 | P1 | I | Mercado sequencial/timeout | Simular Coinbase lenta. | Timeout respeitado; fallback; carga não prende > 45 s. |
 
 ---
 
@@ -449,6 +504,8 @@ Observações:
 | T-16.08 | P1 | F | Falha de envio | Simular falha. | Registra falha; não marca “entregue”; não repete sem necessidade. |
 | T-16.09 | P2 | U | Layout | Abrir no celular. | HTML legível; sem tabela estourada. |
 | T-16.10 | P2 | F | Assunto | Conferir assuntos. | Sem “R$” para valor USD; sem texto quebrado. |
+| T-16.11 | P1 | F | Resumo semanal | Executar e conferir valores. | USD com referência BRL quando houver; sem rótulo trocado. |
+| T-16.12 | P1 | F | Vendas no mensal | Mês com venda de US$ 500. | “Vendas” com valor em BRL preenchido; não R$ 0,00. |
 
 ---
 
@@ -563,11 +620,15 @@ Impacto:
 Suspeita (arquivo/função):
 ```
 
-### 19.5 Limitações conhecidas (não tratar como falha nova)
+### 19.5 Limitações conhecidas (não tratar como falha nova sem reteste)
 
 - **Dívida Aave**: o modelo usa a taxa atual de forma retroativa e o início no lote mais antigo; não é a dívida real da Aave. Teste o comportamento atual e registre a diferença.
 - **Preço de reserva**: em falha das fontes, o preço de fallback pode ser gravado no snapshot. O comportamento esperado de melhoria é selo/idade e não gravar como fechamento definitivo.
 - **Meta**: salvar a meta pode refletir no medidor somente após o refresh; se o refresh falhar, o medidor fica velho. É cosmético.
+- **Performance residual**: o rebuild diário é incremental, mas o refresh completo pós-escrita, o render total, o payload diário e a tabela sem teto ainda existem. Meça com T-13.13 a T-13.15; não confunda com regressão nova.
+- **Restore 2b**: rollback, propriedades e deadlock foram corrigidos, mas fórmulas e backups do mesmo dia ainda pedem atenção; valide em cópia descartável (T-12.21/T-12.22).
+- **“Testar” nas Configurações**: o teste ainda usa a configuração salva, não a da tela; se isso mudar, atualize T-10.16.
+- **Relatórios 04/05**: são de 2.76.4 e 2.76.9. Rode a bateria na 2.78.0 antes de reabrir qualquer item marcado como corrigido.
 
 ---
 
@@ -585,7 +646,7 @@ Suspeita (arquivo/função):
 10. **Mobile** (seção 15).
 11. **Performance** (seção 13).
 12. **Backup/restore e desastres** (seções 12 e 17) — **DESTRUTIVO**, só na cópia.
-13. **Regressão final** e limpeza.
+13. **Regressão final** e limpeza. Reavalie os relatórios 04/05 somente depois de confirmar a versão 2.78.0 e repetir os testes de rastreabilidade.
 
 ---
 
