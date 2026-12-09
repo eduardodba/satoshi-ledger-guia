@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '2.76.2',
+  VERSION: '2.76.3',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -3377,6 +3377,14 @@ function deleteContribution(row, expected) {
     var cashAfterDelete = calculateCash_(ledger.filter(function (item) { return item.row !== row; }), market);
     if (cashAfterDelete.balanceUsd < -1e-6) {
       throw new Error('Excluir deixaria o caixa negativo em ' + formatMoney_(Math.abs(cashAfterDelete.balanceUsd), 'USD') + '. Ajuste o caixa antes.');
+    }
+
+    // Confere se a compra que está sendo excluída não é a base de uma venda
+    // posterior. Sem isso, o par quebrava e a venda ficava "descoberta".
+    var semLinha = ledger.filter(function (item) { return item.row !== row; });
+    try { validateLedgerBalances_(semLinha); }
+    catch (eSaldo) {
+      throw new Error('Não é possível excluir esta compra: ela sustenta uma venda posterior. Exclua ou edite a venda primeiro. ' + eSaldo.message);
     }
 
     var oldOrigin = normalizeOrigin_(rowValues[7]);

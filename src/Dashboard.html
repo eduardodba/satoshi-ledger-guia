@@ -185,7 +185,8 @@
     .auto-summary{font-size:10px;color:var(--muted);line-height:1.45}
     .auto-summary b{color:var(--text)}
     .auto-hint{font-size:9px;color:var(--soft);line-height:1.45;margin:-4px 0 10px}
-    .auto-notice{font-size:10px;font-weight:650;line-height:1.45;padding:8px 10px;border-radius:8px;margin-bottom:10px;border:1px solid transparent}
+    .auto-notice{font-size:10px;font-weight:650;line-height:1.45;padding:8px 10px;border-radius:8px;margin-bottom:10px;border:1px solid transparent;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+    .auto-confirm-actions{display:flex;gap:6px;flex:none}
     .auto-notice.ok{color:var(--green);background:color-mix(in srgb,var(--green) 9%,transparent);border-color:color-mix(in srgb,var(--green) 24%,transparent)}
     .auto-notice.error{color:var(--red);background:color-mix(in srgb,var(--red) 9%,transparent);border-color:color-mix(in srgb,var(--red) 24%,transparent)}
     .auto-notice.hidden{display:none}
@@ -3649,7 +3650,12 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
         if(atualizou)toast('Movimentação excluída.');
         else toast('Movimentação excluída, mas a tela não atualizou. Recarregue a página.','error');
       }
-      catch(e){toast(e.message,'error');btn.disabled=false}
+      catch(e){
+        toast(e.message,'error');
+        const info=$('confirmText');
+        if(info)info.textContent=e.message;
+        btn.disabled=false;
+      }
     };
   }
 
@@ -3709,6 +3715,10 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   // Só entra aqui o que muda o USO: recurso novo, funcionalidade, regra de
   // cálculo. Ajuste de cor, botão, espaçamento e afins fica no CHANGELOG.
   const NOVIDADES=[
+    {v:'2.76.3',d:'09/12',t:'Exclusão de compra e confirmação das automações',b:[
+      'Excluir uma compra que sustenta uma venda é bloqueado, com o motivo no próprio modal.',
+      'Executar agora usa uma barra de confirmação com um botão Confirmar separado; o clique não trava mais.',
+      'Reinstalar gatilhos usa a mesma confirmação e mostra o resultado na aba.']},
     {v:'2.76.2',d:'09/12',t:'Correções de liquidação, automações e atualização',b:[
       'Editar a venda da liquidação Aave não devolve mais o valor ao caixa.',
       'Executar agora tem confirmação em duas etapas e mostra o resultado/erro na própria aba.',
@@ -4067,27 +4077,26 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     el.className = 'auto-notice ' + (kind === 'error' ? 'error' : 'ok');
   }
 
-  async function runAutomation(jobId, btn){
+  function clearAutoNotice(){
+    const el = $('autoNotice');
+    if (el) { el.className = 'auto-notice hidden'; el.textContent = ''; }
+  }
+
+  function runAutomation(jobId, btn){
     const card = btn ? btn.closest('.auto-job') : null;
     const nome = card ? card.querySelector('.auto-info b').textContent : jobId;
-    if (!btn) return;
-    // Confirmação em duas etapas, sem window.confirm (que pode ser bloqueado
-    // no iframe do Apps Script e fazer o botão parecer morto).
-    if (btn.dataset.confirm !== '1') {
-      btn.dataset.confirm = '1';
-      btn.dataset.old = btn.textContent;
-      btn.textContent = 'Confirmar?';
-      setAutoNotice('Clique de novo em “Confirmar?” para executar ' + nome + '.', 'ok');
-      clearTimeout(btn._confirmTimer);
-      btn._confirmTimer = setTimeout(function(){
-        if (btn) { btn.dataset.confirm = ''; btn.textContent = btn.dataset.old || 'Executar agora'; }
-      }, 6000);
-      return;
-    }
-    clearTimeout(btn._confirmTimer);
-    btn.dataset.confirm = '';
-    btn.disabled = true;
-    btn.textContent = 'Executando…';
+    const el = $('autoNotice');
+    if (!el) return;
+    el.className = 'auto-notice ok';
+    el.innerHTML = '<span>Executar <b>' + esc(nome) + '</b> agora?</span><span class="auto-confirm-actions">' +
+      '<button type="button" class="auto-btn" onclick="runAutomationConfirmed(\'' + jobId + '\',this)">Confirmar</button>' +
+      '<button type="button" class="auto-btn" onclick="clearAutoNotice()">Cancelar</button></span>';
+  }
+
+  async function runAutomationConfirmed(jobId, confirmBtn){
+    const el = $('autoNotice');
+    if (el) { el.className = 'auto-notice ok'; el.textContent = 'Executando…'; }
+    if (confirmBtn) confirmBtn.disabled = true;
     try {
       const r = await gas('runAutomationNow', jobId);
       const ok = !(r && (r.success === false || r.ok === false || r.sent === false || r.logError));
@@ -4097,24 +4106,22 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
       await loadAutomations();
     } catch (e) {
       setAutoNotice('Falha ao executar: ' + e.message, 'error');
-      btn.disabled = false;
-      btn.textContent = btn.dataset.old || 'Executar agora';
     }
   }
 
-  async function reinstalarGatilhos(btn){
-    if (btn && btn.dataset.confirm !== '1') {
-      btn.dataset.confirm = '1';
-      btn.dataset.old = btn.textContent;
-      btn.textContent = 'Confirmar?';
-      setAutoNotice('Clique de novo em “Confirmar?” para reinstalar os gatilhos faltantes.', 'ok');
-      clearTimeout(btn._confirmTimer);
-      btn._confirmTimer = setTimeout(function(){
-        if (btn) { btn.dataset.confirm = ''; btn.textContent = btn.dataset.old || 'Reinstalar gatilhos'; }
-      }, 6000);
-      return;
-    }
-    if (btn) { clearTimeout(btn._confirmTimer); btn.dataset.confirm = ''; btn.disabled = true; btn.textContent = 'Reinstalando…'; }
+  function reinstalarGatilhos(btn){
+    const el = $('autoNotice');
+    if (!el) return;
+    el.className = 'auto-notice ok';
+    el.innerHTML = '<span>Reinstalar os gatilhos faltantes? Os que já existem não são duplicados.</span><span class="auto-confirm-actions">' +
+      '<button type="button" class="auto-btn" onclick="reinstalarGatilhosConfirmed(this)">Confirmar</button>' +
+      '<button type="button" class="auto-btn" onclick="clearAutoNotice()">Cancelar</button></span>';
+  }
+
+  async function reinstalarGatilhosConfirmed(btn){
+    const el = $('autoNotice');
+    if (el) { el.className = 'auto-notice ok'; el.textContent = 'Reinstalando…'; }
+    if (btn) btn.disabled = true;
     try {
       const r = await gas('reinstalarGatilhos');
       if (r && r.status) renderAutomations(r.status);
@@ -4213,7 +4220,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   async function init(){state.theme=localStorage.getItem('satoshi-theme')||'dark';state.privacy=localStorage.getItem('satoshi-privacy')==='true';document.body.dataset.theme=state.theme;bindControls();bindExplainers();bindSpecialModal();await refreshData()}
 
   // Expõe no escopo global os handlers usados por onclick inline (necessário no iframe do Apps Script).
-  Object.assign(window,{goToSection,openTradeModal,editTrade,askDelete,saveTrade,openCoinModal,updateCoinDelta,saveCoin,openBanditMode,newIrpfItem,editIrpfItem,updateIrpfHint,saveIrpfItem,removeIrpfItem,removeFiscalItem,hideIrpfItem,restoreIrpfHidden,editIrpfPm,saveIrpfPm,cancelIrpfPm,openModal,closeModal,modalBackdrop,toggleTheme,togglePrivacy,refreshData,updateEstimate,openRangeModal,applyCustomRange,openChartFull,closeChartFull,openCashModal,saveCash,setTradeOrigin,openDcaHelp,closeDcaHelp,openNotif,openSettings,setSettingsTab,loadNotifSettings,loadAutomations,renderAutomations,runAutomation,reinstalarGatilhos,saveNotif,onTradeCurrencyChange,sendTypeTest,sendDcaTest,openSpecialModal,openSpecialHelp,pickSpecialPreset,setSpecialType,updateSpecialPreview,saveSpecial});
+  Object.assign(window,{goToSection,openTradeModal,editTrade,askDelete,saveTrade,openCoinModal,updateCoinDelta,saveCoin,openBanditMode,newIrpfItem,editIrpfItem,updateIrpfHint,saveIrpfItem,removeIrpfItem,removeFiscalItem,hideIrpfItem,restoreIrpfHidden,editIrpfPm,saveIrpfPm,cancelIrpfPm,openModal,closeModal,modalBackdrop,toggleTheme,togglePrivacy,refreshData,updateEstimate,openRangeModal,applyCustomRange,openChartFull,closeChartFull,openCashModal,saveCash,setTradeOrigin,openDcaHelp,closeDcaHelp,openNotif,openSettings,setSettingsTab,loadNotifSettings,loadAutomations,renderAutomations,runAutomation,runAutomationConfirmed,reinstalarGatilhos,reinstalarGatilhosConfirmed,clearAutoNotice,saveNotif,onTradeCurrencyChange,sendTypeTest,sendDcaTest,openSpecialModal,openSpecialHelp,pickSpecialPreset,setSpecialType,updateSpecialPreview,saveSpecial});
 
   document.addEventListener('DOMContentLoaded',init);
 </script>

@@ -19,6 +19,13 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 2.76.3 · 09/12/2026 — Exclusão de compra e confirmação das automações
+
+- **Excluir uma compra que sustenta uma venda** agora é bloqueado pela validação de saldo por investidor; o motivo aparece no próprio modal de exclusão.
+- **Executar agora** não usa mais o botão “Confirmar?” que travava: o primeiro clique mostra uma barra com **Confirmar** e **Cancelar**, e o Confirmar executa de verdade.
+- **Reinstalar gatilhos** usa a mesma barra de confirmação.
+- O resultado da execução continua aparecendo na aba, incluindo falha de backup e falha de gravação no histórico.
+
 ## 2.76.2 · 09/12/2026 — Liquidação Aave, automações e atualização
 
 - **Editar a venda da liquidação Aave** não transforma mais a origem em “Novo”: a venda continua fora do caixa. Editar 100 → 101 não cria mais US$ 101 de caixa fantasma.
