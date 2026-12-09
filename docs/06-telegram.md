@@ -66,7 +66,7 @@ Se a mensagem chegar, está pronto.
 
 ![Painel de notificações](../images/pc-notificacoes.jpg)
 
-Clique na **engrenagem** no topo do dashboard e abra a aba **Notificações**. O painel tem duas partes:
+Clique na **engrenagem** no topo do dashboard e abra a aba **Notificações**. O painel tem canais, tipos de aviso e um botão **Testar** em cada tipo:
 
 **Canais**
 

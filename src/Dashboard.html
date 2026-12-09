@@ -167,20 +167,31 @@
     .nt-status{font-size:9.5px;color:var(--soft);margin-top:2px}
     .nt-status.ok{color:var(--green)}
     /* Configurações · abas e automações */
+    #settingsModal .modal-box{width:min(760px,96vw);max-height:92vh;display:flex;flex-direction:column;overflow:hidden}
+    #settingsModal .modal-head{flex:none;margin-bottom:14px}
+    #settingsModal .settings-tabs{flex:none}
+    #settingsModal .settings-pane{flex:1;min-height:0;overflow:auto;padding-right:2px}
+    #settingsModal .modal-actions{flex:none;margin-top:14px}
+    .nt-test{border:1px solid var(--border);background:var(--surface);color:var(--muted);border-radius:7px;padding:4px 8px;font:inherit;font-size:8.5px;font-weight:750;cursor:pointer;white-space:nowrap;margin-left:2px}
+    .nt-test:hover{color:var(--text);border-color:var(--border-strong)}
+    .nt-test:disabled{opacity:.55;cursor:wait}
     .settings-tabs{display:flex;gap:6px;padding:0 20px 10px;border-bottom:1px solid var(--border);margin-bottom:12px}
+
     .settings-tab{border:1px solid var(--border);background:var(--surface-2);color:var(--muted);border-radius:9px;padding:7px 14px;font:inherit;font-size:10.5px;font-weight:750;cursor:pointer;transition:color .16s,border-color .16s,background .16s}
     .settings-tab:hover{color:var(--text);border-color:var(--border-strong)}
     .settings-tab.active{background:color-mix(in srgb,var(--btc) 14%,transparent);border-color:color-mix(in srgb,var(--btc) 38%,transparent);color:var(--btc)}
     .settings-pane.hidden{display:none}
-    .settings-test{display:flex;justify-content:flex-end;margin-top:12px}
     .auto-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;flex-wrap:wrap}
     .auto-summary{font-size:10px;color:var(--muted);line-height:1.45}
     .auto-summary b{color:var(--text)}
+    .auto-hint{font-size:9px;color:var(--soft);line-height:1.45;margin:-4px 0 10px}
     .auto-actions{display:flex;gap:6px;flex-wrap:wrap}
     .auto-btn{border:1px solid var(--border);background:var(--surface-2);color:var(--muted);border-radius:8px;padding:6px 10px;font:inherit;font-size:9.5px;font-weight:700;cursor:pointer}
     .auto-btn:hover{color:var(--text);border-color:var(--border-strong)}
     .auto-btn:disabled{opacity:.55;cursor:wait}
-    .auto-list{display:flex;flex-direction:column;gap:6px}
+    .auto-groups{display:flex;flex-direction:column;gap:12px}
+    .auto-group h4{font-size:8px;font-weight:800;letter-spacing:.7px;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
+    .auto-list{display:grid;grid-template-columns:1fr 1fr;gap:8px}
     .auto-job{display:grid;grid-template-columns:10px 1fr auto;gap:9px 10px;align-items:start;padding:10px 11px;background:var(--surface-2);border:1px solid var(--border);border-radius:10px}
     .auto-light{width:8px;height:8px;border-radius:50%;margin-top:4px;flex:none}
     .auto-light.green{background:var(--green);box-shadow:0 0 0 3px color-mix(in srgb,var(--green) 18%,transparent)}
@@ -213,6 +224,7 @@
     @media(max-width:560px){
       .settings-tabs{padding:0 14px 10px}
       .settings-tab{flex:1;padding:7px 10px;font-size:10px}
+      .auto-list{grid-template-columns:1fr}
       .auto-job{grid-template-columns:10px 1fr}
       .auto-status{grid-column:2;justify-self:start}
       .auto-run{grid-column:2;justify-self:stretch}
@@ -1298,12 +1310,11 @@
       <button class="primary-btn" id="goalSaveBtn" onclick="saveGoal()">Salvar meta</button>
     </div></div></div>
 
-  <div class="modal" id="settingsModal" onclick="modalBackdrop(event,'settingsModal')"><div class="modal-box" style="max-width:660px"><div class="modal-head"><h3>Configurações</h3><button class="close-btn" onclick="closeModal('settingsModal')">×</button></div>
+  <div class="modal" id="settingsModal" onclick="modalBackdrop(event,'settingsModal')"><div class="modal-box" style="max-width:760px"><div class="modal-head"><h3>Configurações</h3><button class="close-btn" onclick="closeModal('settingsModal')">×</button></div>
     <div class="settings-tabs"><button type="button" class="settings-tab active" id="settingsTabNotif" onclick="setSettingsTab('notif')">Notificações</button><button type="button" class="settings-tab" id="settingsTabAuto" onclick="setSettingsTab('auto')">Automações</button></div>
     <div class="settings-pane" id="settingsNotif">
       <p class="form-help" style="margin:0 0 14px">Escolha por onde quer receber e quais avisos fazem sentido para você.</p>
       <div id="notifBody"><div class="empty">Carregando…</div></div>
-      <div class="settings-test"><button type="button" class="soft-btn" id="notifTestBtn" onclick="sendDcaTest(this)">Enviar alerta de teste</button></div>
     </div>
     <div class="settings-pane hidden" id="settingsAuto"><div id="autoBody"><div class="empty">Carregando…</div></div></div>
     <div class="modal-actions"><button class="soft-btn" id="settingsCloseBtn" onclick="closeModal('settingsModal')">Cancelar</button><button class="primary-btn" id="notifSaveBtn" onclick="saveNotif()">Salvar</button></div></div></div>
@@ -3687,6 +3698,11 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   // Só entra aqui o que muda o USO: recurso novo, funcionalidade, regra de
   // cálculo. Ajuste de cor, botão, espaçamento e afins fica no CHANGELOG.
   const NOVIDADES=[
+    {v:'2.76.1',d:'09/12',t:'Teste por tipo e automações por categoria',b:[
+      'Cada tipo de aviso tem seu próprio botão Testar, usando os canais daquele tipo.',
+      'Automações agrupadas em Dados, Alertas e Relatórios, com agenda configurada e próxima execução.',
+      'Configurações mais largas, com rolagem interna e troca de abas mais rápida.',
+      'Jobs sem execução aparecem como Aguardando 1ª execução, com o histórico desde quando foi ativado.']},
     {v:'2.76.0',d:'09/12',t:'Configurações + histórico de automações',b:[
       'O sino virou engrenagem: Configurações com as abas Notificações e Automações.',
       'Automações mostra status, última execução, próxima, histórico e alertas por canal.',
@@ -3846,7 +3862,9 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     }catch(e){toast(e.message,'error')}
   }
 
+  let _settingsLoaded = { notif: false, auto: false };
   function openSettings(tab){
+    _settingsLoaded = { notif: false, auto: false };
     openModal('settingsModal');
     setSettingsTab(tab || 'notif');
   }
@@ -3860,10 +3878,11 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     if ($('settingsAuto')) $('settingsAuto').classList.toggle('hidden', tab !== 'auto');
     if ($('notifSaveBtn')) $('notifSaveBtn').style.display = tab === 'notif' ? '' : 'none';
     if ($('settingsCloseBtn')) $('settingsCloseBtn').textContent = tab === 'notif' ? 'Cancelar' : 'Fechar';
-    if (tab === 'notif') loadNotifSettings();
-    else loadAutomations();
+    if (tab === 'notif' && !_settingsLoaded.notif) { _settingsLoaded.notif = true; loadNotifSettings(); }
+    else if (tab === 'auto' && !_settingsLoaded.auto) { _settingsLoaded.auto = true; loadAutomations(); }
   }
   async function loadNotifSettings(){
+    _settingsLoaded.notif = true;
     $('notifBody').innerHTML = '<div class="empty">Carregando…</div>';
     try {
       const st = await gas('getNotificationSettings');
@@ -3884,14 +3903,17 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
         '<span class="nt-track"></span></label>';
 
     // Linha com os dois canais: marca onde o aviso deve ser entregue.
-    const linhaCanais = (id, titulo, desc, c) =>
-      '<div class="nt-row nt-row2">' +
+    const linhaCanais = (id, titulo, desc, c) => {
+      const tipo = id.slice(2).toLowerCase();
+      return '<div class="nt-row nt-row2">' +
         '<span class="nt-info"><b>' + titulo + '</b><em>' + desc + '</em></span>' +
         '<label class="nt-ch2"><input type="checkbox" class="nt-sw" id="' + id + 'Tg"' + (c && c.tg ? ' checked' : '') + '>' +
           '<span class="nt-track mini"></span><i>Telegram</i></label>' +
         '<label class="nt-ch2"><input type="checkbox" class="nt-sw" id="' + id + 'Email"' + (c && c.email ? ' checked' : '') + '>' +
           '<span class="nt-track mini"></span><i>E-mail</i></label>' +
+        '<button type="button" class="nt-test" onclick="sendTypeTest(\'' + tipo + '\',this)">Testar</button>' +
       '</div>';
+    };
 
     $('notifBody').innerHTML =
       '<div class="nt-sec"><div class="nt-h">Canais</div>' +
@@ -3955,6 +3977,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   }
 
   async function loadAutomations(){
+    _settingsLoaded.auto = true;
     $('autoBody').innerHTML = '<div class="empty">Carregando…</div>';
     try {
       const st = await gas('getAutomationStatus');
@@ -3967,11 +3990,17 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   function renderAutomations(st){
     st = st || {};
     const jobs = st.jobs || [], hist = st.history || [], sum = st.summary || {};
-    const jobRows = jobs.map(function(j){
+    const grupos = [
+      { id: 'dados', nome: 'Dados e segurança' },
+      { id: 'alertas', nome: 'Alertas' },
+      { id: 'relatorios', nome: 'Relatórios' }
+    ];
+    function card(j){
       const last = j.last
         ? (esc(j.last.whenLabel) + ' · ' + (j.last.status === 'ok' ? 'ok' : 'erro') + ' · ' + esc(j.last.detalhe))
-        : 'nunca executou';
+        : (j.statusText === 'Aguardando 1ª execução' ? 'aguardando 1ª execução' : 'nunca executou');
       const meta = [];
+      if (j.scheduleText) meta.push('agenda: ' + esc(j.scheduleText));
       if (j.nextRun) meta.push('próxima: ' + esc(j.nextRun));
       if (j.note) meta.push(esc(j.note));
       const alert = j.lastAlert
@@ -3987,6 +4016,11 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
         '<span class="auto-status ' + j.light + '">' + esc(j.statusText) + '</span>' +
         (j.runNow ? '<button type="button" class="auto-btn auto-run" onclick="runAutomation(\'' + j.id + '\',this)">Executar agora</button>' : '') +
       '</div>';
+    }
+    const gruposHtml = grupos.map(function(g){
+      const itens = jobs.filter(function(j){ return j.categoria === g.id; });
+      if (!itens.length) return '';
+      return '<div class="auto-group"><h4>' + g.nome + '</h4><div class="auto-list">' + itens.map(card).join('') + '</div></div>';
     }).join('');
     const histRows = hist.length ? hist.map(function(h){
       const cls = (h.status === 'ok' || h.status === 'entregue') ? 'ok' : ((h.status === 'erro' || h.status === 'falhou') ? 'erro' : 'ignorado');
@@ -3996,11 +4030,13 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
         '<span class="auto-badge ' + cls + '">' + esc(label) + (h.canal ? '<span class="auto-channel">' + esc(h.canal) + '</span>' : '') + '</span></div>';
     }).join('') : '<div class="auto-empty">Nenhuma execução registrada ainda. Use “Executar agora” nos jobs disponíveis ou aguarde o próximo horário.</div>';
     const missing = jobs.filter(function(j){ return !j.triggerOk; }).length;
+    const since = st.logStartedAt ? new Date(st.logStartedAt).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
     $('autoBody').innerHTML =
-      '<div class="auto-head"><div class="auto-summary"><b>' + (sum.green || 0) + ' de ' + (sum.total || jobs.length) + '</b> ativos · ' + (sum.yellow || 0) + ' atrasado(s) · ' + (sum.red || 0) + ' com problema</div>' +
+      '<div class="auto-head"><div class="auto-summary"><b>' + (sum.green || 0) + ' de ' + (sum.total || jobs.length) + '</b> ativos · ' + (sum.yellow || 0) + ' aguardando/atrasado(s) · ' + (sum.red || 0) + ' com problema</div>' +
         '<div class="auto-actions"><button type="button" class="auto-btn" onclick="loadAutomations()">Atualizar</button>' +
         (missing ? '<button type="button" class="auto-btn" onclick="reinstalarGatilhos()">Reinstalar gatilhos</button>' : '') + '</div></div>' +
-      '<div class="auto-list">' + jobRows + '</div>' +
+      (since ? '<div class="auto-hint">Histórico ativado em ' + esc(since) + ' · jobs sem execução aparecem como “Aguardando 1ª execução”.</div>' : '') +
+      '<div class="auto-groups">' + gruposHtml + '</div>' +
       '<div class="auto-history"><h4>Últimas execuções</h4><div class="auto-hist">' + histRows + '</div></div>';
   }
 
@@ -4031,7 +4067,11 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
 
   function openDcaHelp(){const st=$('dcaTgStatus');if(st){const tg=state.data&&state.data.integrationStatus&&state.data.integrationStatus.telegramConfigured;st.textContent=tg?'Status: Telegram configurado ✓':'Telegram não configurado — configure no painel de Integrações para receber os alertas.';}openModal('dcaHelpModal')}
   function closeDcaHelp(){closeModal('dcaHelpModal')}
-  async function sendDcaTest(btn){btn=btn||$('dcaTestBtn');if(!btn)return;btn.disabled=true;const old=btn.textContent;btn.textContent='Enviando…';try{const res=await gas('sendDcaTestAlert');toast(res.message,res.success?'ok':'error')}catch(e){toast(e.message,'error')}finally{btn.disabled=false;btn.textContent=old}}
+  async function sendTypeTest(tipo,btn){
+    if(btn){btn.disabled=true;const old=btn.textContent;btn.textContent='Enviando…';try{const res=await gas('sendNotificationTest',tipo);toast(res.message,res.success?'ok':'error')}catch(e){toast(e.message,'error')}finally{btn.disabled=false;btn.textContent=old}}
+    else{try{const res=await gas('sendNotificationTest',tipo);toast(res.message,res.success?'ok':'error')}catch(e){toast(e.message,'error')}}
+  }
+  async function sendDcaTest(btn){ return sendTypeTest('dca', btn || $('dcaTestBtn')); }
 
   // ---- Caixa especial: reserva manual ---------------------------------------
   // Caixa total disponível (normal + especial) em USD, base para % e preview.
@@ -4115,7 +4155,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   async function init(){state.theme=localStorage.getItem('satoshi-theme')||'dark';state.privacy=localStorage.getItem('satoshi-privacy')==='true';document.body.dataset.theme=state.theme;bindControls();bindExplainers();bindSpecialModal();await refreshData()}
 
   // Expõe no escopo global os handlers usados por onclick inline (necessário no iframe do Apps Script).
-  Object.assign(window,{goToSection,openTradeModal,editTrade,askDelete,saveTrade,openCoinModal,updateCoinDelta,saveCoin,openBanditMode,newIrpfItem,editIrpfItem,updateIrpfHint,saveIrpfItem,removeIrpfItem,removeFiscalItem,hideIrpfItem,restoreIrpfHidden,editIrpfPm,saveIrpfPm,cancelIrpfPm,openModal,closeModal,modalBackdrop,toggleTheme,togglePrivacy,refreshData,updateEstimate,openRangeModal,applyCustomRange,openChartFull,closeChartFull,openCashModal,saveCash,setTradeOrigin,openDcaHelp,closeDcaHelp,openNotif,openSettings,setSettingsTab,loadNotifSettings,loadAutomations,renderAutomations,runAutomation,reinstalarGatilhos,saveNotif,onTradeCurrencyChange,sendDcaTest,openSpecialModal,openSpecialHelp,pickSpecialPreset,setSpecialType,updateSpecialPreview,saveSpecial});
+  Object.assign(window,{goToSection,openTradeModal,editTrade,askDelete,saveTrade,openCoinModal,updateCoinDelta,saveCoin,openBanditMode,newIrpfItem,editIrpfItem,updateIrpfHint,saveIrpfItem,removeIrpfItem,removeFiscalItem,hideIrpfItem,restoreIrpfHidden,editIrpfPm,saveIrpfPm,cancelIrpfPm,openModal,closeModal,modalBackdrop,toggleTheme,togglePrivacy,refreshData,updateEstimate,openRangeModal,applyCustomRange,openChartFull,closeChartFull,openCashModal,saveCash,setTradeOrigin,openDcaHelp,closeDcaHelp,openNotif,openSettings,setSettingsTab,loadNotifSettings,loadAutomations,renderAutomations,runAutomation,reinstalarGatilhos,saveNotif,onTradeCurrencyChange,sendTypeTest,sendDcaTest,openSpecialModal,openSpecialHelp,pickSpecialPreset,setSpecialType,updateSpecialPreview,saveSpecial});
 
   document.addEventListener('DOMContentLoaded',init);
 </script>

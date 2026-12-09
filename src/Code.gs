@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '2.76.0',
+  VERSION: '2.76.1',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -38,6 +38,7 @@ var APP = Object.freeze({
     TELEGRAM_TOKEN: 'TELEGRAM_TOKEN',
     TELEGRAM_CHAT_ID: 'TELEGRAM_CHAT_ID',
     LAST_MONTHLY_REPORT: 'LAST_MONTHLY_REPORT',
+    AUTOMATION_LOG_STARTED_AT: 'AUTOMATION_LOG_STARTED_AT',
     CASH_SPECIAL: 'CASH_SPECIAL',
     DCA_WEEKLY_FIXED: 'DCA_WEEKLY_FIXED',
     WEEKLY_MIDCYCLE_FIX: 'WEEKLY_MIDCYCLE_FIX_V1',
@@ -1261,12 +1262,12 @@ function maskValue_(value) {
 
 /** Jobs que aparecem na aba Automações. */
 var AUTOMATION_JOBS = Object.freeze([
-  { id: 'snapshot', nome: 'Snapshot diário', fn: 'recordDailySnapshot', schedule: { type: 'daily', hour: 21 }, expected: 24, warn: 30, red: 36, runNow: true, note: '' },
-  { id: 'backup', nome: 'Backup diário', fn: 'backupDiario', schedule: { type: 'daily', hour: 3 }, expected: 24, warn: 30, red: 36, runNow: true, note: '' },
-  { id: 'dca', nome: 'Alerta de DCA', fn: 'sendWeeklyDcaAlert', schedule: { type: 'weekly', weekday: 3, hour: 13 }, expected: 7 * 24, warn: 7.5 * 24, red: 8 * 24, runNow: false, note: '' },
-  { id: 'weekly', nome: 'Resumo semanal', fn: 'sendWeeklySummary', schedule: { type: 'weekly', weekday: 0, hour: 20 }, expected: 7 * 24, warn: 7.5 * 24, red: 8 * 24, runNow: true, note: '' },
-  { id: 'monthly', nome: 'Relatório mensal', fn: 'sendMonthlyReportIfNeeded', schedule: { type: 'daily', hour: 22 }, expected: 24, warn: 30, red: 36, runNow: false, note: 'Checagem diária às 22h; envia no último dia do mês.' },
-  { id: 'aave', nome: 'Alerta de risco Aave', fn: 'sendAaveLoanAlert', schedule: { type: 'hourly' }, expected: 1, warn: 2, red: 3, runNow: false, note: '' }
+  { id: 'snapshot', nome: 'Snapshot diário', categoria: 'dados', fn: 'recordDailySnapshot', schedule: { type: 'daily', hour: 21 }, scheduleText: 'Diário · 21:00', expected: 24, warn: 30, red: 36, runNow: true, note: '' },
+  { id: 'backup', nome: 'Backup diário', categoria: 'dados', fn: 'backupDiario', schedule: { type: 'daily', hour: 3 }, scheduleText: 'Diário · 03:00', expected: 24, warn: 30, red: 36, runNow: true, note: '' },
+  { id: 'dca', nome: 'Alerta de DCA', categoria: 'alertas', fn: 'sendWeeklyDcaAlert', schedule: { type: 'weekly', weekday: 3, hour: 13 }, scheduleText: 'Quarta · 13:00', expected: 7 * 24, warn: 7.5 * 24, red: 8 * 24, runNow: false, note: '' },
+  { id: 'weekly', nome: 'Resumo semanal', categoria: 'relatorios', fn: 'sendWeeklySummary', schedule: { type: 'weekly', weekday: 0, hour: 20 }, scheduleText: 'Domingo · 20:00', expected: 7 * 24, warn: 7.5 * 24, red: 8 * 24, runNow: true, note: '' },
+  { id: 'monthly', nome: 'Relatório mensal', categoria: 'relatorios', fn: 'sendMonthlyReportIfNeeded', schedule: { type: 'daily', hour: 22 }, scheduleText: 'Checagem diária · 22:00', expected: 24, warn: 30, red: 36, runNow: false, note: 'Envia no último dia do mês.' },
+  { id: 'aave', nome: 'Alerta de risco Aave', categoria: 'alertas', fn: 'sendAaveLoanAlert', schedule: { type: 'hourly' }, scheduleText: 'A cada hora', expected: 1, warn: 2, red: 3, runNow: false, note: '' }
 ]);
 
 /** Garante a aba Execuções com um cabeçalho legível, mesmo em projetos antigos. */
@@ -1384,6 +1385,13 @@ function getAutomationStatus() {
   nomes.aportes = 'Confirmação de aporte';
 
   var now = new Date();
+  var props = PropertiesService.getScriptProperties();
+  var logStartedAt = props.getProperty(APP.PROPERTIES.AUTOMATION_LOG_STARTED_AT);
+  if (!logStartedAt) {
+    logStartedAt = now.toISOString();
+    try { props.setProperty(APP.PROPERTIES.AUTOMATION_LOG_STARTED_AT, logStartedAt); } catch (eLog) {}
+  }
+  var logAgeH = Math.max(0, (now.getTime() - new Date(logStartedAt).getTime()) / 3600000);
   var jobs = AUTOMATION_JOBS.map(function (j) {
     var last = null, lastAlert = null;
     runs.forEach(function (r) {
@@ -1397,7 +1405,11 @@ function getAutomationStatus() {
     if (!triggerOk) {
       light = 'red'; statusText = 'Sem gatilho';
     } else if (!last) {
-      light = 'red'; statusText = 'Nunca executou';
+      if (logAgeH < j.expected) {
+        light = 'yellow'; statusText = 'Aguardando 1ª execução';
+      } else {
+        light = 'red'; statusText = 'Nunca executou';
+      }
     } else if (last.status === 'erro') {
       light = 'red'; statusText = 'Falhou';
     } else if (ageH > j.red) {
@@ -1410,6 +1422,8 @@ function getAutomationStatus() {
     return {
       id: j.id,
       nome: j.nome,
+      categoria: j.categoria,
+      scheduleText: j.scheduleText,
       triggerOk: triggerOk,
       light: light,
       statusText: statusText,
@@ -1447,7 +1461,8 @@ function getAutomationStatus() {
       red: jobs.filter(function (j) { return j.light === 'red'; }).length
     },
     generatedAt: new Date().toISOString(),
-    timezone: getTimeZone_()
+    timezone: getTimeZone_(),
+    logStartedAt: logStartedAt
   };
 }
 
@@ -4172,28 +4187,52 @@ function notificarAporte_(contributions, item) {
   }
 }
 
-/** Botão de teste do modal de ajuda: envia uma mensagem de teste ao Telegram. */
-function sendDcaTestAlert() {
+/**
+ * Teste de uma notificação específica. Usa os canais configurados para aquele
+ * tipo e registra entregue/falhou por canal na aba Execuções.
+ */
+function sendNotificationTest(tipo) {
   exigirDonoWeb_();
-  var config = getTelegramConfig_();
-  if (!config.token || !config.chatId) {
-    registrarExecucao_('alerta', 'dca', 'falhou', 'Telegram não configurado (teste)', 'Telegram');
-    return { success: false, message: 'Configure o Telegram no painel de Configurações primeiro.' };
+  tipo = String(tipo || '').toLowerCase();
+  var nomes = {
+    dca: 'Alerta de DCA',
+    weekly: 'Resumo semanal',
+    monthly: 'Relatório mensal',
+    aportes: 'Confirmação de aporte',
+    aave: 'Risco de liquidação Aave'
+  };
+  var nome = nomes[tipo];
+  if (!nome) throw new Error('Tipo de notificação inválido.');
+  var canais = avisoCanais_(tipo);
+  if (!canais.algum) {
+    return { success: false, sent: false, message: 'Nenhum canal ativo para ' + nome + '. Ligue Telegram ou e-mail nas Configurações.' };
   }
-  try {
-    var r = buildLiveDcaPlan_();
-    var plan = r.plan;
-    if (plan.active) {
-      telegramSendMessage_('<b>₿ SATOSHI LEDGER · TESTE</b>\n\n' + dcaWeeklyMessage_(plan, r.market));
-    } else {
-      telegramSendMessage_('<b>₿ SATOSHI LEDGER · TESTE</b>\n\nAlerta de teste. Status do DCA: <code>' + plan.reason + '</code>.');
-    }
-    registrarExecucao_('alerta', 'dca', 'entregue', 'Teste de alerta DCA', 'Telegram');
-    return { success: true, message: 'Alerta de teste enviado ao Telegram.' };
-  } catch (e) {
-    registrarExecucao_('alerta', 'dca', 'falhou', e.message, 'Telegram');
-    throw e;
-  }
+  var quando = Utilities.formatDate(new Date(), getTimeZone_(), 'dd/MM/yyyy HH:mm');
+  var texto = '<b>₿ SATOSHI LEDGER · TESTE</b>\n\nTipo: <b>' + nome + '</b>\nCanal: teste enviado em ' + quando + '.\n\nEste é um teste. Nenhum dado real foi alterado.';
+  var opts = {
+    assunto: 'Teste · ' + nome,
+    kicker: 'Teste de notificação',
+    titulo: nome,
+    valor: 'TESTE',
+    sub: 'enviado em ' + quando,
+    linhas: [['Tipo', nome], ['Quando', quando], ['Canal', 'Configurações → ' + nome]],
+    nota: 'Este é um teste. Nenhum dado real foi alterado.'
+  };
+  var enviados = enviarAviso_(canais, texto, opts, { job: tipo, nome: nome, detalhe: 'Teste de ' + nome });
+  var canaisTxt = [];
+  if (enviados.indexOf('telegram') >= 0) canaisTxt.push('Telegram');
+  if (enviados.indexOf('email') >= 0) canaisTxt.push('e-mail');
+  return {
+    success: enviados.length > 0,
+    sent: enviados.length > 0,
+    channels: enviados,
+    message: enviados.length ? ('Teste de ' + nome + ' enviado por ' + canaisTxt.join(' e ') + '.') : ('Nenhum canal entregou o teste de ' + nome + '.')
+  };
+}
+
+/** Compatibilidade: o botão do DCA testa o tipo DCA pelos canais configurados. */
+function sendDcaTestAlert() {
+  return sendNotificationTest('dca');
 }
 
 // -----------------------------------------------------------------------------

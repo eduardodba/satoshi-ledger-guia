@@ -46,7 +46,7 @@ assinatura, nenhum servidor, nenhum cartão de crédito — só uma conta Google
 | **Movimentações** | histórico completo com edição e exclusão |
 | **Análise detalhada** | insights da carteira, do DCA e projeção de cenários |
 | **Modo fiscal** | controle separado do que você declara à Receita |
-| **Notificações** | cada aviso escolhe o canal: Telegram, e-mail ou os dois |
+| **Notificações** | cada aviso escolhe o canal e tem seu próprio botão de teste |
 | **Automações** | status dos jobs, última execução, histórico e “Executar agora” |
 | **Backup automático** | todo dia às 3h, zip único na pasta `Backup`, retenção de 7 dias |
 | **Restauração** | valida e restaura qualquer dia, com backup do estado atual antes |
@@ -364,7 +364,7 @@ Todas as capturas abaixo usam o **tema escuro** e **dados fictícios** — nenhu
 
 ![Notificações](images/pc-notificacoes.jpg)
 
-Aba **Automações**: semáforo, última execução e histórico dos jobs
+Aba **Automações**: jobs por categoria, agenda configurada, semáforo, última execução e histórico
 
 ![Automações](images/pc-automacoes.jpg)
 

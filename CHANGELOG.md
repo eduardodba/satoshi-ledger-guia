@@ -19,6 +19,15 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 2.76.1 · 09/12/2026 — Teste por tipo e automações por categoria
+
+- **Teste por notificação**: cada tipo (DCA, resumo, mensal, aporte e Aave) tem seu botão **Testar**, usando os canais configurados para aquele tipo.
+- **Automações por categoria**: Dados e segurança, Alertas e Relatórios.
+- **Scheduler visível**: agenda configurada (ex.: Diário · 21:00, Quarta · 13:00) e próxima execução em cada job.
+- **Layout mais rápido**: modal mais largo, rolagem interna e troca de abas com cache; no desktop, jobs em duas colunas.
+- **Primeira execução**: jobs sem registro aparecem como **“Aguardando 1ª execução”**, com o aviso de quando o histórico foi ativado; só viram “Nunca executou” depois do prazo esperado.
+- O teste do DCA no painel de ajuda passou a usar os canais configurados do DCA, não apenas Telegram.
+
 ## 2.76.0 · 09/12/2026 — Configurações e histórico de automações
 
 - **Sino → engrenagem**: o modal virou **Configurações**, com as abas **Notificações** e **Automações**.
