@@ -19,6 +19,13 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 2.76.4 · 09/12/2026 — Par da liquidação Aave protegido
+
+- As compras do supply criadas por `settleAaveLoan` passam a usar a origem **Liquidacao Aave** (antes eram “Novo”).
+- Excluir uma compra do par Aave agora é bloqueado **mesmo que outros BTC cubram a venda**, porque o custo/lucro realizado do par seria distorcido.
+- O modal de exclusão mostra o motivo específico e orienta: exclua a venda de liquidação primeiro para desfazer, ou edite o valor para corrigir.
+- As movimentações da liquidação exibem o selo **Aave**.
+
 ## 2.76.3 · 09/12/2026 — Exclusão de compra e confirmação das automações
 
 - **Excluir uma compra que sustenta uma venda** agora é bloqueado pela validação de saldo por investidor; o motivo aparece no próprio modal de exclusão.

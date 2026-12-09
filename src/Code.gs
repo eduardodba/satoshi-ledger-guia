@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '2.76.3',
+  VERSION: '2.76.4',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -1133,8 +1133,8 @@ function settleAaveLoan(payload) {
       var fxDia = cleanNumber_(cotacaoDolarDoDia_(lotDate)) || fxNow;
       var priceUsd = usd / btc;
       var investor = String(l.investor || investorPadrao).trim().slice(0, 50) || investorPadrao;
-      rows.push([fromIsoDate_(lotDate), 'BTC', usd, priceUsd, priceUsd * fxDia, btc, investor, CONTRIBUTION_ORIGIN.NEW, fxDia]);
-      meta.push({ date: lotDate, amountUsd: usd, quantity: btc, investor: investor, origin: CONTRIBUTION_ORIGIN.NEW });
+      rows.push([fromIsoDate_(lotDate), 'BTC', usd, priceUsd, priceUsd * fxDia, btc, investor, CONTRIBUTION_ORIGIN.AAVE_SETTLEMENT, fxDia]);
+      meta.push({ date: lotDate, amountUsd: usd, quantity: btc, investor: investor, origin: CONTRIBUTION_ORIGIN.AAVE_SETTLEMENT });
       totalBtc += btc;
     });
     if (!rows.length) throw new Error('Nenhum lote válido para registrar.');
@@ -3245,7 +3245,9 @@ function saveContribution_(payload, rowNumber) {
     // A venda de liquidação da Aave é um registro de sistema: não pode virar
     // uma venda "Novo" ao editar, senão os proceeds voltam para o caixa.
     if (oldItem && oldItem.origin === CONTRIBUTION_ORIGIN.AAVE_SETTLEMENT && rowNumber) {
-      if (sign > 0) throw new Error('A liquidação Aave não pode ser transformada em compra. Exclua e registre novamente, se necessário.');
+      if (cleanNumber_(oldItem.amountUsd) < 0 && sign > 0) {
+        throw new Error('A venda da liquidação Aave não pode ser transformada em compra. Exclua e registre novamente, se necessário.');
+      }
       origin = CONTRIBUTION_ORIGIN.AAVE_SETTLEMENT;
     }
     var candidateLedger = ledger.filter(function (item) {
@@ -3377,6 +3379,19 @@ function deleteContribution(row, expected) {
     var cashAfterDelete = calculateCash_(ledger.filter(function (item) { return item.row !== row; }), market);
     if (cashAfterDelete.balanceUsd < -1e-6) {
       throw new Error('Excluir deixaria o caixa negativo em ' + formatMoney_(Math.abs(cashAfterDelete.balanceUsd), 'USD') + '. Ajuste o caixa antes.');
+    }
+
+    // O par da liquidação Aave é protegido mesmo quando há outros BTC cobrindo
+    // a venda: excluir só a compra do supply quebraria o custo/lucro realizado.
+    var rowOrigin = normalizeOrigin_(rowValues[7]);
+    var rowAmount = cleanNumber_(rowValues[2]);
+    if (rowOrigin === CONTRIBUTION_ORIGIN.AAVE_SETTLEMENT && rowAmount > 0) {
+      var temVendaAave = ledger.some(function (item) {
+        return item.row !== row && item.origin === CONTRIBUTION_ORIGIN.AAVE_SETTLEMENT && cleanNumber_(item.amountUsd) < 0;
+      });
+      if (temVendaAave) {
+        throw new Error('Esta compra faz parte da liquidação Aave e sustenta a venda de liquidação. Para desfazer, exclua a venda de liquidação primeiro; para corrigir, edite o valor.');
+      }
     }
 
     // Confere se a compra que está sendo excluída não é a base de uma venda

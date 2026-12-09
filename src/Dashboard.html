@@ -2010,7 +2010,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
       const origin=normOrigin(t.origin);
       const badge=t.fiscalOnly
         ? '<span class="trade-badge buy">Compra</span><span class="origin-badge fiscal">Fiscal</span>'
-        : (buy?'<span class="trade-badge buy">Compra</span><span class="origin-badge '+(origin==='Caixa'?'cash':origin==='Especial'?'esp':'new')+'">'+(origin==='Caixa'?'Caixa':origin==='Especial'?'Especial':'Novo')+'</span>'
+        : (buy?'<span class="trade-badge buy">Compra</span><span class="origin-badge '+(origin==='Caixa'?'cash':origin==='Especial'?'esp':origin==='Liquidacao Aave'?'aave':'new')+'">'+(origin==='Caixa'?'Caixa':origin==='Especial'?'Especial':origin==='Liquidacao Aave'?'Aave':'Novo')+'</span>'
               :'<span class="trade-badge sell">Venda</span>');
       return '<tr><td class="bi">'+BANDIT_ICON+'</td>'+
         '<td class="dt">'+fmtDate(t.date)+(t.fiscalOnly?'<span class="bp-tagmob">Fiscal</span>':(t.overridden?' <span class="bp-dot" title="Com ajuste fiscal"></span>':''))+'</td>'+
@@ -3546,7 +3546,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
         const varCell=v===null?'<span class="var-pill none">—</span>':`<span class="var-pill ${v>=0?'up':'down'}">${variacaoTexto(v)}</span>`;
         return`<tr class="row-colateral"><td>${t.date?fmtDate(t.date):'—'}</td><td class="private">${esc(t.investor)}</td><td><span class="trade-badge coll">Empréstimo</span><span class="origin-badge aave">Aave</span></td><td class="align-right private">${money(t.amountUsd,'USD')}</td><td class="align-right private">${money(t.priceUsd,'USD')}</td><td class="align-right fx-cell">${fx>0?'R$ '+fx.toFixed(2).replace('.',','):'—'}</td><td class="align-right private">${aaveQty_(t.quantity,7)}</td><td class="align-right">${varCell}</td><td>${acoesCol(t)}</td></tr>`;
       }
-      const org=normOrigin(t.origin);const originBadge=(buy?`<span class="origin-badge ${org==='Caixa'?'cash':org==='Especial'?'esp':'new'}">${org==='Caixa'?'Caixa':org==='Especial'?'Especial':'Novo'}</span>`:'')+(t.irpf?`<span class="bandit-tag" title="Reportar para a Receita">${BANDIT_ICON}</span>`:'');
+      const org=normOrigin(t.origin);const originBadge=(buy?`<span class="origin-badge ${org==='Caixa'?'cash':org==='Especial'?'esp':org==='Liquidacao Aave'?'aave':'new'}">${org==='Caixa'?'Caixa':org==='Especial'?'Especial':org==='Liquidacao Aave'?'Aave':'Novo'}</span>`:(org==='Liquidacao Aave'?'<span class="origin-badge aave">Aave</span>':''))+(t.irpf?`<span class="bandit-tag" title="Reportar para a Receita">${BANDIT_ICON}</span>`:'');
       const v=variacaoVsHoje(t.priceUsd);
       const varCell=v===null?'<span class="var-pill none">—</span>':`<span class="var-pill ${v>=0?'up':'down'}">${variacaoTexto(v)}</span>`;
       return`<tr><td>${fmtDate(t.date)}</td><td class="private">${esc(t.investor)}</td><td><span class="trade-badge ${buy?'buy':'sell'}">${buy?'Compra':'Venda'}</span>${originBadge}</td><td class="align-right private ${buy?'positive':'negative'}">${buy?'+':'-'}${money(Math.abs(t.amountUsd),'USD')}</td><td class="align-right private">${money(t.priceUsd,'USD')}</td><td class="align-right fx-cell">${t.usdBrl>0?'R$ '+n(t.usdBrl).toFixed(2).replace('.',','):'—'}</td><td class="align-right private">${Math.abs(n(t.quantity)).toFixed(8)}</td><td class="align-right">${varCell}</td><td>${acoes(t)}</td></tr>`;
@@ -3570,7 +3570,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
           <div class="mv-sub"><span>${aaveQty_(t.quantity,7)} BTC <i>·</i> ${money(t.amountUsd,'USD')}</span><span class="mv-acts">${acoesCol(t)}</span></div></div>`;
       }
       const org=normOrigin(t.origin);
-      const tag=!buy?'<span class="trade-badge sell">Venda</span>':(org==='Caixa'?'<span class="origin-badge cash">Caixa</span>':org==='Especial'?'<span class="origin-badge esp">Especial</span>':'');
+      const tag=!buy?('<span class="trade-badge sell">Venda</span>'+(org==='Liquidacao Aave'?'<span class="origin-badge aave">Aave</span>':'')):(org==='Caixa'?'<span class="origin-badge cash">Caixa</span>':org==='Especial'?'<span class="origin-badge esp">Especial</span>':org==='Liquidacao Aave'?'<span class="origin-badge aave">Aave</span>':'');
       const v=variacaoVsHoje(t.priceUsd);
       const varHtml=v===null?'':`<span class="mv-var ${v>=0?'positive':'negative'}">${variacaoTexto(v)}</span>`;
       return`<div class="mv-row">
@@ -3636,6 +3636,17 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     const expected=t?{date:t.date,amountUsd:t.amountUsd,quantity:t.quantity,investor:t.investor,origin:t.origin}:null;
     $('confirmTitle').textContent='Excluir movimentação?';
     $('confirmText').textContent='O histórico será recalculado. Essa ação não pode ser desfeita.';
+    const org = t ? normOrigin(t.origin) : '';
+    if (org === 'Liquidacao Aave') {
+      const par = (state.data && state.data.contributions || []).filter(function(x){ return x.row !== row && normOrigin(x.origin) === 'Liquidacao Aave'; });
+      const temVenda = par.some(function(x){ return n(x.amountUsd) < 0; });
+      const temCompra = par.some(function(x){ return n(x.amountUsd) > 0; });
+      if (n(t.amountUsd) > 0 && temVenda) {
+        $('confirmText').textContent = 'Esta compra faz parte da liquidação Aave e sustenta a venda de liquidação. Ela não pode ser excluída enquanto a venda existir. Para desfazer, exclua a venda primeiro.';
+      } else if (n(t.amountUsd) < 0 && temCompra) {
+        $('confirmText').textContent = 'Esta venda faz parte da liquidação Aave. Se excluir, as compras do supply ficarão sem a venda correspondente.';
+      }
+    }
     $('confirmDeleteBtn').textContent='Excluir';
     $('confirmDeleteBtn').disabled=false;
     openModal('confirmModal');
@@ -3715,6 +3726,11 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   // Só entra aqui o que muda o USO: recurso novo, funcionalidade, regra de
   // cálculo. Ajuste de cor, botão, espaçamento e afins fica no CHANGELOG.
   const NOVIDADES=[
+    {v:'2.76.4',d:'09/12',t:'Par da liquidação Aave protegido',b:[
+      'As compras do supply criadas pela liquidação Aave agora ficam marcadas como Aave.',
+      'Excluir uma dessas compras é bloqueado mesmo quando há outros BTC cobrindo a venda.',
+      'O aviso específico aparece no modal; para desfazer, exclua a venda de liquidação primeiro.',
+      'As movimentações da liquidação mostram o selo Aave na lista.']},
     {v:'2.76.3',d:'09/12',t:'Exclusão de compra e confirmação das automações',b:[
       'Excluir uma compra que sustenta uma venda é bloqueado, com o motivo no próprio modal.',
       'Executar agora usa uma barra de confirmação com um botão Confirmar separado; o clique não trava mais.',
