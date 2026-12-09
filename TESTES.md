@@ -705,3 +705,30 @@ Suspeita (arquivo/função):
 ---
 
 *Fim do roteiro. Este arquivo descreve a bateria; a execução e o preenchimento dos resultados são responsabilidade de quem roda os testes.*
+
+---
+
+## 21. Testes acrescentados na bateria 2.84.0 — **NOVO**
+
+> Cenários executados na bateria da 2.84.0 que ainda não estavam documentados neste roteiro. Itens já cobertos em seções anteriores (filtro básico por investidor, card de vendas do mês, seletor de ciclo, dívida real calibrada, coleta horária, cotação absurda, data futura, primeira remoção Aave, ocultar fiscal, layout mobile básico) não foram duplicados; aqui entram só os recortes novos.
+
+| ID | Pri. | Tipo | Cenário | Passos | Esperado |
+|---|---|---|---|---|---|
+| T-21.01 **NOVO** | P0 | D | PM e lucro separados por investidor | Dois investidores com compras a preços diferentes; vender parcialmente de um deles; alternar filtro Todos/A/B. | PM, lucro realizado, ROI e aportado de cada um só com os dados dele; consolidado = soma; venda de um não altera PM/lucro do outro. |
+| T-21.02 **NOVO** | P0 | D | Caixa na visão filtrada | Caixa global conhecido; filtrar por um investidor sem caixa próprio. | Patrimônio e meta da visão filtrada não incluem o caixa global como se fosse do investidor, ou exibem a regra de forma explícita e coerente. |
+| T-21.03 **NOVO** | P0 | D | Ajuste de BTC na visão filtrada | Filtrar por um investidor e ajustar a quantidade de BTC dele. | Ajuste incide só sobre a posição daquele investidor; posição dos demais intacta após recarregar. |
+| T-21.04 **NOVO** | P0 | D | Liquidação Aave multi-investidor | Lotes de supply de dois investidores; liquidar a dívida. | Compra do supply e venda da dívida atribuídas ao(s) investidor(es) correto(s); lucro e IRPF de cada um coerentes; sem bloquear indevidamente. |
+| T-21.05 **NOVO** | P0 | D | Editar empréstimo preserva juros | Dívida com juros já acumulados pela coleta horária; editar outro campo do empréstimo e salvar. | Juros acumulados não são apagados nem recalculados do zero; dívida estimada continua de onde estava. |
+| T-21.06 **NOVO** | P0 | D | Remover lote sem juros em dobro | Empréstimo com 2 lotes e juros acumulados; remover um lote. | Dívida resultante sem contar juros duas vezes; conferível contra o cálculo manual. |
+| T-21.07 **NOVO** | P1 | D | Arredondamento do acúmulo horário | Simular coletas horárias com dívida pequena (ex.: US$ 1.000 a 4% a.a.) e dívida maior (ex.: US$ 10.000). | Dívida pequena cresce ao longo dos dias; dívida maior cresce na taxa esperada, sem distorção por arredondamento a centavos a cada hora. |
+| T-21.08 **NOVO** | P1 | D | Data de conferência da dívida real | Informar dívida real conferida em data passada; salvar e reabrir. | Data informada é respeitada (não substituída por "agora"); acúmulo parte dela. |
+| T-21.09 **NOVO** | P0 | S | Bypass `internal` nas automações | Chamar `getAutomationStatus` a partir do cliente passando o parâmetro interno como verdadeiro, sem sessão do dono. | Chamada recusada pela trava de dono; nenhum histórico, detalhe ou valor de dívida vaza. |
+| T-21.10 **NOVO** | P0 | R | Backup sem permissão de pasta | Executar backup com a pasta de destino inacessível/sem permissão (`DriveApp.getFolderById`). | Erro claro registrado no histórico e na tela; nunca sucesso mascarado; backup anterior preservado. |
+| T-21.11 **NOVO** | P0 | F | Trigger de juros Aave instalada e executando | Instalação existente; abrir Automações e aguardar o ciclo horário. | Job "Juros Aave (taxa)" existe, sai do estado "nunca executou/atrasada" e registra a primeira coleta. |
+| T-21.12 **NOVO** | P1 | F | Monitor sem empréstimo e sem gatilho | Sem empréstimo Aave cadastrado; apagar um gatilho no projeto de teste. | Monitor não fica vermelho permanente nem avisa todo dia por job sem empréstimo; job sem gatilho é detectado e sinalizado. |
+| T-21.13 **NOVO** | P0 | I | Aviso de falha real no Telegram | Provocar falha real e segura de automação (ex.: backup sem permissão) com o tipo "Falha em automação" ligado ao Telegram de teste. | Aviso chega uma vez no Telegram; histórico registra a falha; sem repetir a cada verificação. |
+| T-21.14 **NOVO** | P0 | U | Mobile em simulador com servidor simulado | Abrir o dashboard em simulador de celular (390px e 360px) com respostas simuladas do servidor e dados fictícios preenchidos; percorrer resumo, performance, DCA, mensal e movimentações. | Sem rolagem horizontal, sem valor invadindo outro campo, sem sobreposição nem corte. |
+| T-21.15 **NOVO** | P1 | U | Modais no simulador mobile | No mesmo simulador, abrir nova movimentação, meta, caixa especial, fiscal, Aave e configurações. | Modais cabem na largura, botões acessíveis, nenhum campo cortado ou sobreposto. |
+| T-21.16 **NOVO** | P0 | D | Ciclo DCA anterior sem misturar dados atuais | Abrir o ciclo anterior no seletor com aportes/vendas só do ciclo atual. | Ciclo anterior mostra só dados do período dele; "depois da janela" e venda realizada não reaproveitam movimentações atuais. |
+| T-21.17 **NOVO** | P1 | D | Vendas do mês × filtro de investidor | Conferir o card de vendas do mês em Todos e filtrado por um investidor; conferir meses anteriores. | Total muda só conforme regra explícita exibida na tela; histórico de meses anteriores disponível para conferência. |
+| T-21.18 **NOVO** | P1 | P | Ocultar fiscal sem travar | Ocultar e restaurar uma movimentação no modo fiscal, medindo o tempo. | Conclui em poucos segundos, sem botão desabilitado por mais de 30 s; estado persiste após recarregar. |
