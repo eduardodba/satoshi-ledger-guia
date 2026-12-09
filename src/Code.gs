@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '2.76.4',
+  VERSION: '2.76.5',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -176,12 +176,22 @@ function exigirDonoWeb_() {
  * Na web app/menu, getActiveSpreadsheet funciona e guarda o ID. Em gatilhos
  * time-driven o "ativo" pode vir nulo; aí abrimos pelo ID já guardado.
  */
+var SPREADSHEET_ID_CACHE_ = null;
+
 function getSpreadsheet_() {
   var props = PropertiesService.getScriptProperties();
   // Web app/menu tem planilha ativa: usa ela e guarda o ID para os gatilhos.
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   if (ss) {
-    try { props.setProperty(APP.PROPERTIES.SPREADSHEET_ID, ss.getId()); } catch (e2) {}
+    var idAtiva = ss.getId();
+    if (SPREADSHEET_ID_CACHE_ !== idAtiva) {
+      try {
+        if (props.getProperty(APP.PROPERTIES.SPREADSHEET_ID) !== idAtiva) {
+          props.setProperty(APP.PROPERTIES.SPREADSHEET_ID, idAtiva);
+        }
+      } catch (e2) {}
+      SPREADSHEET_ID_CACHE_ = idAtiva;
+    }
     return ss;
   }
   // Gatilho time-driven pode vir sem planilha ativa: abre pelo ID guardado.
@@ -1530,9 +1540,9 @@ function getDashboardData() {
   var market = getMarketSnapshot_();
   var contributions = readContributions_(ss);
   var daily = readDailyHistory_(ss);
-  var monthly = readMonthlyHistory_(ss, daily, contributions);
-  var currentState = calculatePosition_(contributions, market.btcUsd);
-  var halving = getCachedHalvingData_();
+  // A mesma estimativa usada no plano do DCA é a que vai para a tela. Sem
+  // force/cascata no cliente, a janela não pisca na primeira carga.
+  var halving = getHalvingData(false);
   var cash = calculateCash_(contributions, market);
   cash.specialUsd = getSpecialCashUsd_(cash.balanceUsd);
   cash.normalUsd = Math.max(0, cash.balanceUsd - cash.specialUsd);
@@ -1557,8 +1567,6 @@ function getDashboardData() {
     contributions: contributions,
     sellPlan: (function(){ try { return buildSellPlan_(market, halving, contributions); } catch (e) { console.warn('Plano de venda indisponível: ' + e.message); return { active:false, reason:'error' }; } })(),
     dailyHistory: daily,
-    monthlyHistory: monthly,
-    position: currentState,
     cash: cash,
     irpfPm: cleanNumber_(PropertiesService.getScriptProperties().getProperty('IRPF_PM')),
     irpfOverrides: lerIrpfOverrides_(),
@@ -4005,8 +4013,7 @@ function adjustCash(payload) {
     ]]);
     formatContributionRow_(sheet, targetRow);
 
-    // Ajuste não muda posição, mas mantém os históricos consistentes na mesma via.
-    rebuildHistoriesUnlocked_(ss);
+    // Ajuste de caixa não muda posição nem histórico; não precisa rebuild.
     var updated = calculateCash_(readContributions_(ss), market);
     return {
       success: true,

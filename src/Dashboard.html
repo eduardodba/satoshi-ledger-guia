@@ -8,7 +8,7 @@
 
   <title>Satoshi Ledger</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23fbbf24'/%3E%3Cstop offset='1' stop-color='%23e47700'/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle cx='32' cy='32' r='31' fill='url(%23g)'/%3E%3Cpath transform='rotate(13 32 32)' fill='%23fff' d='M45.6 28.9c.6-4-2.5-6.2-6.6-7.6l1.4-5.4-3.3-.8-1.3 5.2c-.9-.2-1.7-.4-2.6-.6l1.3-5.2-3.3-.8-1.4 5.4c-.7-.2-1.4-.3-2.1-.5l-4.5-1.1-.9 3.5s2.4.6 2.4.6c1.3.3 1.6 1.2 1.5 1.9l-1.5 6.2c.1 0 .2.1.4.1l-.4-.1-2.2 8.7c-.2.4-.6 1-1.6.8 0 .1-2.4-.6-2.4-.6l-1.6 3.8 4.3 1.1c.8.2 1.6.4 2.3.6l-1.4 5.5 3.3.8 1.4-5.4c.9.2 1.8.5 2.6.7l-1.3 5.4 3.3.8 1.4-5.5c5.6 1.1 9.8.6 11.6-4.4 1.4-4.1-.1-6.4-3-8 2.2-.5 3.8-1.9 4.2-4.8Zm-7.6 10.6c-1 4.1-8 1.9-10.3 1.3l1.8-7.3c2.3.6 9.6 1.7 8.5 6ZM39 28.8c-.9 3.7-6.8 1.8-8.7 1.4l1.7-6.6c1.9.5 8 1.4 7 5.2Z'/%3E%3C/svg%3E">
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" integrity="sha384-vsrfeLOOY6KuIYKDlmVH5UiBmgIdB1oEf7p01YgWHuqmOHfZr374+odEv96n9tNC" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" integrity="sha384-vsrfeLOOY6KuIYKDlmVH5UiBmgIdB1oEf7p01YgWHuqmOHfZr374+odEv96n9tNC" crossorigin="anonymous"></script>
   <style>
     :root {
       color-scheme: dark;
@@ -3604,7 +3604,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   function openRangeModal(){const today=todayIso();$('rangeStart').value=state.rangeStart||( state.data&&state.data.contributions&&state.data.contributions.length?state.data.contributions[0].date:today);$('rangeEnd').value=state.rangeEnd||today;$('rangeHelp').textContent='Escolha o intervalo que deseja analisar.';openModal('rangeModal')}
   function applyCustomRange(){const start=$('rangeStart').value,end=$('rangeEnd').value;if(!start||!end){$('rangeHelp').textContent='Informe as duas datas.';return}if(start>end){$('rangeHelp').textContent='A data inicial deve ser anterior à final.';return}state.rangeStart=start;state.rangeEnd=end;state.period='custom';syncPeriodLabel();setActive('periodFilter','custom');closeModal('rangeModal');render()}
   function toggleTheme(){state.theme=state.theme==='dark'?'light':'dark';document.body.dataset.theme=state.theme;localStorage.setItem('satoshi-theme',state.theme);if(state.data)render()}
-  function togglePrivacy(){state.privacy=!state.privacy;localStorage.setItem('satoshi-privacy',String(state.privacy));if(state.data)render()}
+  function togglePrivacy(){state.privacy=!state.privacy;document.body.classList.toggle('privacy',state.privacy);localStorage.setItem('satoshi-privacy',String(state.privacy))}
 
   function openTradeModal(){if(!state.data)return;$('tradeModalTitle').textContent='Nova movimentação';if($('tradeIrpf'))$('tradeIrpf').checked=false;$('tradeRow').value='';$('tradeDate').value=todayIso();$('tradeType').value='buy';$('tradeCurrency').value=state.currency==='BRL'?'BRL':'USD';$('tradeInvestor').value=state.investor==='all'?'':state.investor;const brl=$('tradeCurrency').value==='BRL';$('tradePrice').value=(brl?state.data.market.btcBrl:state.data.market.btcUsd).toFixed(2);$('tradeAmount').value='';setTradeOrigin('Novo');$('tradePriceLabel').textContent='Cotação do BTC ('+(brl?'R$':'US$')+')';$('tradeAmountLabel').textContent='Valor da movimentação ('+(brl?'R$':'US$')+')';$('tradePrice').placeholder=brl?'Ex.: 350000':'Ex.: 65000';$('tradeAmount').placeholder=brl?'Ex.: 2500':'Ex.: 500';updateEstimate();openModal('tradeModal')}
   function editTrade(row){const t=state.data.contributions.find(x=>x.row===row);if(!t)return;
@@ -3726,6 +3726,13 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   // Só entra aqui o que muda o USO: recurso novo, funcionalidade, regra de
   // cálculo. Ajuste de cor, botão, espaçamento e afins fica no CHANGELOG.
   const NOVIDADES=[
+    {v:'2.76.5',d:'09/12',t:'Performance: DCA, carga e menus',b:[
+      'A janela do DCA não pisca mais: plano e tela usam a mesma estimativa de halving.',
+      'Halving e on-chain deixam de ser recarregados depois de salvar, excluir ou ajustar; só na carga inicial.',
+      'Payload do dashboard sem monthlyHistory/position, que não eram usados.',
+      'Ajuste de caixa não reconstrói mais o histórico diário/mensal.',
+      'Chart.js com defer e privacidade sem render completo.',
+      'A Property da planilha só é gravada quando o ID muda.']},
     {v:'2.76.4',d:'09/12',t:'Par da liquidação Aave protegido',b:[
       'As compras do supply criadas pela liquidação Aave agora ficam marcadas como Aave.',
       'Excluir uma dessas compras é bloqueado mesmo quando há outros BTC cobrindo a venda.',
@@ -4173,25 +4180,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   function openModal(id){$(id).classList.add('open')} function closeModal(id){$(id).classList.remove('open')} function modalBackdrop(e,id){if(e.target===$(id))closeModal(id)}
   function toast(message,type='ok'){const el=document.createElement('div');el.className='toast '+type;el.textContent=message;$('toasts').appendChild(el);setTimeout(()=>el.remove(),4200)}
 
-  let _halvingRefreshDone=false;
-  async function loadHalvingData(){
-    try{
-      // force=true ignora o cache de 15 min nesta chamada: a janela do DCA
-      // precisa da mesma estimativa que está sendo exibida, não de uma cache
-      // antiga que possa ter ficado de outra carga.
-      const halving=await gas('getHalvingData',true);
-      if(!state.data)return;
-      const antes=String((state.data.halving&&state.data.halving.targetDate)||'').slice(0,10);
-      const depois=String((halving&&halving.targetDate)||'').slice(0,10);
-      state.data.halving=halving;
-      renderHero();renderInsights();
-      if(!_halvingRefreshDone&&antes&&depois&&antes!==depois){
-        _halvingRefreshDone=true;
-        await refreshData(false);
-      }
-    }catch(error){if($('marketSource'))$('marketSource').textContent=halvingLabel(state.data&&state.data.halving);console.warn('Halving indisponível:',error.message)}
-  }
-
+  let _onchainLoaded=false;
   async function loadOnChainData(){try{const onchain=await gas('getOnChainData');if(!state.data)return;state.data.onchain=onchain;renderOnchain();renderInsights()}catch(error){console.warn('On-chain indisponível:',error.message)}}
   // Barra de progresso da tela de carregamento (não é medida real: cresce
   // até 90% enquanto o ledger sincroniza e fecha em 100% ao terminar).
@@ -4211,7 +4200,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     const bar = $('ldBar'); if (bar) bar.style.width = '100%';
   }
 
-  async function refreshData(show=true){let loaded=false;if(show){$('loading').classList.remove('hidden');progressoReset();}try{state.data=await gas('getDashboardData');state.goalBtc=n(state.data.integrationStatus&&state.data.integrationStatus.goalBtc)||0;populateFilters();if(state.investor!=='all'&&!state.data.contributions.some(t=>t.investor===state.investor))state.investor='all';$('investorFilter').value=state.investor;if(!window.__revealed){document.body.classList.add('first-load');window.__revealed=true;setTimeout(()=>document.body.classList.remove('first-load'),1200)}render();loaded=true;clearTimeout(window.__bootWatchdog);loadHalvingData();loadOnChainData()}catch(error){const message='Falha ao carregar: '+error.message;toast(message,'error');if(window.showBootError)window.showBootError(message)}finally{if(loaded){progressoFim();setTimeout(function(){$('loading').classList.add('hidden')},240)}else{$('loading').classList.add('hidden')}}return loaded;}
+  async function refreshData(show=true){let loaded=false;if(show){$('loading').classList.remove('hidden');progressoReset();}try{state.data=await gas('getDashboardData');state.goalBtc=n(state.data.integrationStatus&&state.data.integrationStatus.goalBtc)||0;populateFilters();if(state.investor!=='all'&&!state.data.contributions.some(t=>t.investor===state.investor))state.investor='all';$('investorFilter').value=state.investor;if(!window.__revealed){document.body.classList.add('first-load');window.__revealed=true;setTimeout(()=>document.body.classList.remove('first-load'),1200)}render();loaded=true;clearTimeout(window.__bootWatchdog);if(!_onchainLoaded){_onchainLoaded=true;loadOnChainData()}}catch(error){const message='Falha ao carregar: '+error.message;toast(message,'error');if(window.showBootError)window.showBootError(message)}finally{if(loaded){progressoFim();setTimeout(function(){$('loading').classList.add('hidden')},240)}else{$('loading').classList.add('hidden')}}return loaded;}
   function bindSpecialModal(){const pctEl=$('specialPctInput');if(pctEl)pctEl.addEventListener('input',()=>{syncSpecialPresets();updateSpecialPreview()});const amtEl=$('specialAmountInput');if(amtEl)amtEl.addEventListener('input',updateSpecialPreview);const sel=$('specialCurrency');if(sel)sel.addEventListener('change',updateSpecialPreview)}
   // Sinal da carteira na tela de carregamento: verde/dourado quando está no
   // lucro, "sangue" quando está no prejuízo. O valor é cacheado no localStorage

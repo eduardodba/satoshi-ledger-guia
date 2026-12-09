@@ -19,6 +19,15 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 2.76.5 · 09/12/2026 — Performance de carga, DCA e menus
+
+- **DCA sem piscar**: o plano e a tela usam a mesma estimativa de halving; não há mais o refresh em cascata na primeira carga.
+- **Halving e on-chain só na carga inicial**; salvar, excluir ou ajustar não refaz essas consultas externas.
+- **Payload menor**: `monthlyHistory` e `position` saíram do `getDashboardData` (não eram usados pelo cliente).
+- **Ajuste de caixa sem rebuild**: não reconstrói mais o histórico diário/mensal, que não muda com caixa.
+- **Chart.js com `defer`** e **privacidade sem `render()` completo**.
+- **Property da planilha** só é gravada quando o ID muda, e uma vez por execução.
+
 ## 2.76.4 · 09/12/2026 — Par da liquidação Aave protegido
 
 - As compras do supply criadas por `settleAaveLoan` passam a usar a origem **Liquidacao Aave** (antes eram “Novo”).

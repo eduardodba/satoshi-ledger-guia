@@ -28,11 +28,11 @@ Pronto. O selo no topo do dashboard passa a mostrar a versão nova.
 ## 1. Descubra a sua versão
 
 Abra o dashboard: no topo, ao lado da marca, há um **selo com a versão**
-(ex.: `v2.76.4`).
+(ex.: `v2.76.5`).
 
 | O que você vê | O que significa |
 |---|---|
-| `v2.76.4` (ou a mais recente) | já está atualizado |
+| `v2.76.5` (ou a mais recente) | já está atualizado |
 | `v2.39` até `v2.74` | está nas últimas: pode usar a **atualização cirúrgica** (passo 4) |
 | Versão anterior à `2.39` | **substitua todos os arquivos** (passo 2) |
 | **Nenhum selo** | versão bem antiga: **substitua todos os arquivos** (passo 2) |
@@ -93,6 +93,7 @@ versão, substitua **somente** os arquivos listados:
 
 | Versão | Arquivos | O que entrou |
 |---|---|---|
+| **2.76.5** | `Code.gs` · `Dashboard.html` | performance: DCA sem piscar, halving/on-chain só na carga, payload menor, ajuste de caixa sem rebuild, defer e privacidade sem render |
 | **2.76.4** | `Code.gs` · `Dashboard.html` | compras do supply Aave marcadas e protegidas; exclusão bloqueada mesmo com outros BTC; selo Aave |
 | **2.76.3** | `Code.gs` · `Dashboard.html` | bloqueio de exclusão de compra que sustenta venda + confirmação das automações com botão Confirmar separado |
 | **2.76.2** | `Code.gs` · `Dashboard.html` | edição da venda Aave sem caixa fantasma, execução com resultado/erro, planilha estável nos gatilhos, engrenagem no celular e refresh pós-ação |
@@ -191,9 +192,9 @@ npx clasp push
 ```bash
 git remote add upstream https://github.com/eduardodba/satoshi-ledger-guia.git   # 1ª vez
 git fetch upstream --tags
-git diff --stat v2.76.3 v2.76.4                       # veja o que mudou
-git checkout v2.76.4 -- src/Code.gs src/Dashboard.html # aplique só o que mudou
-git add -A && git commit -m "chore: atualiza para v2.76.4"
+git diff --stat v2.76.4 v2.76.5                       # veja o que mudou
+git checkout v2.76.5 -- src/Code.gs src/Dashboard.html # aplique só o que mudou
+git add -A && git commit -m "chore: atualiza para v2.76.5"
 git push
 ```
 
