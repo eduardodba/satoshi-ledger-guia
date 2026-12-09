@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '2.79.0',
+  VERSION: '2.80.0',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -4799,13 +4799,54 @@ function blobsCodigo_() {
 
 /** Monta o zip do dia. */
 function zipDoDia_(ss) {
+  var dados = dadosDaPlanilha_(ss);
   var blobs = [];
-  blobs.push(Utilities.newBlob(JSON.stringify(dadosDaPlanilha_(ss)), 'application/json', 'dados.json'));
+  blobs.push(Utilities.newBlob(JSON.stringify(dados), 'application/json', 'dados.json'));
   blobs.push(Utilities.newBlob(JSON.stringify(propriedadesBackup_(), null, 2), 'application/json', 'propriedades.json'));
+  blobs.push(Utilities.newBlob(JSON.stringify({
+    app: 'satoshi-ledger',
+    version: APP.VERSION,
+    createdAt: new Date().toISOString(),
+    sheets: Object.keys(dados)
+  }), 'application/json', 'backup-meta.json'));
   var xlsx = xlsxBlob_(ss);
   if (xlsx) blobs.push(xlsx);
   blobsCodigo_().forEach(function (b) { blobs.push(b); });
   return Utilities.zip(blobs, BACKUP.ZIP);
+}
+
+/** Valida o conteúdo real do zip: meta, abas obrigatórias, Aportes, XLSX e código. */
+function validarConteudoBackup_(blob) {
+  var arquivos;
+  try { arquivos = Utilities.unzip(blob); } catch (e) { return { ok: false, erro: 'zip corrompido: ' + e.message }; }
+  var dados = null, meta = null, xlsx = null, codigo = [];
+  arquivos.forEach(function (b) {
+    var n = String(b.getName() || '');
+    if (n === 'dados.json') { try { dados = JSON.parse(b.getDataAsString()); } catch (e) {} }
+    else if (n === 'backup-meta.json') { try { meta = JSON.parse(b.getDataAsString()); } catch (e) {} }
+    else if (/\.xlsx$/i.test(n)) xlsx = b;
+    else if (/\.(gs|js|html)$/i.test(n) || /^appsscript\.json$/i.test(n)) { if (String(b.getDataAsString() || '').trim().length > 20) codigo.push(n); }
+  });
+  if (!dados) return { ok: false, erro: 'dados.json ausente/ilegível' };
+  // Backups antigos não tinham backup-meta.json; aceita desde que todo o resto valide.
+  if (meta && meta.app !== 'satoshi-ledger') return { ok: false, erro: 'backup-meta.json de outro app' };
+  var obrigatorias = ['Aportes', 'Histórico Diário', 'Histórico Mensal', 'Moedas'];
+  var faltando = obrigatorias.filter(function (a) { return !dados[a]; });
+  if (faltando.length) return { ok: false, erro: 'abas ausentes: ' + faltando.join(', ') };
+  var aportes = dados['Aportes'] || [];
+  if (aportes.length < 2) return { ok: false, erro: 'Aportes sem movimentações' };
+  var temMov = aportes.slice(1).some(function (r) { return r && r[0] && (cleanNumber_(r[2]) || cleanNumber_(r[5])); });
+  if (!temMov) return { ok: false, erro: 'Aportes sem movimentações válidas' };
+  if (!xlsx) return { ok: false, erro: 'planilha.xlsx ausente' };
+  try {
+    var xls = Utilities.unzip(xlsx);
+    var temWorkbook = xls.some(function (b) { return /\[Content_Types\]\.xml$|xl\/workbook\.xml$/i.test(String(b.getName() || '')); });
+    if (!temWorkbook) return { ok: false, erro: 'planilha.xlsx inválida (sem workbook)' };
+  } catch (e2) { return { ok: false, erro: 'planilha.xlsx inválida/corrompida' }; }
+  var obrigatoriosCodigo = ['Code', 'Dashboard', 'Email', 'Cotacao', 'GravaHistoricoMensal', 'appsscript'];
+  var codigoOk = obrigatoriosCodigo.every(function (prefixo) { return codigo.some(function (n) { return n.toLowerCase().indexOf(prefixo.toLowerCase()) === 0; }); });
+  if (!codigoOk) return { ok: false, erro: 'código incompleto (faltam arquivos obrigatórios)' };
+  return { ok: true, dados: dados, meta: meta, codigo: codigo, xlsx: xlsx.getName() };
 }
 
 /** Remove o zip de hoje (para não duplicar quando roda duas vezes). */
@@ -4846,15 +4887,8 @@ function backupDiario_() {
 
   try {
     var zip = zipDoDia_(ss);
-    var conteudo = Utilities.unzip(zip);
-    var temPlanilha = false, temCodigo = false;
-    conteudo.forEach(function (b) {
-      var n = String(b.getName() || '').toLowerCase();
-      if (/\.xlsx$/.test(n)) temPlanilha = true;
-      if (/\.(gs|js|html)$/.test(n)) temCodigo = true;
-    });
-    if (!temPlanilha) throw new Error('Backup incompleto: planilha XLSX ausente.');
-    if (!temCodigo) throw new Error('Backup incompleto: código do projeto ausente.');
+    var conteudo = validarConteudoBackup_(zip);
+    if (!conteudo.ok) throw new Error('Backup incompleto: ' + conteudo.erro + '. O zip anterior foi preservado.');
     var tempNome = BACKUP.PREFIXO + dia + '.tmp.zip';
     var temp = pasta.createFile(zip.setName(tempNome));
     // Só remove o anterior depois que o novo está íntegro.
@@ -5129,25 +5163,49 @@ function restaurarBackup_(dia, fileId) {
     // 5) propriedades: substitui o estado do app, preservando credenciais/identidade
     propsAplicadas = substituirPropsRestore_(props || {}, true);
   } catch (eApply) {
-    try { aplicarRestoreAbas_(ss, antes); } catch (eRollbackAbas) {}
-    try { substituirPropsRestore_(antesProps, false); } catch (eRollbackProps) {}
+    var rbAbas = '', rbProps = '';
+    try { aplicarRestoreAbas_(ss, antes); } catch (eRollbackAbas) { rbAbas = eRollbackAbas.message; }
+    try { substituirPropsRestore_(antesProps, false); } catch (eRollbackProps) { rbProps = eRollbackProps.message; }
+    var rollbackFalhou = rbAbas || rbProps;
     return {
       ok: false,
       mensagem: 'Falha ao aplicar o backup: ' + eApply.message +
-        '. Estado anterior restaurado; o zip de segurança está na pasta Backup. Confira o dashboard.'
+        (rollbackFalhou
+          ? '. ALERTA: rollback parcial (' + [rbAbas, rbProps].filter(Boolean).join(' | ') + '). Use o zip de segurança da pasta Backup.'
+          : '. Estado anterior restaurado; o zip de segurança está na pasta Backup.') +
+        ' Confira o dashboard.'
     };
   }
 
   // 6) reaplica formato e reconstrói os históricos
   var formatoOk = false, rebuildOk = false;
-  try { formatSheets_(ss); formatoOk = true; } catch (e) {}
-  try { rebuildHistoriesUnlocked_(ss); rebuildOk = true; } catch (e) { console.warn('Restore: rebuild falhou: ' + e.message); }
+  try { formatSheets_(ss); formatoOk = true; } catch (eFmt) { console.warn('Restore: formato falhou: ' + eFmt.message); }
+  try { rebuildHistoriesUnlocked_(ss); rebuildOk = true; } catch (eRebuild) { console.warn('Restore: rebuild falhou: ' + eRebuild.message); }
+
+  if (!formatoOk || !rebuildOk) {
+    return {
+      ok: false,
+      mensagem: 'Backup aplicado, MAS ' + (!formatoOk ? 'o formato falhou' : 'o rebuild falhou') +
+        '. O estado pode estar misto; use o zip de segurança da pasta Backup. Formato: ' +
+        (formatoOk ? 'ok' : 'falhou') + ' · rebuild: ' + (rebuildOk ? 'ok' : 'falhou') + '.'
+    };
+  }
+
+  // 7) verificação final: Aportes restaurado com a mesma quantidade de linhas
+  var abaAportes = ss.getSheetByName(APP.SHEETS.CONTRIBUTIONS);
+  var linhasAportes = abaAportes ? abaAportes.getLastRow() : 0;
+  if (linhasAportes !== aportesBackup.length) {
+    return {
+      ok: false,
+      mensagem: 'Backup aplicado, mas a verificação final falhou: Aportes tem ' + linhasAportes +
+        ' linha(s), esperado ' + aportesBackup.length + '. Use o zip de segurança da pasta Backup.'
+    };
+  }
 
   return {
     ok: true,
     mensagem: 'Restaurado de ' + dia + ': ' + restauradas.length + ' aba(s) e ' + propsAplicadas +
-      ' propriedade(s). Formato reaplicado: ' + (formatoOk ? 'sim' : 'não') +
-      ' · históricos reconstruídos: ' + (rebuildOk ? 'sim' : 'não') +
+      ' propriedade(s). Formato reaplicado: sim · históricos reconstruídos: sim' +
       (ignoradas.length ? ' · abas preservadas: ' + ignoradas.join(', ') : '') +
       '. Confira o dashboard.'
   };
@@ -5176,6 +5234,7 @@ function validarBackup(dia, fileId) {
   } catch (e) {
     return { ok: false, html: '<b style="color:#b42318">O zip está corrompido</b><br>' + e.message };
   }
+  var conteudoReal = validarConteudoBackup_(arquivo.getBlob());
 
   var temDados = false, temProps = false, temXlsx = false;
   var abas = 0, linhas = 0, chaves = 0, codigo = [];
@@ -5210,6 +5269,7 @@ function validarBackup(dia, fileId) {
   });
 
   var avisos = [];
+  if (!conteudoReal.ok) problemas.push('conteúdo: ' + conteudoReal.erro);
   if (!temDados) problemas.push('não tem dados.json');
   if (dadosObj) {
     var aportes = dadosObj['Aportes'] || [];

@@ -1,6 +1,6 @@
 # Bateria de testes — Satoshi Ledger
 
-**Versão alvo:** 2.79.0  
+**Versão alvo:** 2.80.0  
 **Última atualização:** 09/12/2026  
 **Tipo:** roteiro manual e semi-automatizado, para projeto de teste com dados fictícios.  
 **Estado:** documento de planejamento. Nenhum teste abaixo foi executado na criação deste arquivo.
@@ -28,8 +28,8 @@ Regra de ouro: **primeiro confirme a versão em T-1.03**. Se o projeto de teste 
 | 04 · 3.9 | Miudezas de Properties | T-13.06 | **Parcial** | Property da planilha otimizada; demais leituras/formatação não. |
 | 05 · 1 | DCA na estimativa fixa | T-7.01, T-7.02, T-7.03 | **Corrigido em 2.77.0 + 2.79.0** | Trigger de 15 min + selo; agora auto-instalado em instalações existentes. |
 | 05 · 2a | Setup zera históricos | T-12.11, T-17.01, T-17.02, T-5.21 | **Corrigido em 2.78.0 + 2.79.0** | Guarda compartilhada no setup, snapshot e rebuild. |
-| 05 · 2b | Restore sem rollback | T-12.06 a T-12.10, T-12.21, T-12.22 | **Parcial** | Rollback/propriedades/validação/deadlock corrigidos; fórmulas e backups do mesmo dia ainda exigem cuidado. |
-| 05 · 2c | Backup apaga antes | T-12.01 a T-12.03 | **Corrigido em 2.78.0** | Valida o zip novo antes de trocar; lista de código corrigida. |
+| 05 · 2b | Restore sem rollback | T-12.06 a T-12.10, T-12.21, T-12.22 | **Corrigido em 2.80.0 (robusto)** | Validação profunda, rollback reportado e falha pós-formato/rebuild não retorna ok; rollback ainda é best-effort. |
+| 05 · 2c | Backup apaga antes | T-12.01 a T-12.03, T-12.23 | **Corrigido em 2.78.0 + 2.80.0** | Valida o conteúdo real (XLSX/código) antes de trocar; backup antigo sem meta é aceito se válido. |
 | 05 · 2d | Retry duplica compra | T-4.14, T-4.15, T-9.12 | **Corrigido em 2.79.0** | `requestId` preservado no normalize; cache de 6h. |
 | 05 · 3a | Mestre apaga tipos | T-10.03 a T-10.06 | **Corrigido em 2.78.0** | Canais crus + `updatedAt`. |
 | 05 · 3b | Cache local com valores | T-10.10 a T-10.12 | **Parcial** | Histórico financeiro removido, expiração/sanitização; “Testar” ainda usa a configuração salva. |
@@ -54,8 +54,8 @@ Além dos relatórios 04/05, foi executada uma bateria na **2.78.0** instalada v
 | 1 | `requestId` perdido em `normalizeLegacyPayload_`; retry duplicava compra/venda/edição | T-4.14, T-4.15, T-9.12 | **Corrigido**: `requestId` preservado; cache de idempotência antes da gravação. |
 | 2 | Guarda do setup não valia para snapshot diário/rebuild do menu | T-5.21, T-12.11, T-17.01 | **Corrigido**: guarda compartilhada em setup, snapshot, rebuild e backup+rebuild. |
 | 3 | Trigger do halving não existia em instalação já existente | T-1.07, T-11.16, T-11.17 | **Corrigido**: auto-instalação ao abrir dashboard/Automações e no snapshot; aquece o cache. |
-| 4 | Restore com validação rasa, rollback parcial e sucesso com estado misto | T-12.05 a T-12.10, T-12.21, T-12.22 | **Aberto/parcial**: melhorar validação, rollback e retorno pós-format/rebuild. |
-| 5 | Backup valida presença, não conteúdo; zip irrestaurável pode substituir o bom; interface sem lista/restore conferível | T-12.01 a T-12.04, T-12.23 | **Aberto/parcial**: validar conteúdo real e revisar a interface. |
+| 4 | Restore com validação rasa, rollback parcial e sucesso com estado misto | T-12.05 a T-12.10, T-12.21, T-12.22 | **Corrigido em 2.80.0 (robusto)**: validação de conteúdo, rollback reportado e falha pós-format/rebuild não retorna ok; rollback é best-effort. |
+| 5 | Backup valida presença, não conteúdo; zip irrestaurável pode substituir o bom; interface sem lista/restore conferível | T-12.01 a T-12.04, T-12.23 | **Corrigido em 2.80.0 (conteúdo)**: meta + XLSX + código; zip antigo válido aceito. Interface de lista/validar/restaurar já existe. |
 | 6 | Meta (3d) atualizou sem recarregar | T-10.15 | **Não reproduzido** na 2.78.0; manter teste de regressão. |
 | 7 | Cotação absurda (US$ 1/BTC) e data futura aceitas sem aviso | T-4.13, T-4.26 | **Corrigido**: data futura bloqueada; cotação/volume incomum gera aviso de sanidade. |
 
@@ -450,6 +450,7 @@ Observações:
 | T-12.21 | P1 | R | Fórmulas e mesmo dia | Backup com fórmula e dois zips do mesmo dia; restaurar. | Documentar o comportamento de fórmula; escolher o zip correto; não confundir os dois. |
 | T-12.22 | P1 | R | Deadlock do rebuild | Restaurar e conferir se os históricos foram reconstruídos. | Sem espera de 30 s; retorno não diz “ok” com rebuild falho. |
 | T-12.23 | P1 | R | Conteúdo do backup/interface | Validar zip com XLSX/código falsos; conferir lista e restore. | Conteúdo real validado; zip ruim não substitui o bom; lista/restore conferíveis. |
+| T-12.24 | P1 | R | Restore legado | Validar backup antigo sem `backup-meta.json`. | Aceito se dados/código/XLSX válidos; recusado se conteúdo ruim. |
 
 ---
 
@@ -472,6 +473,8 @@ Observações:
 | T-13.13 | P1 | P | Refresh pós-escrita | Salvar/excluir hoje e retroativa; medir. | Baseline atual; se continuar 3–6 s, registrar residual de refresh/render. |
 | T-13.14 | P1 | P | Payload/render | Fixture F; medir diário/payload/render. | Sem timeout; documentar D/N e pontos de render. |
 | T-13.15 | P1 | P | Leituras na trava | Salvar com trigger concorrente. | Sem espera de 30 s; sem leitura/rede desnecessária dentro da trava. |
+| T-13.16 | P1 | U | Tabela com teto | Fixture G; abrir Movimentações. | 120 linhas + “Mostrar mais”; sem montar 500 no DOM. |
+| T-13.17 | P1 | P | Refresh em segundo plano | Salvar/excluir/caixa/meta. | Modal fecha e toast sai sem esperar o refresh completo; tela atualiza em seguida. |
 
 ---
 
@@ -652,7 +655,7 @@ Suspeita (arquivo/função):
 - **“Testar” nas Configurações**: o teste ainda usa a configuração salva, não a da tela; se isso mudar, atualize T-10.16.
 - **Relatórios 04/05**: são de 2.76.4 e 2.76.9. Rode a bateria na 2.79.0 antes de reabrir qualquer item marcado como corrigido.
 - **Bateria 2.78.0**: os achados 1, 2, 3 e 7 foram corrigidos na 2.79.0; 4 e 5 seguem abertos; 6 não reproduziu.
-- **Restore/backup**: a validação de conteúdo e a interface ainda são parciais; não trate um “ok” de restore/backup sem conferir o estado final.
+- **Restore/backup**: a validação de conteúdo e a interface foram reforçadas na 2.80.0, mas o rollback ainda é best-effort; não trate um “ok” de restore/backup sem conferir o estado final.
 
 ---
 

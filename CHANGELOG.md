@@ -19,6 +19,14 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 2.80.0 · 09/12/2026 — Restore/backup e performance
+
+- **Restore robusto**: valida `backup-meta`, abas obrigatórias, Aportes, XLSX de verdade e código; rollback reporta falha parcial; falha de formato/rebuild não retorna “ok” com estado misto; confere a contagem final de Aportes.
+- **Backup com conteúdo**: o zip do dia só substitui o anterior depois de validar XLSX (workbook) e código obrigatórios; backup antigo sem meta é aceito se o resto for válido.
+- **Tabela com teto**: 120 linhas + “Mostrar mais”, reduzindo o DOM em ledgers grandes.
+- **Refresh em segundo plano**: salvar/excluir/caixa/meta fecham o modal e mostram o toast sem esperar o refresh completo; caixa e meta aplicam o valor local na hora.
+- Rollback e restore continuam **best-effort** (Google Sheets não tem transação atômica); o zip de segurança permanece.
+
 ## 2.79.0 · 09/12/2026 — Retry, guarda de históricos e trigger automática
 
 - **Idempotência real**: `normalizeLegacyPayload_` preserva `requestId`; retry após timeout devolve o mesmo resultado em vez de duplicar compra, venda ou edição. Fiscal também coberto.

@@ -411,6 +411,7 @@
     .dca-a-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
     .dca-a-done{font-size:8px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:var(--green);background:color-mix(in srgb,var(--green) 14%,transparent);border:1px solid color-mix(in srgb,var(--green) 30%,transparent);border-radius:6px;padding:2px 7px}
     .dca-est{font-size:8px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:#f59e0b;background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.3);border-radius:6px;padding:2px 7px;white-space:nowrap}
+    .trade-more{display:flex;justify-content:center;padding:14px 0 4px}
     .dca-nocash-line{font-size:10px;line-height:1.5;color:var(--btc);background:color-mix(in srgb,var(--btc) 10%,transparent);border:1px solid color-mix(in srgb,var(--btc) 28%,transparent);border-radius:9px;padding:8px 10px;margin-bottom:11px}
     .dca-a-cycle{display:flex;flex-direction:column;gap:11px;margin:20px 0 22px;padding:13px 12px;border:1px solid var(--border);border-radius:12px;background:var(--surface-2);font-variant-numeric:tabular-nums}
     .dca-a-line{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;row-gap:2px;white-space:nowrap;font-size:11px;color:var(--soft);min-width:0}
@@ -1437,7 +1438,7 @@
   })();
 </script>
 <script>
-  const state={data:null,currency:'USD',period:'all',rangeStart:null,rangeEnd:null,investor:'all',tradeRange:'30',tradeOp:'all',privacy:false,theme:'dark',charts:{},view:null,goalBtc:0,fullChart:null,tradeRequestId:null,irpfRequestId:null};
+  const state={data:null,currency:'USD',period:'all',rangeStart:null,rangeEnd:null,investor:'all',tradeRange:'30',tradeOp:'all',privacy:false,theme:'dark',charts:{},view:null,goalBtc:0,fullChart:null,tradeRequestId:null,irpfRequestId:null,tradeLimit:120};
   const $=id=>document.getElementById(id); const n=v=>Number(v)||0;
   const icons={wallet:'<svg viewBox="0 0 24 24"><path d="M3 6h16v13H3zM3 6l13-3v3m0 6h3"/></svg>',cost:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15 8.5c-.8-.7-1.8-1-3-1-1.7 0-3 .8-3 2s1.1 1.8 3 2 3 .8 3 2-1.3 2-3 2c-1.2 0-2.4-.4-3-1.1M12 5v14"/></svg>',pnl:'<svg viewBox="0 0 24 24"><path d="m3 17 6-6 4 4 8-9"/><path d="M17 6h4v4"/></svg>',avg:'<svg viewBox="0 0 24 24"><path d="M4 18V9m5 9V5m6 13v-7m5 7V3"/></svg>',flow:'<svg viewBox="0 0 24 24"><path d="M7 7h12l-3-3m3 3-3 3M17 17H5l3 3m-3-3 3-3"/></svg>',return:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 14l3-3 2 2 3-4"/></svg>'};
 
@@ -3561,6 +3562,8 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     const soTudo=!state.tradeOp||state.tradeOp==='all';
     const virt=soTudo?aaveColateralRows():[];
     const all=[...filtered,...virt].sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.row||0)-(a.row||0));
+    const visivel=all.slice(0, Math.max(1, state.tradeLimit||120));
+    const restantes=Math.max(0, all.length-visivel.length);
     const rangeLabel=TRADE_RANGE_LABEL[state.tradeRange]||'todo o histórico';
     $('tradeCount').textContent=(all.length?all.length+' registro'+(all.length===1?'':'s'):'Nenhum registro')+' · '+rangeLabel+' · % = preço atual vs preço pago';
     if(!all.length){$('tradeTable').innerHTML='<div class="empty">Nenhuma movimentação no período selecionado.</div>';return}
@@ -3568,7 +3571,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     const acoesCol=(t)=>`<div class="row-actions"><button class="mini-btn" onclick="openAaveModal()" title="Editar no empréstimo" aria-label="Editar no empréstimo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg></button><button class="mini-btn delete-btn" onclick="askDeleteAaveLot(${t.lotIndex})" title="Remover do empréstimo" aria-label="Remover do empréstimo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 10v6M14 10v6"/></svg></button></div>`;
     const acoes=(t,simples)=>`<div class="row-actions">${simples?'':`<button class="mini-btn" onclick="editTrade(${t.row})" title="Editar movimentação" aria-label="Editar movimentação"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg></button>`}<button class="mini-btn delete-btn" onclick="askDelete(${t.row})" title="Excluir movimentação" aria-label="Excluir movimentação"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 10v6M14 10v6"/></svg></button></div>`;
 
-    const linhasDesk=all.map(t=>{
+    const linhasDesk=visivel.map(t=>{
       const adj=isAdjustment(t), coin=isCoinAdjustment(t), buy=n(t.amountUsd)>=0;
       if(coin){
         const delta=n(t.quantity),pos=delta>=0;
@@ -3589,7 +3592,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
       return`<tr><td>${fmtDate(t.date)}</td><td class="private">${esc(t.investor)}</td><td><span class="trade-badge ${buy?'buy':'sell'}">${buy?'Compra':'Venda'}</span>${originBadge}</td><td class="align-right private ${buy?'positive':'negative'}">${buy?'+':'-'}${money(Math.abs(t.amountUsd),'USD')}</td><td class="align-right private">${money(t.priceUsd,'USD')}</td><td class="align-right fx-cell">${t.usdBrl>0?'R$ '+n(t.usdBrl).toFixed(2).replace('.',','):'—'}</td><td class="align-right private">${Math.abs(n(t.quantity)).toFixed(8)}</td><td class="align-right">${varCell}</td><td>${acoes(t)}</td></tr>`;
     }).join('');
 
-    const linhasMob=all.map(t=>{
+    const linhasMob=visivel.map(t=>{
       const adj=isAdjustment(t), coin=isCoinAdjustment(t), buy=n(t.amountUsd)>=0;
       if(coin){
         const delta=n(t.quantity),pos=delta>=0;
@@ -3617,9 +3620,12 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
       </div>`;
     }).join('');
 
+    const mais = restantes>0
+      ? `<div class="trade-more"><button type="button" class="soft-btn" onclick="state.tradeLimit=(state.tradeLimit||120)+120;renderTrades()">Mostrar mais ${restantes} registro${restantes===1?'':'s'}</button></div>`
+      : '';
     $('tradeTable').innerHTML=
       `<div class="trade-desktop"><table class="data-table"><thead><tr><th>Data</th><th>Investidor</th><th>Operação</th><th class="align-right">Valor pago</th><th class="align-right">Preço por BTC</th><th class="align-right fx-head">Dólar</th><th class="align-right">Quantidade (BTC)</th><th class="align-right">Variação vs hoje</th><th class="align-right">Ações</th></tr></thead><tbody>${linhasDesk}</tbody></table></div>`+
-      `<div class="trade-mobile">${linhasMob}</div>`;
+      `<div class="trade-mobile">${linhasMob}</div>`+mais;
   }
 
   function setExplainerOpen(card,open){if(!card)return;card.classList.toggle('explainer-open',open);const button=card.querySelector('.card-info'),panel=card.querySelector('.card-explainer');if(button)button.setAttribute('aria-expanded',String(open));if(panel)panel.setAttribute('aria-hidden',String(!open))}
@@ -3667,7 +3673,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   }
 
   function updateEstimate(){const q=n($('tradeAmount').value)/n($('tradePrice').value);$('tradeEstimate').textContent=q?`Quantidade estimada: ${q.toFixed(8)} BTC`:'A quantidade de BTC será calculada automaticamente.'}
-  async function saveTrade(){const btn=$('saveTradeBtn'),isSell=$('tradeType').value==='sell',rawOrigin=$('tradeOrigin').value,special=(!isSell&&rawOrigin==='CaixaEspecial'),origin=isSell?'Novo':(rawOrigin==='CaixaEspecial'?'Caixa':rawOrigin),payload={row:n($('tradeRow').value)||undefined,date:$('tradeDate').value,type:$('tradeType').value,currency:$('tradeCurrency').value,price:$('tradePrice').value,amount:$('tradeAmount').value,investor:$('tradeInvestor').value.trim()||'Principal',irpf:!!($('tradeIrpf')&&$('tradeIrpf').checked),origin:origin,special:special,requestId:state.tradeRequestId||undefined};if(!payload.date||!n(payload.price)||!n(payload.amount)){toast('Preencha data, cotação e valor.','error');return}btn.disabled=true;btn.textContent='Salvando…';try{const res=await gas(payload.row?'updateContribution':'addContribution',payload);if(res&&res.warning)toast(res.warning,'error');toast(res.message);closeModal('tradeModal');await refreshData(false)}catch(e){toast(e.message,'error')}finally{btn.disabled=false;btn.textContent='Salvar'}}
+  async function saveTrade(){const btn=$('saveTradeBtn'),isSell=$('tradeType').value==='sell',rawOrigin=$('tradeOrigin').value,special=(!isSell&&rawOrigin==='CaixaEspecial'),origin=isSell?'Novo':(rawOrigin==='CaixaEspecial'?'Caixa':rawOrigin),payload={row:n($('tradeRow').value)||undefined,date:$('tradeDate').value,type:$('tradeType').value,currency:$('tradeCurrency').value,price:$('tradePrice').value,amount:$('tradeAmount').value,investor:$('tradeInvestor').value.trim()||'Principal',irpf:!!($('tradeIrpf')&&$('tradeIrpf').checked),origin:origin,special:special,requestId:state.tradeRequestId||undefined};if(!payload.date||!n(payload.price)||!n(payload.amount)){toast('Preencha data, cotação e valor.','error');return}btn.disabled=true;btn.textContent='Salvando…';try{const res=await gas(payload.row?'updateContribution':'addContribution',payload);if(res&&res.warning)toast(res.warning,'error');toast(res.message);closeModal('tradeModal');refreshData(false)}catch(e){toast(e.message,'error')}finally{btn.disabled=false;btn.textContent='Salvar'}}
   function askDelete(row){
     const t=(state.data&&state.data.contributions||[]).find(x=>x.row===row);
     const expected=t?{date:t.date,amountUsd:t.amountUsd,quantity:t.quantity,investor:t.investor,origin:t.origin}:null;
@@ -3694,9 +3700,8 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
       try{
         await gas('deleteContribution',row,expected);
         closeModal('confirmModal');
-        const atualizou=await refreshData(true);
-        if(atualizou)toast('Movimentação excluída.');
-        else toast('Movimentação excluída, mas a tela não atualizou. Recarregue a página.','error');
+        toast('Movimentação excluída.');
+        refreshData(false);
       }
       catch(e){
         toast(e.message,'error');
@@ -3712,7 +3717,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   function cashBalanceIn(cur){const cash=state.data&&state.data.cash;const usd=cash?n(cash.balanceUsd):0;if(cur==='BRL')return usd*n(state.data.market.usdBrl);return usd}
   function updateCashModal(){const cur=$('cashCurrency').value;$('cashCurrent').value=directMoney(cashBalanceIn(cur),cur);updateCashDelta()}
   function updateCashDelta(){const cur=$('cashCurrency').value,target=$('cashTarget').value;const el=$('cashDelta');if(!el)return;if(String(target).trim()===''){el.textContent='';return}const delta=n(target)-cashBalanceIn(cur);el.textContent=(delta>=0?'Vai adicionar ':'Vai remover ')+directMoney(Math.abs(delta),cur)+' ao caixa.'}
-  async function saveCash(){const btn=$('saveCashBtn'),target=$('cashTarget').value;if(String(target).trim()===''){toast('Informe o novo valor do caixa.','error');return}const payload={targetBalance:target,currency:$('cashCurrency').value,note:$('cashNote').value.trim()};btn.disabled=true;btn.textContent='Salvando…';try{const res=await gas('adjustCash',payload);toast(res.message);closeModal('cashModal');await refreshData(false)}catch(e){toast(e.message,'error')}finally{btn.disabled=false;btn.textContent='Salvar ajuste'}}
+  async function saveCash(){const btn=$('saveCashBtn'),target=$('cashTarget').value;if(String(target).trim()===''){toast('Informe o novo valor do caixa.','error');return}const payload={targetBalance:target,currency:$('cashCurrency').value,note:$('cashNote').value.trim()};btn.disabled=true;btn.textContent='Salvando…';try{const res=await gas('adjustCash',payload);if(res&&res.cash){state.data.cash=res.cash;renderHero()}toast(res.message);closeModal('cashModal');refreshData(false)}catch(e){toast(e.message,'error')}finally{btn.disabled=false;btn.textContent='Salvar ajuste'}}
 
   function openCoinModal(){
     if(!state.data)return;
@@ -3742,7 +3747,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     btn.disabled=true;btn.textContent='Salvando…';
     try{
       const res=await gas('adjustCoin',{targetQty:alvo,note:$('coinNote').value.trim()});
-      toast(res.message);closeModal('coinModal');await refreshData(false);
+      toast(res.message);closeModal('coinModal');refreshData(false);
     }catch(e){toast(e.message,'error')}
     finally{btn.disabled=false;btn.textContent='Salvar ajuste'}
   }
@@ -3763,6 +3768,11 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   // Só entra aqui o que muda o USO: recurso novo, funcionalidade, regra de
   // cálculo. Ajuste de cor, botão, espaçamento e afins fica no CHANGELOG.
   const NOVIDADES=[
+    {v:'2.80.0',d:'09/12',t:'Restore/backup e performance',b:[
+      'Restore valida conteúdo real (meta, abas, XLSX e código), reporta rollback parcial e não retorna ok com formato/rebuild falho.',
+      'Backup só substitui o zip do dia depois de validar XLSX e código de verdade; backup antigo sem meta continua aceito se o conteúdo for válido.',
+      'Tabela de movimentações limitada a 120 linhas, com “Mostrar mais”.',
+      'Salvar/excluir/caixa/meta atualizam a tela sem bloquear o refresh completo; o refresh segue em segundo plano.']},
     {v:'2.79.0',d:'09/12',t:'Retry, guarda de históricos e trigger automática',b:[
       'requestId preservado no normalize: retry após timeout não duplica compra, venda ou edição.',
       'Snapshot diário e Reconstruir históricos abortam se Aportes sumiu/está vazia, como o setup.',
@@ -3975,13 +3985,13 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     try{
       await gas('saveIntegrationSettings',{goalBtc:v>0?v:0});
       closeModal('goalModal');toast(v>0?'Meta atualizada para '+v.toFixed(4)+' BTC.':'Meta voltou ao automático.');
-      await refreshData(false);
+      state.goalBtc=v>0?v:0; renderHero(); refreshData(false);
     }catch(e){toast(e.message,'error')}finally{btn.disabled=false;btn.textContent=old}
   }
   async function resetGoal(){
     try{
       await gas('saveIntegrationSettings',{goalBtc:0});
-      closeModal('goalModal');toast('Meta voltou ao automático.');await refreshData(false);
+      closeModal('goalModal');toast('Meta voltou ao automático.');state.goalBtc=0;renderHero();refreshData(false);
     }catch(e){toast(e.message,'error')}
   }
 
@@ -4302,7 +4312,7 @@ let _settingsPrefetched = false;
   function setSpecialType(t){const toggle=$('specialTypeToggle');if(toggle)toggle.querySelectorAll('.origin-opt').forEach(b=>b.classList.toggle('active',b.dataset.value===t));$('specialPctField').style.display=t==='pct'?'':'none';$('specialAmountField').style.display=t==='fixed'?'':'none';$('specialCurrencyField').style.display=t==='fixed'?'':'none';updateSpecialPreview()}
   function specialModeNow(){const act=$('specialTypeToggle')&&$('specialTypeToggle').querySelector('.origin-opt.active');return act?act.dataset.value:'pct'}
   function updateSpecialPreview(){const el=$('specialPreview');if(!el)return;const totalUsd=specialTotalUsd();if(totalUsd<=0){el.innerHTML='Caixa total indisponível.';return}const target=specialTargetUsd();if(target===null){el.innerHTML='';return}const pctOfTotal=totalUsd>0?target/totalUsd*100:0;const current=specialCurrentUsd();const delta=target-current;let msg='Novo caixa especial: <b>'+money(target)+'</b> ('+pctOfTotal.toFixed(1).replace('.',',')+'% do total).';if(Math.abs(delta)>=0.01){if(delta<0)msg+=' Serão devolvidos '+money(-delta)+' ao caixa normal.';else msg+=' Serão retirados '+money(delta)+' do caixa normal.'}else{msg+=' Sem mudança no valor atual.'}el.innerHTML=msg}
-  async function saveSpecial(){const mode=specialModeNow();let payload;if(mode==='pct'){const p=n($('specialPctInput').value);if(p<0||p>100){toast('Informe uma porcentagem entre 0 e 100.','error');return}payload={mode:'pct',pct:p}}else{const amt=n($('specialAmountInput').value);if(amt<0){toast('Informe um valor válido.','error');return}payload={mode:'fixed',amount:amt,currency:$('specialCurrency').value}}const btn=$('specialSaveBtn');btn.disabled=true;const old=btn.textContent;btn.textContent='Confirmando…';try{const res=await gas('reserveSpecialCash',payload);if(res&&res.success){toast(res.message||'Caixa especial atualizado.');closeModal('specialModal');await refreshData(false)}else{toast((res&&res.message)||'Não foi possível reservar.','error')}}catch(e){toast(e.message,'error')}finally{btn.disabled=false;btn.textContent=old}}
+  async function saveSpecial(){const mode=specialModeNow();let payload;if(mode==='pct'){const p=n($('specialPctInput').value);if(p<0||p>100){toast('Informe uma porcentagem entre 0 e 100.','error');return}payload={mode:'pct',pct:p}}else{const amt=n($('specialAmountInput').value);if(amt<0){toast('Informe um valor válido.','error');return}payload={mode:'fixed',amount:amt,currency:$('specialCurrency').value}}const btn=$('specialSaveBtn');btn.disabled=true;const old=btn.textContent;btn.textContent='Confirmando…';try{const res=await gas('reserveSpecialCash',payload);if(res&&res.success){toast(res.message||'Caixa especial atualizado.');closeModal('specialModal');refreshData(false)}else{toast((res&&res.message)||'Não foi possível reservar.','error')}}catch(e){toast(e.message,'error')}finally{btn.disabled=false;btn.textContent=old}}
 
   function goToSection(id){const el=$(id);if(el)el.scrollIntoView({behavior:'smooth',block:'start'})}
   function openModal(id){$(id).classList.add('open')} function closeModal(id){$(id).classList.remove('open')} function modalBackdrop(e,id){if(e.target===$(id))closeModal(id)}
