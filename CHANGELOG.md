@@ -19,6 +19,15 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 2.76.6 · 09/12/2026 — Configurações, IRPF e cotações
+
+- **Configurações com cache/prefetch**: a segunda abertura usa o último resultado e não espera o servidor; o prefetch começa no hover da engrenagem.
+- **Troca de abas preserva o que você digitou**; a aba não é re-renderizada a cada clique.
+- **Automações força atualização** depois de Executar agora/Reinstalar gatilhos.
+- **IRPF sob demanda**: a aba só é reconstruída quando há dado fiscal ou a marcação mudou, em vez de a cada compra.
+- **Cotações em paralelo**: BTC/USD e USD/BRL são buscados com `UrlFetchApp.fetchAll`, em uma chamada só.
+- O cache de Configurações expira em 60s e é atualizado em segundo plano quando necessário.
+
 ## 2.76.5 · 09/12/2026 — Performance de carga, DCA e menus
 
 - **DCA sem piscar**: o plano e a tela usam a mesma estimativa de halving; não há mais o refresh em cascata na primeira carga.

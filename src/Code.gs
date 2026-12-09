@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '2.76.5',
+  VERSION: '2.76.6',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -1169,6 +1169,7 @@ function settleAaveLoan(payload) {
     sheet.getRange(targetRow, 1, rows.length, FX_COLUMN).setValues(rows);
     for (var i = 0; i < rows.length; i++) formatContributionRow_(sheet, targetRow + i);
 
+    var irpfAntes = irpfTemDados_();
     if (payload.irpf === true || String(payload.irpf) === 'true') {
       var marcadas = lerIrpfFlag_();
       for (var j = 0; j < rows.length; j++) {
@@ -1181,7 +1182,7 @@ function settleAaveLoan(payload) {
     // Só depois de gravar tudo o empréstimo sai.
     props.deleteProperty(APP.PROPERTIES.AAVE_LOAN);
     rebuildHistoriesUnlocked_(ss);
-    rebuildIrpfSheet_(ss);
+    if (irpfAntes || irpfTemDados_()) rebuildIrpfSheet_(ss);
     return {
       success: true,
       message: 'Dívida quitada: ' + rows.length + ' movimentação(ões) registrada(s).',
@@ -1677,24 +1678,34 @@ function getMarketSnapshot_() {
   // Fonte live primeiro: a aba Moedas é manual e pode estar velha. Ela vira
   // fallback (marcado) apenas quando a API não responde ou devolve valor fora
   // de uma faixa mínima de sanidade.
+  var live = [];
   try {
-    var spot = fetchJson_('https://api.coinbase.com/v2/prices/BTC-USD/spot');
-    var liveBtc = cleanNumber_(spot.data.amount);
+    live = fetchJsonAll_([
+      'https://api.coinbase.com/v2/prices/BTC-USD/spot',
+      'https://api.coinbase.com/v2/exchange-rates?currency=USD'
+    ]);
+  } catch (eLive) {
+    console.warn('Coinbase indisponível: ' + eLive.message);
+  }
+
+  var spot = live[0];
+  if (spot && spot.ok) {
+    var liveBtc = cleanNumber_(spot.data.data.amount);
     if (saneBtc(liveBtc)) { btcUsd = liveBtc; addSource('Coinbase'); }
-  } catch (e) {
-    console.warn('Coinbase BTC/USD indisponível: ' + e.message);
+  } else {
+    console.warn('Coinbase BTC/USD indisponível: ' + ((spot && spot.error) || 'sem resposta'));
   }
   if (!btcUsd && saneBtc(sheetBtc)) {
     btcUsd = sheetBtc;
     addSource('Planilha (fallback)');
   }
 
-  try {
-    var rates = fetchJson_('https://api.coinbase.com/v2/exchange-rates?currency=USD');
-    var liveFx = cleanNumber_(rates.data.rates.BRL);
+  var rates = live[1];
+  if (rates && rates.ok) {
+    var liveFx = cleanNumber_(rates.data.data.rates.BRL);
     if (saneFx(liveFx)) { usdBrl = liveFx; addSource('Coinbase'); }
-  } catch (e2) {
-    console.warn('Coinbase USD/BRL indisponível: ' + e2.message);
+  } else {
+    console.warn('Coinbase USD/BRL indisponível: ' + ((rates && rates.error) || 'sem resposta'));
   }
   if (!usdBrl && saneFx(sheetUsdBrl)) {
     usdBrl = sheetUsdBrl;
@@ -2383,6 +2394,29 @@ function fetchJson_(url, options) {
   var body = response.getContentText();
   if (status < 200 || status >= 300) throw new Error('HTTP ' + status + ' em ' + url.split('?')[0]);
   return JSON.parse(body);
+}
+
+/** Busca várias URLs independentes em paralelo (fetchAll). */
+function fetchJsonAll_(urls) {
+  var requests = urls.map(function (url) {
+    return {
+      url: url,
+      muteHttpExceptions: true,
+      followRedirects: true,
+      headers: {
+        'Accept': 'application/json',
+        'User-Agent': 'Satoshi-Ledger-Apps-Script/2.0'
+      }
+    };
+  });
+  var responses = UrlFetchApp.fetchAll(requests);
+  return responses.map(function (response) {
+    var status = response.getResponseCode();
+    var body = response.getContentText();
+    if (status < 200 || status >= 300) return { ok: false, error: 'HTTP ' + status };
+    try { return { ok: true, data: JSON.parse(body) }; }
+    catch (e) { return { ok: false, error: 'JSON inválido' }; }
+  });
 }
 
 // -----------------------------------------------------------------------------
@@ -3325,6 +3359,7 @@ function saveContribution_(payload, rowNumber) {
     setSpecialCashUsd_(Math.min(Math.max(0, specialNovo), Math.max(0, cleanNumber_(after.balanceUsd))));
 
     // Marcação "Reportar para a Receita" (vive em IRPF_FLAG, não na planilha).
+    var irpfAntes = irpfTemDados_();
     if (payload.irpf !== undefined) {
       var querIrpf = payload.irpf === true || String(payload.irpf) === 'true';
       var marcadas = lerIrpfFlag_();
@@ -3335,7 +3370,7 @@ function saveContribution_(payload, rowNumber) {
     }
 
     rebuildHistoriesUnlocked_(ss);
-    rebuildIrpfSheet_(ss);
+    if (irpfAntes || irpfTemDados_()) rebuildIrpfSheet_(ss);
 
     // Aviso opcional no Telegram (só em movimentação nova, não em edição).
     if (!rowNumber) {
@@ -3692,6 +3727,17 @@ function lerIrpfFlag_() {
   var raw = PropertiesService.getScriptProperties().getProperty('IRPF_FLAG');
   if (!raw) return [];
   try { var arr = JSON.parse(raw); return Array.isArray(arr) ? arr.map(Number) : []; } catch (e) { return []; }
+}
+
+/** Há algum dado fiscal que justifique reconstruir a aba IRPF? */
+function irpfTemDados_() {
+  try {
+    if (lerIrpfFlag_().length) return true;
+    if (lerIrpfHidden_().length) return true;
+    if (Object.keys(lerIrpfOverrides_() || {}).length) return true;
+    if (lerIrpfExtra_().length) return true;
+  } catch (e) { return true; }
+  return false;
 }
 function salvarIrpfFlag_(arr) {
   PropertiesService.getScriptProperties().setProperty('IRPF_FLAG', JSON.stringify((arr || []).map(Number)));
