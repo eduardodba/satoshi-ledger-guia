@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '2.76.9',
+  VERSION: '2.77.0',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -30,9 +30,11 @@ var APP = Object.freeze({
     MARKET: 'btc_market_v2',
     ONCHAIN: 'btc_onchain_v2',
     HALVING: 'btc_halving_v1',
+    AUTO_STATUS: 'automation_status_v1',
     MARKET_SECONDS: 300,
     ONCHAIN_SECONDS: 21600,
     HALVING_SECONDS: 900,
+    AUTO_STATUS_SECONDS: 30,
   },
   PROPERTIES: {
     TELEGRAM_TOKEN: 'TELEGRAM_TOKEN',
@@ -426,6 +428,11 @@ function installTriggers_() {
   });
   ensureTrigger_('sendWeeklySummary', function () {
     ScriptApp.newTrigger('sendWeeklySummary').timeBased().onWeekDay(ScriptApp.WeekDay.SUNDAY).atHour(20).create();
+  });
+  // Aquece o cache do halving a cada 15 min: a janela do DCA usa a estimativa
+  // ao vivo, mas a carga do dashboard continua instantânea (cache/fallback + selo).
+  ensureTrigger_('aquecerHalving', function () {
+    ScriptApp.newTrigger('aquecerHalving').timeBased().everyMinutes(15).create();
   });
   // Caixa especial é manual (botões no card) — sem trigger de rebalanceamento.
 
@@ -1409,11 +1416,14 @@ function proximaExecucao_(job, now) {
 function getAutomationStatus(force) {
   exigirDonoWeb_();
   var cache = CacheService.getScriptCache();
-  if (!force) {
-    var cached = cache.get(APP.CACHE.AUTO_STATUS);
-    if (cached) {
-      try { return JSON.parse(cached); } catch (eCache) {}
-    }
+  var statusKey = APP.CACHE.AUTO_STATUS;
+  if (!force && statusKey) {
+    try {
+      var cached = cache.get(statusKey);
+      if (cached) {
+        try { return JSON.parse(cached); } catch (eParse) {}
+      }
+    } catch (eRead) { console.warn('Cache de automações indisponível: ' + eRead.message); }
   }
   var ss = getSpreadsheet_();
   var runs = readExecucoes_(ss, 500);
@@ -1506,7 +1516,7 @@ function getAutomationStatus(force) {
     timezone: getTimeZone_(),
     logStartedAt: logStartedAt
   };
-  try { cache.put(APP.CACHE.AUTO_STATUS, JSON.stringify(payload), APP.CACHE.AUTO_STATUS_SECONDS); } catch (ePut) {}
+  try { if (statusKey) cache.put(statusKey, JSON.stringify(payload), APP.CACHE.AUTO_STATUS_SECONDS); } catch (ePut) {}
   return payload;
 }
 
@@ -1534,7 +1544,8 @@ function reinstalarGatilhos() {
   } catch (e) { failed.push(e.message); }
   try { if (garantirTriggerBackup_()) created.push('backupDiario'); } catch (e2) { failed.push('backupDiario: ' + e2.message); }
   try { ensureAaveTrigger_(); } catch (e3) { failed.push('sendAaveLoanAlert: ' + e3.message); }
-  try { CacheService.getScriptCache().remove(APP.CACHE.AUTO_STATUS); } catch (eCache) {}
+  try { aquecerHalving(); } catch (e4) { failed.push('aquecerHalving: ' + e4.message); }
+  try { if (APP.CACHE.AUTO_STATUS) CacheService.getScriptCache().remove(APP.CACHE.AUTO_STATUS); } catch (eCache) {}
   return { success: failed.length === 0, created: created, failed: failed, status: getAutomationStatus(true) };
 }
 
@@ -1751,9 +1762,15 @@ function getLastKnownFx_() {
   return 5.5;
 }
 
+/** Trigger de 15 em 15 min: mantém o cache do halving fresco para a janela do DCA. */
+function aquecerHalving() {
+  try { getHalvingData(true); }
+  catch (e) { console.warn('Aquecer halving: ' + e.message); }
+}
+
 /**
- * Endpoint chamado pelo cliente APÓS o carregamento inicial. Este é o único ponto
- * autorizado a fazer chamada de rede para o halving, evitando travar o getDashboardData.
+ * Busca/cache do halving. O dashboard lê o cache/fallback; o trigger de 15 min
+ * e o alerta semanal chamam esta função para atualizar.
  */
 function getHalvingData(force) {
   var cache = CacheService.getScriptCache();

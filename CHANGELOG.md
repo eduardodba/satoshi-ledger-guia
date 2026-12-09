@@ -19,6 +19,13 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 2.77.0 · 09/12/2026 — Janela do DCA ao vivo e selo de estimativa
+
+- **Trigger de 15 min (`aquecerHalving`)** mantém o cache da estimativa ao vivo do halving fresco; a carga do dashboard continua usando cache/fallback, sem esperar rede.
+- **Selo “estimada”** no card do DCA e **“· estimativa”** no rótulo do halving quando a data fixa é usada (cache frio ou falha das fontes). Com o cache aquecido, a janela usa a estimativa ao vivo.
+- **“Reinstalar gatilhos”** cria o novo trigger e já aquece o cache na hora.
+- **Cache de Automações corrigido**: a chave `AUTO_STATUS` foi declarada e a leitura protegida; a atualização forçada após “Executar agora” não reaproveita mais um prefetch em voo.
+
 ## 2.76.9 · 09/12/2026 — Configurações instantâneas e e-mail do dono
 
 - **Configurações com cache no navegador**: o último resultado fica no `localStorage`; reabrir a engrenagem — inclusive depois de recarregar — não espera o servidor.

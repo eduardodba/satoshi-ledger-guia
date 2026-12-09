@@ -410,6 +410,7 @@
     /* DCA — cabeçalho com selo de concluída + linhas do ciclo */
     .dca-a-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
     .dca-a-done{font-size:8px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:var(--green);background:color-mix(in srgb,var(--green) 14%,transparent);border:1px solid color-mix(in srgb,var(--green) 30%,transparent);border-radius:6px;padding:2px 7px}
+    .dca-est{font-size:8px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:#f59e0b;background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.3);border-radius:6px;padding:2px 7px;white-space:nowrap}
     .dca-nocash-line{font-size:10px;line-height:1.5;color:var(--btc);background:color-mix(in srgb,var(--btc) 10%,transparent);border:1px solid color-mix(in srgb,var(--btc) 28%,transparent);border-radius:9px;padding:8px 10px;margin-bottom:11px}
     .dca-a-cycle{display:flex;flex-direction:column;gap:11px;margin:20px 0 22px;padding:13px 12px;border:1px solid var(--border);border-radius:12px;background:var(--surface-2);font-variant-numeric:tabular-nums}
     .dca-a-line{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;row-gap:2px;white-space:nowrap;font-size:11px;color:var(--soft);min-width:0}
@@ -1457,7 +1458,7 @@
   function compactDirect(v,c){if(c==='BTC')return n(v).toFixed(4);let val=n(v),sym=c==='BRL'?'R$ ':'$ ',a=Math.abs(val);return sym+(a>=1e6?(val/1e6).toFixed(1)+'M':a>=1e3?(val/1e3).toFixed(1)+'k':val.toFixed(0))}
   function esc(s){return String(s??'').replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]))}
   function halvingDateTxt(h){if(!h||!h.targetDate)return'';const d=new Date(h.targetDate);return Number.isNaN(d.getTime())?'':d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric'})}
-  function halvingLabel(h){if(!h||!Number.isFinite(Number(h.days)))return'Calculando halving…';const days=Number(h.days),count=Math.abs(days>0?Math.ceil(days):Math.floor(days)).toLocaleString('pt-BR');if(days>0)return'Halving em ~'+count+' dias';if(days<0)return'Halving há '+count+' dias';return'Halving estimado para hoje'}
+  function halvingLabel(h){if(!h||!Number.isFinite(Number(h.days)))return'Calculando halving…';const days=Number(h.days),count=Math.abs(days>0?Math.ceil(days):Math.floor(days)).toLocaleString('pt-BR');const est=h.source==='deterministic-date'?' · estimativa':'';if(days>0)return'Halving em ~'+count+' dias'+est;if(days<0)return'Halving há '+count+' dias'+est;return'Halving estimado para hoje'+est}
   function halvingDate(h){if(!h||!h.targetDate)return'';const date=new Date(h.targetDate);return Number.isNaN(date.getTime())?'':date.toLocaleDateString('pt-BR',{day:'2-digit',month:'short',year:'numeric'})}
   function explainerMarkup(id,label,explanation){return`<button type="button" class="card-info" aria-label="Explicar ${esc(label)}" aria-expanded="false" aria-controls="${esc(id)}">i</button><div class="card-explainer" id="${esc(id)}" role="tooltip" aria-hidden="true">${esc(explanation)}</div>`}
   function privateText(v){return `<span class="private">${v}</span>`}
@@ -2912,6 +2913,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   function renderDcaPlan(plan){
     const el=$('dcaPlan');if(!el)return;
     if(!plan){el.innerHTML='';return}
+    const estimativa=!!(state.data&&state.data.halving&&state.data.halving.source==='deterministic-date');
     const cur=state.currency;
     // Caixa normal zerado dentro da janela: antes o card virava um aviso seco (sem
     // canvas), o que levava o gráfico junto. Agora o aviso entra no topo do card e
@@ -3023,7 +3025,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
           </div>
         </div>
         <div class="dca-a-right">
-          <div class="dca-a-head"><span>Ciclo de aportes</span><b>semana ${feitos} de ${total}</b><em>${pctProg}%</em></div>
+          <div class="dca-a-head"><span>Ciclo de aportes</span><b>semana ${feitos} de ${total}</b>${estimativa?'<span class="dca-est" title="Janela baseada na estimativa fixa do halving; o trigger de 15 min atualiza.">estimada</span>':''}<em>${pctProg}%</em></div>
           <div class="dca-a-ticks">${ticks}</div>
           <div class="dca-a-dates"><span>${dIni}</span><span>faltam ${faltam} ${faltam===1?'semana':'semanas'}</span><span>${dFim}</span></div>
           <div class="dca-a-sparkhead"><span>Aportado × valor</span><em class="${deltaPos?'positive':'negative'}">${deltaTxt}</em>
@@ -3059,6 +3061,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   // Card do DCA de venda — mesmo layout do de compra, sem caixa especial.
   function renderDcaPlanVenda(sp){
     const el=$('dcaPlan'); if(!el) return;
+    const estimativa=!!(state.data&&state.data.halving&&state.data.halving.source==='deterministic-date');
     const m=state.data.market||{}, cur=state.currency==='BRL'?'BRL':'USD', fx=n(m.usdBrl)||1, spot=n(m.btcUsd);
     const total=Math.max(1,n(sp.weeksTotal));
     const feitas=Math.max(0,n(sp.weeksDone));
@@ -3101,7 +3104,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
           </div>
         </div>
         <div class="dca-a-right">
-          <div class="dca-a-head"><span>Ciclo de vendas</span><b>semana ${antes?0:feitas} de ${total}</b><em>${pctProg}%</em></div>
+          <div class="dca-a-head"><span>Ciclo de vendas</span><b>semana ${antes?0:feitas} de ${total}</b>${estimativa?'<span class="dca-est" title="Janela baseada na estimativa fixa do halving; o trigger de 15 min atualiza.">estimada</span>':''}<em>${pctProg}%</em></div>
           <div class="dca-a-ticks">${ticks}</div>
           <div class="dca-a-dates"><span>${dIni}</span><span>${antes?'faltam '+Math.max(0,Math.round(n(sp.daysToWindow)/7))+' semanas':'faltam '+faltam+' '+(faltam===1?'semana':'semanas')}</span><span>${dFim}</span></div>
           <div class="dca-a-sparkhead"><span>Vendido × plano</span>
@@ -3757,6 +3760,11 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   // Só entra aqui o que muda o USO: recurso novo, funcionalidade, regra de
   // cálculo. Ajuste de cor, botão, espaçamento e afins fica no CHANGELOG.
   const NOVIDADES=[
+    {v:'2.77.0',d:'09/12',t:'Janela do DCA ao vivo e selo de estimativa',b:[
+      'Novo trigger de 15 min aquece a cotação do halving; a janela do DCA usa a estimativa ao vivo.',
+      'Se a estimativa fixa for usada (cache frio ou falha), o card mostra “estimada” e o halving indica “estimativa”.',
+      '“Reinstalar gatilhos” cria o aquecimento e já atualiza o cache na hora.',
+      'Cache de Automações corrigido: chave declarada e atualização forçada ignora prefetch em voo.']},
     {v:'2.76.9',d:'09/12',t:'Configurações instantâneas e e-mail do dono',b:[
       'Configurações com cache no navegador: reabre instantâneo mesmo depois de recarregar a página.',
       'Prefetch no carregamento e no hover; Automações com cache de 30s no servidor.',
@@ -4110,7 +4118,10 @@ let _settingsPrefetched = false;
     } else {
       $('autoBody').innerHTML = '<div class="empty">Carregando…</div>';
     }
-    if (_settingsCache.autoPromise) return _settingsCache.autoPromise;
+    if (_settingsCache.autoPromise) {
+      if (!force) return _settingsCache.autoPromise;
+      await _settingsCache.autoPromise;
+    }
     _settingsCache.autoPromise = gas('getAutomationStatus', !!force).then(function(st){
       _settingsCache.auto = st;
       _settingsCache.autoAt = Date.now();
