@@ -19,6 +19,15 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 2.86.2 · 09/12/2026 — Fechamento do reteste 2.86.1
+
+- **Aave**: empréstimo/marcador só saem após rebuild/IRPF; retry confere linhas exatas, soma da dívida, data e IRPF; divergência bloqueia; marcador é limpo em remoção/salvamento novo.
+- **Restore**: valida linhas de todas as abas e chaves/conteúdo de propriedades; rollback completo também na falha durante aplicação.
+- **Backup**: temporários dentro do prefixo (visíveis), duplicados tratados, aviso de lixeira e XLSX corrompido tenta o fallback do Drive.
+- **Retry de movimentação**: hash divergente bloqueia (não duplica) e retry completa caixa/IRPF/rebuild.
+- **DCA encerrado**: card usa preço do encerramento e mostra a data; série com fallback de preço; ajuste BTC no alvo.
+- **Mobile**: bolhas com `clip:false`, botão do ledger ≥40px e subtítulo fiscal sem overflow.
+
 ## 2.86.1 · 09/12/2026 — Fechamento do reteste 2.85.0
 
 - **Ajuste BTC em Todos**: com mais de um investidor, bloqueia e pede a seleção do investidor.

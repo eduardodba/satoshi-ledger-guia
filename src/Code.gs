@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '2.86.1',
+  VERSION: '2.86.2',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -1114,6 +1114,7 @@ function saveAaveLoan(payload) {
 }
 function saveAaveLoan_(payload) {
   payload = payload || {};
+  try { if (!getAaveLoan_()) PropertiesService.getScriptProperties().deleteProperty('AAVE_SETTLEMENT_PENDING'); } catch (ePendClear) {}
 
   var lots = [];
   if (Object.prototype.toString.call(payload.lots) === '[object Array]') {
@@ -1194,6 +1195,7 @@ function clearAaveLoan() {
   lock.waitLock(30000);
   try {
     PropertiesService.getScriptProperties().deleteProperty(APP.PROPERTIES.AAVE_LOAN);
+    PropertiesService.getScriptProperties().deleteProperty('AAVE_SETTLEMENT_PENDING');
     return { success: true, message: 'Empréstimo removido.', aaveLoan: null };
   } finally { lock.releaseLock(); }
 }
@@ -1230,6 +1232,7 @@ function settleAaveLoan(payload) {
     var register = payload.register !== false && String(payload.register) !== 'false';
     if (!register) {
       props.deleteProperty(APP.PROPERTIES.AAVE_LOAN);
+      props.deleteProperty('AAVE_SETTLEMENT_PENDING');
       return { success: true, message: 'Empréstimo removido.', aaveLoan: null };
     }
 
@@ -1243,34 +1246,48 @@ function settleAaveLoan(payload) {
     var dateIso = payload.date ? String(payload.date).slice(0, 10) : toIsoDate_(new Date());
     if (!/^\d{4}-\d{2}-\d{2}$/.test(dateIso)) throw new Error('Data inválida.');
 
-    // Idempotência: só retoma uma tentativa NOSSA (marcador pendente) que
-    // tenha gravado as vendas. Vendas Aave parecidas de outra operação não
-    // podem ser confundidas com esta liquidação.
+    // Idempotência: só retoma uma tentativa NOSSA (marcador pendente) e
+    // confere exatamente as linhas que ela reservou (targetRow..rows).
     var pendenteRaw = props.getProperty('AAVE_SETTLEMENT_PENDING');
     var pendente = null;
     try { pendente = pendenteRaw ? JSON.parse(pendenteRaw) : null; } catch (ePend) { pendente = null; }
-    var existentes = readContributions_(ss).filter(function (c) {
-      return c.origin === CONTRIBUTION_ORIGIN.AAVE_SETTLEMENT &&
-        cleanNumber_(c.amountUsd) < 0 &&
-        Math.abs(new Date(c.date) - new Date(dateIso)) <= 2 * 86400000;
-    });
-    var vendidoExistente = existentes.reduce(function (s2, c) { return s2 + Math.abs(cleanNumber_(c.amountUsd)); }, 0);
-    if (pendente && pendente.date === dateIso && Math.abs(cleanNumber_(pendente.debt) - debt) < 0.05 && Math.abs(vendidoExistente - debt) < 0.05) {
-      // Completa o que faltou depois da gravação (IRPF, rebuild, remoção).
-      if (payload.irpf === true || String(payload.irpf) === 'true') {
-        var marcadasEx = lerIrpfFlag_();
-        var inicio = Number(pendente.targetRow) || 0, qtd = Number(pendente.rows) || 0;
-        for (var ei = 0; ei < qtd; ei++) {
-          var linhaEx = inicio + ei;
-          if (linhaEx >= 2 && marcadasEx.indexOf(linhaEx) < 0) marcadasEx.push(linhaEx);
+    if (pendente) {
+      var linhasPend = readContributions_(ss).filter(function (c) {
+        return Number(c.row) >= Number(pendente.targetRow) && Number(c.row) < Number(pendente.targetRow) + Number(pendente.rows);
+      });
+      if (!linhasPend.length) {
+        // Falhou antes de gravar: descarta o marcador e tenta de novo.
+        props.deleteProperty('AAVE_SETTLEMENT_PENDING');
+        pendente = null;
+      } else if (linhasPend.length !== Number(pendente.rows)) {
+        return { success: false, message: 'Liquidação Aave pendente incompleta (' + linhasPend.length + '/' + pendente.rows + ' linhas). Verifique as Movimentações antes de tentar de novo.' };
+      } else {
+        if (String(pendente.date) !== dateIso || Math.abs(cleanNumber_(pendente.debt) - debt) >= 0.05 || (!!pendente.irpf !== (payload.irpf === true || String(payload.irpf) === 'true'))) {
+          return { success: false, message: 'Há uma liquidação Aave pendente com outros valores. Conclua/limpe antes de tentar de novo.' };
         }
-        salvarIrpfFlag_(marcadasEx);
+        var somaVendasPend = linhasPend.filter(function (c) { return c.origin === CONTRIBUTION_ORIGIN.AAVE_SETTLEMENT && cleanNumber_(c.amountUsd) < 0; })
+          .reduce(function (s2, c) { return s2 + Math.abs(cleanNumber_(c.amountUsd)); }, 0);
+        if (Math.abs(somaVendasPend - debt) >= 0.05) {
+          return { success: false, message: 'As linhas pendentes da liquidação não fecham com a dívida. Verifique as Movimentações.' };
+        }
+        if (pendente.irpf) {
+          var marcadasEx = lerIrpfFlag_();
+          for (var ei = 0; ei < Number(pendente.rows); ei++) {
+            var linhaEx = Number(pendente.targetRow) + ei;
+            if (linhaEx >= 2 && marcadasEx.indexOf(linhaEx) < 0) marcadasEx.push(linhaEx);
+          }
+          salvarIrpfFlag_(marcadasEx);
+        }
+        try { rebuildHistoriesFrom_(ss, pendente.earliest || dateIso); } catch (eRb) {
+          return { success: false, message: 'Liquidação gravada, mas o rebuild falhou. Tente novamente: ' + eRb.message };
+        }
+        try { if (pendente.irpf || irpfTemDados_()) rebuildIrpfSheet_(ss); } catch (eIrpfEx) {
+          return { success: false, message: 'Liquidação gravada, mas o IRPF falhou. Tente novamente: ' + eIrpfEx.message };
+        }
+        props.deleteProperty(APP.PROPERTIES.AAVE_LOAN);
+        props.deleteProperty('AAVE_SETTLEMENT_PENDING');
+        return { success: true, already: true, message: 'Liquidação já registrada; pós-processamento concluído.', aaveLoan: null };
       }
-      props.deleteProperty(APP.PROPERTIES.AAVE_LOAN);
-      props.deleteProperty('AAVE_SETTLEMENT_PENDING');
-      try { rebuildHistoriesFrom_(ss, pendente.earliest || dateIso); } catch (eRb) { console.warn('Retry Aave rebuild: ' + eRb.message); }
-      try { if (irpfTemDados_()) rebuildIrpfSheet_(ss); } catch (eIrpfEx) { console.warn('Retry Aave IRPF: ' + eIrpfEx.message); }
-      return { success: true, already: true, message: 'Liquidação já registrada; pós-processamento concluído.', aaveLoan: null };
     }
 
     var investorPadrao = String(loan.investor || 'Principal').trim().slice(0, 50) || 'Principal';
@@ -1334,7 +1351,8 @@ function settleAaveLoan(payload) {
     // Marca a tentativa antes de gravar. Se falhar no meio, o retry sabe que
     // estas vendas são desta liquidação e completa IRPF/rebuild/remoção.
     props.setProperty('AAVE_SETTLEMENT_PENDING', JSON.stringify({
-      date: dateIso, debt: debt, targetRow: targetRow, rows: rows.length, earliest: earliest
+      date: dateIso, debt: debt, targetRow: targetRow, rows: rows.length, earliest: earliest,
+      irpf: !!(payload.irpf === true || String(payload.irpf) === 'true')
     }));
 
     // Gravação atômica: todas as linhas de uma vez.
@@ -1351,11 +1369,15 @@ function settleAaveLoan(payload) {
       salvarIrpfFlag_(marcadas);
     }
 
-    // Só depois de gravar tudo o empréstimo sai.
+    // Só remove empréstimo/marcador DEPOIS de rebuild e IRPF concluírem.
+    try { rebuildHistoriesFrom_(ss, earliest); } catch (eRb2) {
+      return { success: false, message: 'Liquidação gravada, mas o rebuild falhou. Tente novamente: ' + eRb2.message };
+    }
+    try { if (irpfAntes || irpfTemDados_()) rebuildIrpfSheet_(ss); } catch (eIrpf2) {
+      return { success: false, message: 'Liquidação gravada, mas o IRPF falhou. Tente novamente: ' + eIrpf2.message };
+    }
     props.deleteProperty(APP.PROPERTIES.AAVE_LOAN);
     props.deleteProperty('AAVE_SETTLEMENT_PENDING');
-    rebuildHistoriesFrom_(ss, earliest);
-    if (irpfAntes || irpfTemDados_()) rebuildIrpfSheet_(ss);
     return {
       success: true,
       message: 'Dívida quitada: ' + rows.length + ' movimentação(ões) registrada(s).',
@@ -3721,12 +3743,15 @@ function saveContribution_(payload, rowNumber) {
               item.origin === pendente.origin;
           })[0];
           if (achouIgual) {
-            var repetido = { success: true, message: 'Movimentação já registrada (retry).', _hash: requestHash };
-            try { reqCache.put('contrib_req_' + requestId, JSON.stringify(repetido), 21600); } catch (eRep) {}
-            return repetido;
+            // Completa o pós-processamento na própria linha já gravada:
+            // caixa especial, IRPF, rebuild e cache de conclusão.
+            rowNumber = Number(achouIgual.row);
           }
         }
-      } catch (ePend) { console.warn('Idempotência pendente: ' + ePend.message); }
+      } catch (ePend) {
+        if (ePend && /já foi iniciada|já foi concluída/.test(ePend.message)) throw ePend;
+        console.warn('Idempotência pendente: ' + ePend.message);
+      }
     }
     var oldItem = rowNumber ? ledger.filter(function (item) { return item.row === rowNumber; })[0] : null;
     var oldSpecial = oldItem && oldItem.origin === CONTRIBUTION_ORIGIN.CASH_SPECIAL ? Math.max(0, cleanNumber_(oldItem.amountUsd)) : 0;
@@ -4426,6 +4451,7 @@ function saveIrpfExtra_(payload) {
           return x.date === pend.date && Math.abs(cleanNumber_(x.priceUsd) - cleanNumber_(pend.priceUsd)) < 0.01 && Math.abs(cleanNumber_(x.quantity) - cleanNumber_(pend.quantity)) < 1e-9;
         })[0];
         if (hit) {
+          try { rebuildIrpfSheet_(); } catch (eRbHit) { return { success: false, message: 'Compra fiscal gravada, mas o rebuild falhou. Tente novamente: ' + eRbHit.message }; }
           var repetido = { success: true, message: 'Compra fiscal já registrada (retry).', irpfExtra: lista, id: hit.id, _hash: requestHash };
           try { reqCache.put('irpf_req_' + requestId, JSON.stringify(repetido), 21600); } catch (eRep) {}
           return repetido;
@@ -5145,13 +5171,22 @@ function dadosDaPlanilha_(ss) {
   return out;
 }
 
+/** Únicas propriedades que podem ir/voltar em backup. Evita lixo/transitórios. */
+var PROPS_BACKUP_PERMITIDAS = Object.freeze([
+  'SPREADSHEET_ID','AUTOMATION_LOG_STARTED_AT','HALVING_WARM','CASH_SPECIAL','DCA_WEEKLY_FIXED',
+  'WEEKLY_MIDCYCLE_FIX_V1','SPECIAL_INITIALIZED','LAST_SPECIAL_REBALANCE','GOAL_BTC',
+  'NOTIFY_TELEGRAM','NOTIFY_EMAIL','NOTIFY_DCA','NOTIFY_WEEKLY','NOTIFY_MONTHLY','NOTIFY_APORTES',
+  'NOTIFY_AAVE','NOTIFY_AUTOMACAO','AAVE_LOAN','AAVE_LOAN_SEED_REV','SELL_TARGET_BTC','SELL_TARGET_ISO',
+  'LAST_FX','IRPF_FLAG','IRPF_EXTRA','IRPF_OVERRIDES','IRPF_HIDDEN','IRPF_PM'
+]);
+
 /** Propriedades do script, sem credenciais. */
 function propriedadesBackup_() {
   var todas = PropertiesService.getScriptProperties().getProperties();
   var limpo = {};
   Object.keys(todas).forEach(function (k) {
+    if (PROPS_BACKUP_PERMITIDAS.indexOf(k) < 0) return;
     if (/TOKEN|SECRET|SENHA/i.test(k)) return;
-    if (/^BACKUP_(ERRO|FONTE)_/.test(k)) return;
     // Configuração sensível não vai no zip; o restore mantém a atual.
     if (k === 'EMAIL_DESTINO' || k === 'TELEGRAM_CHAT_ID') return;
     limpo[k] = todas[k];
@@ -5160,6 +5195,18 @@ function propriedadesBackup_() {
 }
 
 /** Planilha em XLSX (para abrir fora do Google). */
+function xlsxValido_(blob) {
+  try {
+    var arqs = Utilities.unzip(blob);
+    var wb = arqs.filter(function (b) { return /xl\/workbook\.xml$/i.test(String(b.getName() || '')); })[0];
+    var sh = arqs.filter(function (b) { return /xl\/worksheets\/sheet1\.xml$/i.test(String(b.getName() || '')); })[0];
+    if (!wb || !sh) return false;
+    var wt = String(wb.getDataAsString() || '');
+    var st = String(sh.getDataAsString() || '');
+    return /<sheets[\s>]/i.test(wt) && /<sheet[^>]*name="[^"]+"/i.test(wt) && /<worksheet[\s>]/i.test(st) && /<c[\s>]/i.test(st);
+  } catch (e) { return false; }
+}
+
 function xlsxBlob_(ss) {
   try {
     var resp = UrlFetchApp.fetch(
@@ -5169,7 +5216,7 @@ function xlsxBlob_(ss) {
     if (resp.getResponseCode() === 200) {
       var blob = resp.getBlob();
       var bytes = blob.getBytes();
-      if (bytes && bytes.length > 4 && bytes[0] === 80 && bytes[1] === 75) return blob.setName('planilha.xlsx');
+      if (bytes && bytes.length > 4 && bytes[0] === 80 && bytes[1] === 75 && xlsxValido_(blob)) return blob.setName('planilha.xlsx');
     }
   } catch (e) {
     console.warn('Export XLSX por URL falhou: ' + e.message);
@@ -5179,7 +5226,7 @@ function xlsxBlob_(ss) {
     var file = DriveApp.getFileById(ss.getId());
     var b = file.getAs(MimeType.MICROSOFT_EXCEL);
     var bb = b.getBytes();
-    if (bb && bb.length > 4 && bb[0] === 80 && bb[1] === 75) return b.setName('planilha.xlsx');
+    if (bb && bb.length > 4 && bb[0] === 80 && bb[1] === 75 && xlsxValido_(b)) return b.setName('planilha.xlsx');
   } catch (e2) {
     console.warn('Conversão XLSX pelo Drive falhou: ' + e2.message);
   }
@@ -5244,14 +5291,18 @@ function validarPropriedadesBackup_(p) {
   if (!p || typeof p !== 'object' || Array.isArray(p)) return { ok: false, erro: 'propriedades.json com formato inválido' };
   var chaves = Object.keys(p);
   if (!chaves.length) return { ok: false, erro: 'propriedades.json vazio' };
-  var conhecidas = ['SPREADSHEET_ID','GOAL_BTC','AAVE_LOAN','CASH_SPECIAL','LAST_FX','SELL_TARGET_BTC','SELL_TARGET_ISO','AUTOMATION_LOG_STARTED_AT','NOTIFY_TELEGRAM','NOTIFY_EMAIL','NOTIFY_DCA','NOTIFY_WEEKLY','NOTIFY_MONTHLY','NOTIFY_APORTES','NOTIFY_AAVE','NOTIFY_AUTOMACAO','HALVING_WARM','DCA_WEEKLY_FIXED','WEEKLY_MIDCYCLE_FIX_V1','SPECIAL_INITIALIZED','LAST_SPECIAL_REBALANCE','AAVE_LOAN_SEED_REV','IRPF_FLAG','IRPF_EXTRA','IRPF_OVERRIDES','IRPF_HIDDEN','IRPF_PM'];
-  var achadas = 0;
+  var jsonKeys = ['AAVE_LOAN','HALVING_WARM','IRPF_FLAG','IRPF_EXTRA','IRPF_OVERRIDES','IRPF_HIDDEN'];
   for (var i = 0; i < chaves.length; i++) {
     var k = chaves[i], v = p[k];
     if (typeof v !== 'string') return { ok: false, erro: 'propriedades.json com valor não textual em ' + k };
-    if (conhecidas.indexOf(k) >= 0) achadas++;
+    if (PROPS_BACKUP_PERMITIDAS.indexOf(k) < 0) return { ok: false, erro: 'propriedades.json com chave desconhecida: ' + k };
+    if (jsonKeys.indexOf(k) >= 0 && v !== '') {
+      try {
+        var parsed = JSON.parse(v);
+        if (!parsed || typeof parsed !== 'object') return { ok: false, erro: 'propriedades.json com JSON inválido em ' + k };
+      } catch (eJson) { return { ok: false, erro: 'propriedades.json com JSON inválido em ' + k }; }
+    }
   }
-  if (achadas < 2) return { ok: false, erro: 'propriedades.json sem chaves reconhecidas do app' };
   return { ok: true };
 }
 
@@ -5284,7 +5335,9 @@ function validarConteudoBackup_(blob) {
   if (faltando.length) return { ok: false, erro: 'abas ausentes/inválidas: ' + faltando.join(', ') };
   var todasAbas = Object.keys(dados);
   for (var ai0 = 0; ai0 < todasAbas.length; ai0++) {
-    if (!Array.isArray(dados[todasAbas[ai0]])) return { ok: false, erro: 'aba com formato inválido: ' + todasAbas[ai0] };
+    var arrAba = dados[todasAbas[ai0]];
+    if (!Array.isArray(arrAba)) return { ok: false, erro: 'aba com formato inválido: ' + todasAbas[ai0] };
+    if (!arrAba.every(function (r) { return Array.isArray(r); })) return { ok: false, erro: 'linhas em formato inválido na aba: ' + todasAbas[ai0] };
   }
   var aportes = dados['Aportes'];
   if (!aportes.every(function (r) { return Array.isArray(r); })) return { ok: false, erro: 'Aportes com linhas em formato inválido' };
@@ -5314,7 +5367,7 @@ function validarConteudoBackup_(blob) {
     var shBlob = xls.filter(function (b) { return /xl\/worksheets\/sheet1\.xml$/i.test(String(b.getName() || '')); })[0];
     var wbTxt = wbBlob ? String(wbBlob.getDataAsString() || '') : '';
     var shTxt = shBlob ? String(shBlob.getDataAsString() || '') : '';
-    if (!/<sheets[\s>]/i.test(wbTxt) || !/<worksheet[\s>]/i.test(shTxt)) return { ok: false, erro: 'planilha.xlsx inválida (sem abas reais)' };
+    if (!/<sheets[\s>]/i.test(wbTxt) || !/<sheet[^>]*name="[^"]+"/i.test(wbTxt) || !/<worksheet[\s>]/i.test(shTxt) || !/<c[\s>]/i.test(shTxt)) return { ok: false, erro: 'planilha.xlsx inválida (sem abas/células reais)' };
   } catch (e2) { return { ok: false, erro: 'planilha.xlsx inválida/corrompida' }; }
   var obrigatoriosCodigo = ['Code', 'Dashboard', 'Email', 'Cotacao', 'GravaHistoricoMensal', 'appsscript'];
   var codigoOk = obrigatoriosCodigo.every(function (prefixo) { return codigo.some(function (n) { return n.toLowerCase().indexOf(prefixo.toLowerCase()) === 0; }); });
@@ -5362,23 +5415,28 @@ function backupDiario_() {
     var zip = zipDoDia_(ss);
     var conteudo = validarConteudoBackup_(zip);
     if (!conteudo.ok) throw new Error('Backup incompleto: ' + conteudo.erro + '. O zip anterior foi preservado.');
-    // Troca segura: o arquivo do dia anterior vira um nome temporário (fora
-    // do prefixo), o novo é criado com o nome final e só então o antigo sai.
-    var antigo = null;
+    // Troca segura: os arquivos do dia (inclusive duplicados) viram nomes
+    // temporários DENTRO do prefixo, então continuam visíveis no backup/restore.
+    var antigos = [];
     var itHoje = pasta.getFilesByName(nome);
-    if (itHoje.hasNext()) antigo = itHoje.next();
-    var antigoTemp = 'anterior-' + Utilities.getUuid() + '.zip';
-    var moveuAntigo = false;
-    if (antigo) {
-      try { antigo.setName(antigoTemp); moveuAntigo = true; } catch (eMove) { throw new Error('Não consegui preservar o backup anterior: ' + eMove.message); }
+    while (itHoje.hasNext()) antigos.push(itHoje.next());
+    var antigosMovidos = [];
+    for (var aiB = 0; aiB < antigos.length; aiB++) {
+      var nomeAntigoTemp = BACKUP.PREFIXO + dia + ' (anterior ' + Utilities.getUuid().slice(0, 8) + ').zip';
+      try { antigos[aiB].setName(nomeAntigoTemp); antigosMovidos.push(antigos[aiB]); }
+      catch (eMove) { throw new Error('Não consegui preservar o backup anterior: ' + eMove.message); }
     }
     try {
       pasta.createFile(zip.setName(nome));
     } catch (eCreate) {
-      if (moveuAntigo) { try { antigo.setName(nome); } catch (eRestoreName) { eCreate.message += ' (e não consegui restaurar o anterior: ' + eRestoreName.message + ')'; } }
+      for (var riB = 0; riB < antigosMovidos.length; riB++) {
+        try { antigosMovidos[riB].setName(nome); } catch (eRestoreName) { eCreate.message += ' (e não consegui restaurar o anterior: ' + eRestoreName.message + ')'; }
+      }
       throw eCreate;
     }
-    if (antigo) { try { antigo.setTrashed(true); } catch (eTrash) {} }
+    for (var tiB = 0; tiB < antigosMovidos.length; tiB++) {
+      try { antigosMovidos[tiB].setTrashed(true); } catch (eTrash) { feito.avisoLixeira = 'Alguns backups anteriores continuam na pasta (não foi possível mandar para a lixeira).'; }
+    }
     feito.ok = true;
   } catch (e) {
     feito.ok = false;
@@ -5669,15 +5727,12 @@ function restaurarBackup_(dia, fileId) {
     // 5) propriedades: substitui o estado do app, preservando credenciais/identidade
     propsAplicadas = substituirPropsRestore_(props || {}, true);
   } catch (eApply) {
-    var rbAbas = '', rbProps = '';
-    try { aplicarRestoreAbas_(ss, antes); } catch (eRollbackAbas) { rbAbas = eRollbackAbas.message; }
-    try { substituirPropsRestore_(antesProps, false); } catch (eRollbackProps) { rbProps = eRollbackProps.message; }
-    var rollbackFalhou = rbAbas || rbProps;
+    var rollbackAplicacao = rollbackRestore();
     return {
       ok: false,
       mensagem: 'Falha ao aplicar o backup: ' + eApply.message +
-        (rollbackFalhou
-          ? '. ALERTA: rollback parcial (' + [rbAbas, rbProps].filter(Boolean).join(' | ') + '). Use o zip de segurança da pasta Backup.'
+        (rollbackAplicacao
+          ? '. ALERTA: rollback parcial (' + rollbackAplicacao + '). Use o zip de segurança da pasta Backup.'
           : '. Estado anterior restaurado; o zip de segurança está na pasta Backup.') +
         ' Confira o dashboard.'
     };
