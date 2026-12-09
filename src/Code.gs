@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '2.86.2',
+  VERSION: '2.86.3',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -1109,7 +1109,7 @@ function registrarAaveDebt_(rate, debt, origem) {
 function saveAaveLoan(payload) {
   exigirDonoWeb_();
   var lock = LockService.getScriptLock();
-  lock.waitLock(30000);
+  lock.waitLock(10000);
   try { return saveAaveLoan_(payload); } finally { lock.releaseLock(); }
 }
 function saveAaveLoan_(payload) {
@@ -1184,6 +1184,7 @@ function saveAaveLoan_(payload) {
   if (!normalized) throw new Error('Aportes inválidos.');
 
   PropertiesService.getScriptProperties().setProperty(APP.PROPERTIES.AAVE_LOAN, JSON.stringify(aaveLoanBase_(normalized)));
+  try { CacheService.getScriptCache().remove(APP.CACHE.AUTO_STATUS); } catch (eCacheA) {}
   registrarAaveDebt_(normalized.rate, normalized.debtUsd, 'conferência manual');
   return { success: true, message: 'Empréstimo salvo.', aaveLoan: normalized };
 }
@@ -1192,10 +1193,11 @@ function saveAaveLoan_(payload) {
 function clearAaveLoan() {
   exigirDonoWeb_();
   var lock = LockService.getScriptLock();
-  lock.waitLock(30000);
+  lock.waitLock(10000);
   try {
     PropertiesService.getScriptProperties().deleteProperty(APP.PROPERTIES.AAVE_LOAN);
     PropertiesService.getScriptProperties().deleteProperty('AAVE_SETTLEMENT_PENDING');
+    try { CacheService.getScriptCache().remove(APP.CACHE.AUTO_STATUS); } catch (eCacheC) {}
     return { success: true, message: 'Empréstimo removido.', aaveLoan: null };
   } finally { lock.releaseLock(); }
 }
@@ -1286,6 +1288,7 @@ function settleAaveLoan(payload) {
         }
         props.deleteProperty(APP.PROPERTIES.AAVE_LOAN);
         props.deleteProperty('AAVE_SETTLEMENT_PENDING');
+        try { CacheService.getScriptCache().remove(APP.CACHE.AUTO_STATUS); } catch (eCacheP) {}
         return { success: true, already: true, message: 'Liquidação já registrada; pós-processamento concluído.', aaveLoan: null };
       }
     }
@@ -1378,6 +1381,7 @@ function settleAaveLoan(payload) {
     }
     props.deleteProperty(APP.PROPERTIES.AAVE_LOAN);
     props.deleteProperty('AAVE_SETTLEMENT_PENDING');
+    try { CacheService.getScriptCache().remove(APP.CACHE.AUTO_STATUS); } catch (eCacheS) {}
     return {
       success: true,
       message: 'Dívida quitada: ' + rows.length + ' movimentação(ões) registrada(s).',
@@ -4188,9 +4192,14 @@ function adjustCoin(payload) {
     var investorAjuste = investorReq === 'all' ? 'Principal' : investorReq;
     if (investorReq === 'all') {
       var invsAjuste = {};
-      todasAportes.forEach(function (t) { invsAjuste[String(t.investor || 'Principal')] = true; });
+      todasAportes.forEach(function (t) {
+        if (t.isAdjustment) return;
+        invsAjuste[String(t.investor || 'Principal')] = true;
+      });
       var chavesInvAjuste = Object.keys(invsAjuste);
-      if (chavesInvAjuste.length > 1) throw new Error('Há mais de um investidor. Selecione o investidor para ajustar o BTC.');
+      var alvoAll = (payload.targetQty !== undefined && payload.targetQty !== null && String(payload.targetQty) !== '') ? cleanNumber_(payload.targetQty) : null;
+      var semMudancaAll = alvoAll !== null && Math.abs(alvoAll - qtdAtual) < 1e-8;
+      if (chavesInvAjuste.length > 1 && !semMudancaAll) throw new Error('Há mais de um investidor. Selecione o investidor para ajustar o BTC.');
       investorAjuste = chavesInvAjuste[0] || 'Principal';
     }
 
@@ -4299,7 +4308,8 @@ function lerIrpfHidden_() {
 function rebuildIrpfSheet_(ss) {
   ss = ss || getSpreadsheet_();
   var sheet = ss.getSheetByName('IRPF') || ss.insertSheet('IRPF');
-  var fxAtual = cleanNumber_(getExchangeRate_()) || 0;
+  // Nunca chama rede aqui: o fx atual vem do último mercado salvo.
+  var fxAtual = cleanNumber_(PropertiesService.getScriptProperties().getProperty(APP.PROPERTIES.LAST_FX)) || 0;
   var marcadas = lerIrpfFlag_();
   var overrides = lerIrpfOverrides_();
   var ocultas = lerIrpfHidden_().map(Number);
@@ -5321,8 +5331,10 @@ function validarConteudoBackup_(blob) {
       var lower = n.toLowerCase();
       var min = /^Code/i.test(n) ? 2000 : /^Dashboard/i.test(n) ? 5000 : /^appsscript/i.test(n) ? 50 : 100;
       var assinatura = true;
-      if (lower.indexOf('dashboard') === 0) assinatura = /<html|<script|function\s/i.test(txt);
-      else if (lower.indexOf('appsscript') === 0) assinatura = /"timeZone"|"runtimeVersion"/i.test(txt);
+      if (lower.indexOf('dashboard') === 0) assinatura = /<html|<script/i.test(txt) && /id="app"/.test(txt) && /const state=/.test(txt);
+      else if (lower.indexOf('appsscript') === 0) assinatura = /"timeZone"/.test(txt) && /"runtimeVersion"/.test(txt);
+      else if (lower.indexOf('code') === 0) assinatura = /getDashboardData/.test(txt) && /saveContribution/.test(txt) && /addContribution/.test(txt);
+      else if (lower.indexOf('email') === 0) assinatura = /function enviarEmail/.test(txt);
       else assinatura = /function\s+\w+|const\s+\w+|var\s+\w+/i.test(txt);
       if (txt.trim().length >= min && assinatura) codigo.push(n);
     }
@@ -5360,15 +5372,18 @@ function validarConteudoBackup_(blob) {
   if (!props) return { ok: false, erro: 'propriedades.json ausente/ilegível' };
   var propsCheck = validarPropriedadesBackup_(props);
   if (!propsCheck.ok) return propsCheck;
-  if (!xlsx) return { ok: false, erro: 'planilha.xlsx ausente' };
-  try {
-    var xls = Utilities.unzip(xlsx);
-    var wbBlob = xls.filter(function (b) { return /xl\/workbook\.xml$/i.test(String(b.getName() || '')); })[0];
-    var shBlob = xls.filter(function (b) { return /xl\/worksheets\/sheet1\.xml$/i.test(String(b.getName() || '')); })[0];
-    var wbTxt = wbBlob ? String(wbBlob.getDataAsString() || '') : '';
-    var shTxt = shBlob ? String(shBlob.getDataAsString() || '') : '';
-    if (!/<sheets[\s>]/i.test(wbTxt) || !/<sheet[^>]*name="[^"]+"/i.test(wbTxt) || !/<worksheet[\s>]/i.test(shTxt) || !/<c[\s>]/i.test(shTxt)) return { ok: false, erro: 'planilha.xlsx inválida (sem abas/células reais)' };
-  } catch (e2) { return { ok: false, erro: 'planilha.xlsx inválida/corrompida' }; }
+  // A planilha XLSX é conveniência para abrir fora do Google; o restore usa
+  // dados.json. Se a conversão do Drive falhar, o backup ainda é restaurável.
+  if (xlsx) {
+    try {
+      var xls = Utilities.unzip(xlsx);
+      var wbBlob = xls.filter(function (b) { return /xl\/workbook\.xml$/i.test(String(b.getName() || '')); })[0];
+      var shBlob = xls.filter(function (b) { return /xl\/worksheets\/sheet1\.xml$/i.test(String(b.getName() || '')); })[0];
+      var wbTxt = wbBlob ? String(wbBlob.getDataAsString() || '') : '';
+      var shTxt = shBlob ? String(shBlob.getDataAsString() || '') : '';
+      if (!/<sheets[\s>]/i.test(wbTxt) || !/<sheet[^>]*name="[^"]+"/i.test(wbTxt) || !/<worksheet[\s>]/i.test(shTxt) || !/<c[\s>]/i.test(shTxt)) return { ok: false, erro: 'planilha.xlsx inválida (sem abas/células reais)' };
+    } catch (e2) { return { ok: false, erro: 'planilha.xlsx inválida/corrompida' }; }
+  }
   var obrigatoriosCodigo = ['Code', 'Dashboard', 'Email', 'Cotacao', 'GravaHistoricoMensal', 'appsscript'];
   var codigoOk = obrigatoriosCodigo.every(function (prefixo) { return codigo.some(function (n) { return n.toLowerCase().indexOf(prefixo.toLowerCase()) === 0; }); });
   if (!codigoOk) return { ok: false, erro: 'código incompleto (faltam arquivos obrigatórios)' };

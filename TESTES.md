@@ -1,6 +1,6 @@
 # Bateria de testes — Satoshi Ledger
 
-**Versão alvo:** 2.86.2  
+**Versão alvo:** 2.86.3  
 **Última atualização:** 09/12/2026  
 **Tipo:** roteiro manual e semi-automatizado, para projeto de teste com dados fictícios.  
 **Estado:** documento de planejamento. Nenhum teste abaixo foi executado na criação deste arquivo.
@@ -165,7 +165,7 @@ Observações:
 |---|---|---|---|---|---|
 | T-1.01 | P0 | R | Cópia de teste | Copiar a planilha de produção para “Satoshi Ledger — TESTE”. Confirmar que o script está vinculado à cópia. | Produção intacta; cópia abre com os dados. |
 | T-1.02 | P0 | R | Backup inicial | Menu → Fazer backup agora. Abrir a pasta Backup. | Zip do dia criado; contém `dados.json`, `propriedades.json`, `planilha.xlsx` e código. |
-| T-1.03 | P0 | S | Versão e ambiente | Conferir `APP.VERSION`, web app e commit. | Versão `2.86.2`; link de teste; acesso “Somente eu”. |
+| T-1.03 | P0 | S | Versão e ambiente | Conferir `APP.VERSION`, web app e commit. | Versão `2.86.3`; link de teste; acesso “Somente eu”. |
 | T-1.04 | P0 | F | Abas obrigatórias | Conferir Aportes, Histórico Diário, Histórico Mensal, Moedas, IRPF, Aave Histórico, Execuções. | Todas existem; cabeçalhos legíveis; sem linhas quebradas. |
 | T-1.05 | P0 | F | Gatilhos | Abrir Configurações → Automações. Conferir a lista. | 7 jobs: Snapshot, Backup, DCA, Resumo semanal, Relatório mensal, Aave e Cotação do halving. |
 | T-1.06 | P0 | F | Gatilho do halving | Conferir o card “Cotação do halving”. | Agenda “A cada 15 min”; último status; sem botão “Executar agora”. |
@@ -763,6 +763,8 @@ Suspeita (arquivo/função):
 | T-24.08 | P0 | D | DCA encerrado | Ciclo com venda final, ajuste BTC e sem preço no dia. | Card e gráfico usam o mesmo preço de encerramento, com data; alvo inclui ajuste. |
 | T-24.09 | P1 | U | Bolhas mobile | Performance em 360/390/412. | Nenhuma bolha cortada nas bordas (clip:false). |
 | T-24.10 | P1 | U | Botão/subtítulo fiscal | Ledger e fiscal em 360. | Botão ≥40px; subtítulo sem overflow. |
+| T-24.11 | P1 | D | Fiscal sem rede | Desligar a fonte de câmbio e ocultar/desmarcar compra. | Rebuild usa último FX salvo; resposta rápida; sem travar. |
+| T-24.12 | P1 | R | Backup sem XLSX | Simular falha de conversão do Drive. | Backup conclui/restaura por dados.json; XLSX é aviso, não erro. |
 
 
 ---

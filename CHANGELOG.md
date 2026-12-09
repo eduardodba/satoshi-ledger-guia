@@ -19,6 +19,14 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 2.86.3 · 09/12/2026 — Performance fiscal, backup e escopo
+
+- **IRPF**: rebuild não chama mais `getExchangeRate_` pela rede; usa o último FX salvo, reduzindo o travamento ao ocultar/marcar.
+- **Backup**: XLSX deixou de ser obrigatório para o sucesso; o restore usa `dados.json`. Quando o XLSX existe, continua validado.
+- **Ajuste BTC em Todos**: ignora linhas de ajuste na contagem e não bloqueia quando o alvo é o atual.
+- **Escopo explícito**: meta marcada “(meta global)” e fiscal “Visão consolidada (todos os investidores)” na visão filtrada.
+- **Aave**: cache de status invalidado ao salvar/remover/liquidar.
+
 ## 2.86.2 · 09/12/2026 — Fechamento do reteste 2.86.1
 
 - **Aave**: empréstimo/marcador só saem após rebuild/IRPF; retry confere linhas exatas, soma da dívida, data e IRPF; divergência bloqueia; marcador é limpo em remoção/salvamento novo.
