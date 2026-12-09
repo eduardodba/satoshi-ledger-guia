@@ -737,7 +737,7 @@
     .bp-v{display:flex;align-items:center;height:29px;font-size:18px;font-weight:800;color:var(--text);letter-spacing:-.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
     .bp-hero .bp-v{font-size:23px;letter-spacing:-.8px}
     .bp-v.positive{color:var(--green)}.bp-v.negative{color:var(--red)}
-    .bp-s{display:flex;align-items:center;height:12px;font-size:8.5px;color:var(--soft);white-space:nowrap}
+    .bp-s{display:flex;align-items:center;height:12px;font-size:8.5px;color:var(--soft);white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
     .bp-cell .ibtn{position:absolute;top:9px;right:9px}
     .bp-cell .bp-edit{display:none}
     .bp-cell.editing .bp-v,.bp-cell.editing .bp-s{display:none}
@@ -1108,6 +1108,7 @@
       .modal-actions{position:sticky;bottom:0;z-index:4;background:var(--surface);padding:10px 0;margin-top:14px}
       #aaveModal .av-foot{position:sticky;bottom:0;z-index:4;background:var(--surface)}
     }
+    @media(max-width:380px){.actions .icon-btn,.actions .mobile-more-btn{width:34px;height:36px;min-width:34px}}
   </style>
 </head>
 <body data-theme="dark">
@@ -1348,7 +1349,8 @@
 
   <div class="modal" id="goalModal" onclick="modalBackdrop(event,'goalModal')"><div class="modal-box" style="max-width:400px">
     <div class="modal-head"><h3>Meta de BTC</h3><button class="close-btn" onclick="closeModal('goalModal')">×</button></div>
-    <p class="form-help" style="margin:0 0 12px">A meta é o alvo do medidor: ele mostra quanto você já acumulou e quanto falta. Vazio = automática (a cada 0,5 BTC).</p>
+    <p class="form-help" style="margin:0 0 8px">A meta é o alvo do medidor: ele mostra quanto você já acumulou e quanto falta. Vazio = automática (a cada 0,5 BTC).</p>
+    <p class="form-help" style="margin:0 0 12px" id="goalScopeHint"></p>
     <div class="form-grid"><div class="field full"><label>Meta (BTC)</label>
       <input type="number" step="0.0001" min="0" id="goalInput" placeholder="Ex.: 0,25" oninput="updateGoalPreview()">
       <div class="form-help" id="goalPreview"></div>
@@ -1382,6 +1384,7 @@
     <input type="hidden" id="irpfEditKey">
     <div class="form-grid">
       <div class="field"><label>Data</label><input type="date" id="irpfEditDate"></div>
+      <div class="field"><label>Investidor</label><input id="irpfEditInvestor" maxlength="50" placeholder="Principal"></div>
       <div class="field"><label>Cotação do BTC (US$)</label><input type="number" id="irpfEditPrice" step="any" min="0" oninput="updateIrpfHint()"></div>
       <div class="field full"><label>Quantidade comprada (BTC)</label><input type="number" id="irpfEditQty" step="0.00000001" min="0" oninput="updateIrpfHint()"></div>
       <div class="field full"><label>Observação</label><input id="irpfEditNote" maxlength="60" placeholder="Ex.: valor declarado na DARF"></div>
@@ -1764,7 +1767,8 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   const TRASH_ICON='<svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 10v6M14 10v6"/></svg>';
   function irpfItems(){
     const base=(state.data&&state.data.contributions?state.data.contributions:[]).filter(t=>t.irpf&&!isAdjustment(t)&&!isCoinAdjustment(t)&&(state.investor==='all'||t.investor===state.investor));
-    const ov=(state.data&&state.data.irpfOverrides)||{},hid=((state.data&&state.data.irpfHidden)||[]).map(Number);
+    const hidBase=state.investor==='all'?((state.data&&state.data.irpfHidden)||[]):(((state.data&&state.data.irpfHiddenMap)||{})[state.investor]||[]);
+    const ov=(state.data&&state.data.irpfOverrides)||{},hid=hidBase.map(Number);
     const doLedger=base.filter(t=>hid.indexOf(t.row)<0).map(function(t){
       const o=ov[String(t.row)];
       const item=Object.assign({},t,{key:'r'+t.row, ledger:true, irpfNote:(o&&o.note)||'', overridden:!!o});
@@ -2042,7 +2046,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     const pctAtual=usd>0?(atual/usd-1)*100:0;
     const pctAtualTxt=(pctAtual>=0?'+':'−')+Math.abs(pctAtual).toFixed(1).replace('.',',')+'%';
     const difAtualTxt=(difAtual>=0?'+':'−')+money(Math.abs(difAtual),'USD');
-    const declared=n(state.data.irpfPm),shown=declared>0?declared:pm,diff=declared>0&&pm>0?declared-pm:0;
+    const declared=state.investor==='all'?n(state.data.irpfPm):n(((state.data.irpfPmMap||{})[state.investor])),shown=declared>0?declared:pm,diff=declared>0&&pm>0?declared-pm:0;
     const escopoFiscal=state.investor!=='all'?('Visão fiscal de '+state.investor+' · '):'';
     $('banditSub').textContent=escopoFiscal+(it.length
       ? it.length+(it.length===1?' movimentação':' movimentações')+' · '+fmtDate(it[0].date)+' → '+fmtDate(it[it.length-1].date)+' · não entra em nenhum outro cálculo'
@@ -2102,6 +2106,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     state.irpfRequestId=novoRequestId_();
     $('irpfEditTitle').textContent='Nova compra fiscal';
     $('irpfEditDate').value=todayIso();
+    $('irpfEditInvestor').value=state.investor!=='all'?state.investor:'';
     $('irpfEditPrice').value=state.data&&state.data.market&&n(state.data.market.btcUsd)?n(state.data.market.btcUsd).toFixed(2):'';
 
     $('irpfEditQty').value='';
@@ -2118,6 +2123,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     $('irpfEditKey').value=key;
     $('irpfEditTitle').textContent=it.ledger?'Ajuste fiscal da compra':'Editar compra fiscal';
     $('irpfEditDate').value=it.date;
+    $('irpfEditInvestor').value=it.investor||'';
     $('irpfEditPrice').value=n(it.priceUsd).toFixed(2);
 
     $('irpfEditQty').value=Math.abs(n(it.quantity)).toFixed(8);
@@ -2140,12 +2146,12 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     const price=n($('irpfEditPrice').value),qty=n($('irpfEditQty').value);
     if(!(price>0)){toast('Informe a cotação do BTC.','error');return null}
     if(!(qty>0)){toast('Informe a quantidade comprada.','error');return null}
-    return {date:$('irpfEditDate').value,priceUsd:price,quantity:qty,amountUsd:price*qty,note:$('irpfEditNote').value};
+    const investor=($('irpfEditInvestor').value||'').trim()||(state.investor!=='all'?state.investor:'Principal');
+    return {date:$('irpfEditDate').value,priceUsd:price,quantity:qty,amountUsd:price*qty,note:$('irpfEditNote').value,investor:investor};
   }
   async function saveIrpfItem(){
     const key=$('irpfEditKey').value, v=irpfFormValues();
     if(!v)return;
-    v.investor=state.investor==='all'?'':state.investor;
     try{
       let res;
       if(!key){
@@ -2180,8 +2186,8 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     openModal('confirmModal');
     $('confirmDeleteBtn').onclick=async()=>{
       try{
-        const res=await gas('setIrpfHidden',row,true);
-        state.data.irpfHidden=res.irpfHidden||[];
+        const res=await gas('setIrpfHidden',row,true,state.investor);
+        state.data.irpfHidden=res.irpfHidden||state.data.irpfHidden;state.data.irpfHiddenMap=res.irpfHiddenMap||state.data.irpfHiddenMap||{};
         closeModal('confirmModal');toast('Ocultada só na visão fiscal.');renderBandit();
       }catch(e){toast(e.message,'error')}
     };
@@ -2205,8 +2211,8 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   }
   async function restoreIrpfHidden(){
     try{
-      const res=await gas('limparIrpfHidden');
-      state.data.irpfHidden=res.irpfHidden||[];
+      const res=await gas('limparIrpfHidden',state.investor);
+      state.data.irpfHidden=res.irpfHidden||[];state.data.irpfHiddenMap=res.irpfHiddenMap||state.data.irpfHiddenMap||{};
       toast(res.message);renderBandit();
     }catch(e){toast(e.message,'error')}
   }
@@ -2215,7 +2221,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   function cancelIrpfPm(){const box=$('bpPm');if(box)box.classList.remove('editing')}
   async function saveIrpfPm(){
     const v=$('bpPmInput').value;const box=$('bpPm');
-    try{const res=await gas('setIrpfPm',v);state.data.irpfPm=n(res.irpfPm);toast(res.message);if(box)box.classList.remove('editing');renderBandit()}
+    try{const res=await gas('setIrpfPm',v,state.investor);state.data.irpfPm=n(res.irpfPm);state.data.irpfPmMap=res.irpfPmMap||state.data.irpfPmMap||{};toast(res.message);if(box)box.classList.remove('editing');renderBandit()}
     catch(e){toast(e.message,'error')}
   }
 
@@ -2273,6 +2279,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     out.borrowedUsd=n(loan.borrowedUsd)*ratio;
     out.debtUsd=n(loan.debtUsd)*ratio;
     out.debtCalibratedUsd=n(loan.debtCalibratedUsd)*ratio;
+    out.btcBought=n(loan.btcBought)*ratio;
     return out;
   }
   function aaveCalc_(){
@@ -2646,11 +2653,24 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     if(reg&&!(L.liquido>0)){toast('A dívida consome toda a garantia: não há BTC a registrar.','error');return}
     if(reg&&!(L.mercado>0)){toast('Sem cotação do BTC para converter a dívida.','error');return}
     if(reg&&!bypass){
-      const mes=date.slice(0,7),t=calcSalesTax(mes);
-      const saleBrl=n(c.debt)*(fxDaData_(date)||n(state.data.market.usdBrl));
-      if(t.salesBrl+saleBrl>TAX_LIMIT_BRL){
+      const mes=date.slice(0,7),fx=n(fxDaData_(date)||n(state.data.market.usdBrl))||1;
+      const loan=state.data.aaveLoan||{},lots=(loan.lots||[]).filter(l=>n(l.btc)>0);
+      const porInv={};let totalBtc=0;
+      lots.forEach(function(l){const inv=l.investor||loan.investor||'Principal';porInv[inv]=(porInv[inv]||0)+n(l.btc);totalBtc+=n(l.btc)});
+      if(!Object.keys(porInv).length)porInv[loan.investor||'Principal']=1;
+      if(!(totalBtc>0))totalBtc=1;
+      const partes=[];
+      Object.keys(porInv).forEach(function(inv){
+        const share=n(c.debt)*porInv[inv]/totalBtc;
+        const saleBrl=share*fx;
+        const t=calcSalesTax(mes,inv);
+        if(t.salesBrl+saleBrl>TAX_LIMIT_BRL){
+          partes.push(inv+': já vendeu '+directMoney(t.salesBrl,'BRL')+'; esta parte ('+directMoney(saleBrl,'BRL')+') leva a '+directMoney(t.salesBrl+saleBrl,'BRL'));
+        }
+      });
+      if(partes.length){
         $('confirmTitle').textContent='Liquidação passa do limite de R$ 35.000';
-        $('confirmText').textContent='Você já vendeu '+directMoney(t.salesBrl,'BRL')+' neste mês. A venda da liquidação ('+directMoney(saleBrl,'BRL')+') levará o total para '+directMoney(t.salesBrl+saleBrl,'BRL')+'. A isenção do mês será perdida e o lucro das vendas passará a ser tributável.';
+        $('confirmText').textContent='A liquidação é rateada por investidor. Cada pessoa física tem seu limite: '+partes.join(' | ')+'. A isenção do mês será perdida para quem passar e o lucro das vendas passará a ser tributável.';
         const b=$('confirmDeleteBtn');b.textContent='Continuar';b.disabled=false;
         b.onclick=function(){closeModal('confirmModal');confirmAavePay(true)};
         openModal('confirmModal');return;
@@ -2715,7 +2735,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     $('heroValue').textContent=state.currency==='BTC'?p.qty.toFixed(8)+' BTC':money(totalWealthUsd);
     $('heroBtc').textContent=p.qty.toFixed(8)+' BTC';
     $('heroInvestor').textContent=state.investor==='all'?'Todos os investidores':state.investor;
-    if($('goalScope'))$('goalScope').textContent='';
+    if($('goalScope'))$('goalScope').textContent=state.investor==='all'?'':'(meta de '+state.investor+')';
     // Selo de variação (percentual sobre o capital líquido investido).
     $('heroSeal').className='hero-seal'+(up?'':' down');
     $('heroPnlPct').textContent=(up?'+':'')+pct(p.cost?p.unreal/p.cost*100:0).replace('+','');
@@ -2997,8 +3017,9 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   function monthName(month,short=false){const [y,m]=month.split('-').map(Number),names=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];return short?names[m-1]+'/'+String(y).slice(-2):names[m-1]+' '+y}
   const TAX_LIMIT_BRL=35000;
   const TAX_RATE=0.15;
-  function calcSalesTax(month){
-    const tx=(state.view&&state.view.transactions||[]).filter(t=>!isAdjustment(t)&&!isCoinAdjustment(t)).slice().sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.row||0)-(b.row||0));
+  function calcSalesTax(month,investorOverride){
+    const inv=investorOverride===undefined?state.investor:investorOverride;
+    const tx=((state.data&&state.data.contributions)||[]).filter(t=>!isAdjustment(t)&&!isCoinAdjustment(t)&&(inv==='all'||t.investor===inv)).slice().sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.row||0)-(b.row||0));
     let qty=0,cost=0,salesBrl=0,realizedBrl=0,count=0,irpfBrl=0,aaveBrl=0;
     const mkt=n(state.data&&state.data.market&&state.data.market.usdBrl)||1;
     tx.forEach(t=>{
@@ -3164,6 +3185,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
           ${(dcaV&&dcaV.closedBySaleIso)?`<div class="dca-a-hint">Ciclo encerrado pela 1ª venda em ${fmtDate(dcaV.closedBySaleIso)}</div>`:''}
           ${(dcaV&&dcaV.endIso)?`<div class="dca-a-hint">Valor em ${fmtDate(dcaV.endIso)}</div>`:''}
           ${(dcaV&&dcaV.endIso&&dcaV.precoEstimado)?'<div class="dca-a-hint">Sem cotação histórica no encerramento; usando o último preço disponível.</div>':''}
+          ${(dcaV&&dcaV.endIso&&dcaV.fxEndIso&&dcaV.fxEndIso!==dcaV.endIso)?`<div class="dca-a-hint">Câmbio de ${fmtDate(dcaV.fxEndIso)}</div>`:''}
           ${(dcaV&&!dcaV.endIso)?'<div class="dca-a-hint">Valor de hoje</div>':''}
           <div class="dca-a-esp">
             <div class="dca-a-line">
@@ -3253,10 +3275,14 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
           </div>
           <div class="dca-a-big">${bigBtc.toFixed(8)}<span style="font-size:14px;font-weight:700;color:var(--soft);margin-left:5px">BTC</span></div>
           <div class="dca-a-meta">${meta}</div>
+          ${sp.endIso?`<div class="dca-a-hint">Valor em ${fmtDate(sp.endIso)}</div>`:''}
+          ${(sp.endIso&&sp.precoEstimado)?'<div class="dca-a-hint">Sem cotação histórica no encerramento; usando o último preço disponível.</div>':''}
+          ${(sp.endIso&&sp.fxEndIso&&sp.fxEndIso!==sp.endIso)?`<div class="dca-a-hint">Câmbio de ${fmtDate(sp.fxEndIso)}</div>`:''}
+          ${!sp.endIso?'<div class="dca-a-hint">Valor de hoje</div>':''}
           <div class="dca-a-cycle">
             <div class="dca-a-line"><span class="k">A vender</span><b>${alvoBtc.toFixed(8)} BTC</b></div>
             <div class="dca-a-line"><span class="k">Já vendido</span><b>${vendidoBtc.toFixed(8)} BTC</b><em class="${pctVend>=100?'positive':''}">${pctVend.toFixed(0)}%</em></div>
-            <div class="dca-a-line"><span class="k">Caixa gerado</span><b>${money(n(sp.soldUsd)*(cur==='BRL'?fx:1),cur)}</b></div>
+            <div class="dca-a-line"><span class="k">Caixa gerado</span><b>${money(cur==='BRL'?(n(sp.soldBrl)>0?n(sp.soldBrl):n(sp.soldUsd)*fx):n(sp.soldUsd),cur)}</b></div>
             <div class="dca-a-line"><span class="k">Estimado total</span><b>${money(totalValor,cur)}</b></div>
           </div>
         </div>
@@ -3377,14 +3403,15 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     }
     return out;
   }
-  function dcaFxHistorico_(iso){
+  function dcaFxInfo_(iso){
     const h=state.data.dailyHistory||[];
     for(let i=h.length-1;i>=0;i--){
       const r=h[i];
-      if(r.date<=iso&&n(r.balanceUsd)>0&&n(r.balanceBrl)>0)return n(r.balanceBrl)/n(r.balanceUsd);
+      if(r.date<=iso&&n(r.balanceUsd)>0&&n(r.balanceBrl)>0)return {fx:n(r.balanceBrl)/n(r.balanceUsd),date:r.date};
     }
-    return n(state.data.market&&state.data.market.usdBrl)||1;
+    return {fx:n(state.data.market&&state.data.market.usdBrl)||1,date:''};
   }
+  function dcaFxHistorico_(iso){ return dcaFxInfo_(iso).fx; }
   function dcaTemPreco_(iso){
     const h=state.data.dailyHistory||[];
     for(let i=h.length-1;i>=0;i--){const r=h[i];if(r.date===iso&&n(r.btcPrice)>0)return true;if(r.date<iso)break;}
@@ -3402,7 +3429,8 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     const serieEnd=(c.sellEnd&&todayIso()>c.sellEnd)?c.sellEnd:'';
     dca.series=dcaSeriesFor_(c.buys,serieEnd);
     let precoCiclo=n(state.data.market.btcUsd)||1;
-    const fxCiclo=dcaFxHistorico_(serieEnd||todayIso());
+    const fxInfo=dcaFxInfo_(serieEnd||todayIso());
+    const fxCiclo=fxInfo.fx;
     if(serieEnd&&dca.series&&dca.series.length){
       const ultima=dca.series[dca.series.length-1];
       precoCiclo=n(ultima.price)||precoCiclo;
@@ -3411,16 +3439,19 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
       dca.pnlPct=n(dca.investedUsd)>0?(dca.pnlUsd/n(dca.investedUsd))*100:0;
       dca.endIso=serieEnd;
       dca.fxEnd=fxCiclo;
+      dca.fxEndIso=fxInfo.date;
       dca.precoEstimado=!dcaTemPreco_(serieEnd);
     }
-    const afterBuys=c.buys.filter(b=>b.date>c.buyEnd);
+    const afterBuys=c.txs.filter(b=>n(b.amountUsd)>0&&n(b.quantity)>0&&b.date>c.buyEnd);
+    const afterWindowLastIso=afterBuys.reduce((m2,b)=>String(b.date)>String(m2)?b.date:m2,'');
     const totalWeeks=Math.round((DCA_CYCLE_DAYS.beforeStart-DCA_CYCLE_DAYS.beforeEnd)/7);
-    const buyPlan={historical:true,reason:'after-window',endIso:serieEnd,fxEnd:fxCiclo,cycleEndIso:c.sellEnd,windowStartIso:c.buyStart,windowEndIso:c.buyEnd,totalWeeks:totalWeeks,weeksDone:totalWeeks,weeksRemaining:0,inWindow:false,afterWindowCount:afterBuys.length,afterWindowUsd:afterBuys.reduce((s2,b)=>s2+n(b.amountUsd),0),afterWindowBtc:afterBuys.reduce((s2,b)=>s2+n(b.quantity),0),cashUsd:0,totalCashUsd:0,specialUsd:0,specialPctOfTotal:0,suggestedUsd:0,suggestedBtc:0,weeklyTargetUsd:0,doneThisWeekUsd:0,weekComplete:false};
+    const buyPlan={historical:true,reason:'after-window',endIso:serieEnd,fxEnd:fxCiclo,fxEndIso:fxInfo.date,cycleEndIso:c.sellEnd,afterWindowLastIso:afterWindowLastIso,windowStartIso:c.buyStart,windowEndIso:c.buyEnd,totalWeeks:totalWeeks,weeksDone:totalWeeks,weeksRemaining:0,inWindow:false,afterWindowCount:afterBuys.length,afterWindowUsd:afterBuys.reduce((s2,b)=>s2+n(b.amountUsd),0),afterWindowBtc:afterBuys.reduce((s2,b)=>s2+n(b.quantity),0),cashUsd:0,totalCashUsd:0,specialUsd:0,specialPctOfTotal:0,suggestedUsd:0,suggestedBtc:0,weeklyTargetUsd:0,doneThisWeekUsd:0,weekComplete:false};
     const allTx=(state.data.contributions||[]).filter(function(t){return state.investor==='all'||t.investor===state.investor});
     const posAt=dcaPositionAt_(allTx,c.sellStart);
     const target=Math.max(0,posAt.quantityBtc*0.20);
     const soldBtc=c.sells.reduce((s2,t)=>s2+Math.abs(n(t.quantity)),0);
     const soldUsd=c.sells.reduce((s2,t)=>s2+Math.abs(n(t.amountUsd)),0);
+    const soldBrl=c.sells.reduce((s2,t)=>{let f=n(t.usdBrl)>0?n(t.usdBrl):0;if(!(f>0)&&n(t.priceUsd)>0&&n(t.priceBrl)>0)f=n(t.priceBrl)/n(t.priceUsd);if(!(f>0))f=fxDaData_(t.date)||fxCiclo;return s2+Math.abs(n(t.amountUsd))*f},0);
     const weeksTotal=Math.round((DCA_CYCLE_DAYS.afterEnd-DCA_CYCLE_DAYS.afterStart)/7);
     const today=todayIso();
     const antes=today<c.sellStart;
@@ -3428,7 +3459,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     const weeksDone=antes?0:(passou?weeksTotal:Math.min(weeksTotal,Math.floor((parseDate(today)-parseDate(c.sellStart))/86400000/7)));
     const remaining=Math.max(0,target-soldBtc);
     const weeksRemaining=Math.max(1,weeksTotal-weeksDone);
-    const sellPlan={windowStartIso:c.sellStart,windowEndIso:c.sellEnd,weeksTotal:weeksTotal,weeksDone:weeksDone,weeksRemaining:weeksRemaining,targetBtc:target,targetUsd:target*spot,soldBtc:soldBtc,soldUsd:soldUsd,soldPct:target>0?Math.min(100,soldBtc/target*100):0,reason:antes?'before-window':(passou?'after-window':'in-window'),closed:passou,active:!antes,weeklyBtc:remaining/weeksRemaining,weeklyUsd:remaining/weeksRemaining*spot,daysToWindow:antes?Math.ceil((parseDate(c.sellStart)-parseDate(today))/86400000):0,positionBtc:posAt.quantityBtc,priceUsd:serieEnd?precoCiclo:spot,fxEnd:fxCiclo,usdBrl:n(state.data.market.usdBrl)||1};
+    const sellPlan={windowStartIso:c.sellStart,windowEndIso:c.sellEnd,weeksTotal:weeksTotal,weeksDone:weeksDone,weeksRemaining:weeksRemaining,targetBtc:target,targetUsd:target*spot,soldBtc:soldBtc,soldUsd:soldUsd,soldBrl:soldBrl,endIso:serieEnd,fxEndIso:fxInfo.date,precoEstimado:serieEnd?!dcaTemPreco_(serieEnd):false,soldPct:target>0?Math.min(100,soldBtc/target*100):0,reason:antes?'before-window':(passou?'after-window':'in-window'),closed:passou,active:!antes,weeklyBtc:remaining/weeksRemaining,weeklyUsd:remaining/weeksRemaining*spot,daysToWindow:antes?Math.ceil((parseDate(c.sellStart)-parseDate(today))/86400000):0,positionBtc:posAt.quantityBtc,priceUsd:serieEnd?precoCiclo:spot,fxEnd:fxCiclo,usdBrl:n(state.data.market.usdBrl)||1};
     return {dca:dca,buyPlan:buyPlan,sellPlan:sellPlan,hasBuy:c.hasBuy,hasSell:c.hasSell};
   }
   function renderDcaCyclePicker_(cycles,sel){
@@ -3457,7 +3488,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     if(!data.hasBuy&&!data.hasSell){$('dcaPlan').innerHTML='';return}
     const oldDca=state.view.dca,oldTx=state.view.transactions,oldSell=state.dcaSellPlan,oldFx=n(state.data.market.usdBrl);
     state.view.dca=data.dca;state.view.transactions=c.txs;state.dcaSellPlan=data.sellPlan;
-    if(data.dca&&data.dca.fxEnd>0)state.data.market.usdBrl=data.dca.fxEnd;
+    if(data.dca&&data.dca.fxEnd>0)state.data.market.usdBrl=data.dca.fxEnd;else if(data.sellPlan&&data.sellPlan.fxEnd>0)state.data.market.usdBrl=data.sellPlan.fxEnd;
     if(data.hasBuy&&data.hasSell)renderDcaStack_(data.buyPlan,data.sellPlan,data.dca);
     else if(data.hasSell){renderDcaPlanVenda(data.sellPlan);renderDcaChartVenda();}
     else{renderDcaPlan(data.buyPlan);renderDcaChart();}
@@ -3473,7 +3504,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
       afterWindowCount:after.length,
       afterWindowUsd:after.reduce(function(s2,t){return s2+n(t.amountUsd)},0),
       afterWindowBtc:after.reduce(function(s2,t){return s2+n(t.quantity)},0),
-      afterWindowLastIso:after.length?after[after.length-1].date:''
+      afterWindowLastIso:after.reduce(function(m2,t){return String(t.date)>String(m2)?t.date:m2},'')
     });
   }
   function dcaSellPlanForInvestor_(sp){
@@ -4032,17 +4063,25 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     const priceUsd=payload.currency==='BRL'?n(payload.price)/fx:n(payload.price);
     const amountUsd=payload.currency==='BRL'?n(payload.amount)/fx:n(payload.amount);
     const qty=priceUsd>0?Math.abs(amountUsd/priceUsd):0;
-    let avisoSanidade='';
-    if(priceUsd<100)avisoSanidade='A cotação de '+directMoney(priceUsd,'USD')+' por BTC é muito baixa. Confira preço e quantidade.';
-    else if(priceUsd>10000000)avisoSanidade='A cotação de '+directMoney(priceUsd,'USD')+' por BTC é muito alta. Confira o preço.';
-    if(qty>1000)avisoSanidade='A quantidade de '+qty.toFixed(8)+' BTC em uma única movimentação é incomum. Confira.';
+    const avisosSanidade=[];
+    const spotRef=n(state.data.market&&state.data.market.btcUsd)||0;
+    if(priceUsd<100)avisosSanidade.push('A cotação de '+directMoney(priceUsd,'USD')+' por BTC é muito baixa. Confira preço e quantidade.');
+    else if(priceUsd>10000000)avisosSanidade.push('A cotação de '+directMoney(priceUsd,'USD')+' por BTC é muito alta. Confira o preço.');
+    else if(spotRef>0&&(priceUsd<spotRef*0.5||priceUsd>spotRef*2))avisosSanidade.push('A cotação de '+directMoney(priceUsd,'USD')+' está muito fora do spot atual ('+directMoney(spotRef,'USD')+'). Confira.');
+    if(qty>1000)avisosSanidade.push('A quantidade de '+qty.toFixed(8)+' BTC em uma única movimentação é incomum. Confira.');
+    if(Math.abs(amountUsd)>100000)avisosSanidade.push('O valor de '+directMoney(Math.abs(amountUsd),'USD')+' em uma única movimentação é incomum. Confira.');
     let avisoLimite='';
     if(isSell){
-      const mes=payload.date.slice(0,7),t=calcSalesTax(mes);
+      const mes=payload.date.slice(0,7),t=calcSalesTax(mes,payload.investor);
       const saleBrl=payload.currency==='BRL'?n(payload.amount):n(payload.amount)*(fxDaData_(payload.date)||mkt);
-      const oldTx=payload.row?(state.view.transactions||[]).find(x=>n(x.row)===n(payload.row)&&(n(x.amountUsd)<0||n(x.quantity)<0)):null;
+      const oldTx=payload.row?((state.data.contributions||[]).find(x=>n(x.row)===n(payload.row)&&(n(x.amountUsd)<0||n(x.quantity)<0))):null;
       let oldSaleBrl=0;
-      if(oldTx){const ofx=n(oldTx.usdBrl)>0?n(oldTx.usdBrl):(n(oldTx.priceUsd)>0?n(oldTx.priceBrl)/n(oldTx.priceUsd):(fxDaData_(oldTx.date)||mkt));oldSaleBrl=Math.abs(n(oldTx.amountUsd))*ofx;}
+      if(oldTx&&String(oldTx.date).slice(0,7)===mes&&(payload.investor==='all'||oldTx.investor===payload.investor)){
+        let ofx=n(oldTx.usdBrl)>0?n(oldTx.usdBrl):0;
+        if(!(ofx>0)&&n(oldTx.priceUsd)>0&&n(oldTx.priceBrl)>0)ofx=n(oldTx.priceBrl)/n(oldTx.priceUsd);
+        if(!(ofx>0))ofx=fxDaData_(oldTx.date)||mkt;
+        oldSaleBrl=Math.abs(n(oldTx.amountUsd))*ofx;
+      }
       const base=Math.max(0,t.salesBrl-oldSaleBrl);
       const novo=base+saleBrl;
       if(novo>TAX_LIMIT_BRL){
@@ -4050,7 +4089,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
       }
     }
     const partes=[];
-    if(avisoSanidade)partes.push(avisoSanidade);
+    if(avisosSanidade.length)partes.push(avisosSanidade.join(' '));
     if(avisoLimite)partes.push(avisoLimite);
     if(partes.length){
       $('confirmTitle').textContent=avisoLimite?'Limite de isenção de R$ 35.000':'Confira antes de salvar';
@@ -4160,6 +4199,14 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   // Só entra aqui o que muda o USO: recurso novo, funcionalidade, regra de
   // cálculo. Ajuste de cor, botão, espaçamento e afins fica no CHANGELOG.
   const NOVIDADES=[
+    {v:'2.88.0',d:'09/12',t:'Fechamento do reteste 2.87.0',b:[
+      'Limite de R$ 35.000 e fiscal por investidor usam o investidor da venda/tela; edição desconta a venda antiga só no mesmo mês/investidor.',
+      'PM declarado, ocultas e meta têm escopo por investidor; extras fiscais ganham campo Investidor.',
+      'Sanidade usa spot/thresholds relativos, acumula avisos e valida data real; retry usa a linha pendente e completa caixa/IRPF.',
+      'Backup conclui sem XLSX, com lock, conteúdo mais exigente, lista ordenada e restauração de temporários.',
+      'Aave: marcador validado por linhas exatas, lock 30s, btcBought rateado e salvamento não apaga pendente antes de validar.',
+      'DCA encerrado usa FX/preço do encerramento nos dois cards, avisa fallback e mostra “valor de hoje”.',
+      'E-mails e status ignorado corrigidos; topbar 360px volta a caber.']},
     {v:'2.87.0',d:'09/12',t:'Fiscal/meta por investidor e fechamento do consolidado',b:[
       'Fiscal, limite de R$ 35.000 e meta agora são do investidor selecionado; meta tem mapa por investidor.',
       'Sanidade de data/cotação/volume e aviso de limite acontecem antes de salvar; edição de venda não conta a venda antiga duas vezes.',
@@ -4439,6 +4486,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   function openMobileMenu(){ openModal('mobileMenuModal'); }
   function openGoalModal(){
     $('goalInput').value=goalManualAtual_()>0?String(goalManualAtual_()):'';
+    if($('goalScopeHint'))$('goalScopeHint').textContent=state.investor==='all'?'Esta meta vale para Todos os investidores.':'Esta meta vale só para '+state.investor+'.';
     updateGoalPreview();
     openModal('goalModal');
     setTimeout(function(){try{$('goalInput').focus()}catch(e){}},60);
@@ -4664,8 +4712,10 @@ let _settingsPrefetched = false;
     function card(j){
       const light = (j.light === 'green' || j.light === 'yellow' || j.light === 'red') ? j.light : 'red';
       const jobId = String(j.id || '').replace(/[^a-z0-9_-]/gi, '');
+      const lastStatus = j.last ? String(j.last.status || '') : '';
+      const lastLabel = lastStatus === 'ok' ? 'ok' : (lastStatus === 'ignorado' ? 'ignorado' : (lastStatus === 'erro' || lastStatus === 'falhou' ? 'erro' : lastStatus || 'sem status'));
       const last = j.last
-        ? (esc(j.last.whenLabel) + ' · ' + (j.last.status === 'ok' ? 'ok' : 'erro') + (j.last.detalhe ? ' · ' + esc(j.last.detalhe) : ''))
+        ? (esc(j.last.whenLabel) + ' · ' + esc(lastLabel) + (j.last.detalhe ? ' · ' + esc(j.last.detalhe) : ''))
         : (j.statusText === 'Aguardando 1ª execução' ? 'aguardando 1ª execução' : 'nunca executou');
       const meta = [];
       if (j.scheduleText) meta.push('agenda: ' + esc(j.scheduleText));

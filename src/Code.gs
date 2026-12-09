@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '2.87.0',
+  VERSION: '2.88.0',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -882,9 +882,9 @@ var AAVE_LOAN_SEED = null;
 /** Empréstimo salvo, já normalizado (schema 2, totais calculados), ou null. */
 function getAaveLoan_(skipLock) {
   if (skipLock) return getAaveLoanUnlocked_();
-  var lock = null, held = false;
-  try { lock = LockService.getScriptLock(); held = lock.tryLock(0); } catch (eLock) {}
-  try { return getAaveLoanUnlocked_(); } finally { if (held && lock) { try { lock.releaseLock(); } catch (eRel) {} } }
+  var lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try { return getAaveLoanUnlocked_(); } finally { lock.releaseLock(); }
 }
 function getAaveLoanUnlocked_() {
   var props = PropertiesService.getScriptProperties();
@@ -1127,7 +1127,6 @@ function saveAaveLoan(payload) {
 }
 function saveAaveLoan_(payload) {
   payload = payload || {};
-  try { PropertiesService.getScriptProperties().deleteProperty('AAVE_SETTLEMENT_PENDING'); } catch (ePendClear) {}
 
   var lots = [];
   if (Object.prototype.toString.call(payload.lots) === '[object Array]') {
@@ -1197,6 +1196,7 @@ function saveAaveLoan_(payload) {
   if (!normalized) throw new Error('Aportes inválidos.');
 
   PropertiesService.getScriptProperties().setProperty(APP.PROPERTIES.AAVE_LOAN, JSON.stringify(aaveLoanBase_(normalized)));
+  try { PropertiesService.getScriptProperties().deleteProperty('AAVE_SETTLEMENT_PENDING'); } catch (ePendClear) {}
   try { CacheService.getScriptCache().remove(APP.CACHE.AUTO_STATUS); } catch (eCacheA) {}
   registrarAaveDebt_(normalized.rate, normalized.debtUsd, 'conferência manual');
   return { success: true, message: 'Empréstimo salvo.', aaveLoan: normalized };
@@ -1268,14 +1268,13 @@ function settleAaveLoan(payload) {
     try { pendente = pendenteRaw ? JSON.parse(pendenteRaw) : null; } catch (ePend) { pendente = null; }
     if (pendenteRaw && !pendente) return { success: false, message: 'Marcador de liquidação Aave inválido. Verifique as Movimentações.' };
     if (pendente && (!Number(pendente.rows) || Number(pendente.rows) < 1)) return { success: false, message: 'Marcador de liquidação Aave sem linhas. Verifique as Movimentações.' };
+    if (pendente && (!Number(pendente.targetRow) || Number(pendente.targetRow) < 2)) return { success: false, message: 'Marcador de liquidação Aave sem linha-alvo. Verifique as Movimentações.' };
     if (pendente) {
       var linhasPend = readContributions_(ss).filter(function (c) {
         return Number(c.row) >= Number(pendente.targetRow) && Number(c.row) < Number(pendente.targetRow) + Number(pendente.rows);
       });
       if (!linhasPend.length) {
-        // Falhou antes de gravar: descarta o marcador e tenta de novo.
-        props.deleteProperty('AAVE_SETTLEMENT_PENDING');
-        pendente = null;
+        return { success: false, message: 'Liquidação Aave pendente sem linhas no intervalo esperado. Verifique as Movimentações antes de tentar de novo.' };
       } else if (linhasPend.length !== Number(pendente.rows)) {
         return { success: false, message: 'Liquidação Aave pendente incompleta (' + linhasPend.length + '/' + pendente.rows + ' linhas). Verifique as Movimentações antes de tentar de novo.' };
       } else {
@@ -1285,13 +1284,17 @@ function settleAaveLoan(payload) {
         var somaVendasPend = linhasPend.filter(function (c) { return c.origin === CONTRIBUTION_ORIGIN.AAVE_SETTLEMENT && cleanNumber_(c.amountUsd) < 0; })
           .reduce(function (s2, c) { return s2 + Math.abs(cleanNumber_(c.amountUsd)); }, 0);
         if (Math.abs(somaVendasPend - debt) >= 0.05) {
-          return { success: false, message: 'As linhas pendentes da liquidação não fecham com a dívida. Verifique as Movimentações.' };
+          return { success: false, message: 'As vendas pendentes não fecham com a dívida (esperado ' + formatMoney_(debt, 'USD') + '; encontrado ' + formatMoney_(somaVendasPend, 'USD') + '). Verifique as Movimentações.' };
         }
         var positivasPend = linhasPend.filter(function (c) { return c.origin === CONTRIBUTION_ORIGIN.AAVE_SETTLEMENT && cleanNumber_(c.amountUsd) > 0; });
         var btcPosPend = positivasPend.reduce(function (s2, c) { return s2 + cleanNumber_(c.quantity); }, 0);
         var usdPosPend = positivasPend.reduce(function (s2, c) { return s2 + cleanNumber_(c.amountUsd); }, 0);
         if (Math.abs(btcPosPend - cleanNumber_(pendente.lotsBtc)) > 1e-8 || Math.abs(usdPosPend - cleanNumber_(pendente.lotsUsd)) >= 0.05) {
-          return { success: false, message: 'As compras do bloco pendente não conferem com a tentativa original. Verifique as Movimentações.' };
+          return { success: false, message: 'As compras do bloco pendente não conferem com a tentativa original (esperado ' + formatMoney_(cleanNumber_(pendente.lotsUsd), 'USD') + ' / ' + cleanNumber_(pendente.lotsBtc).toFixed(8) + ' BTC; encontrado ' + formatMoney_(usdPosPend, 'USD') + ' / ' + btcPosPend.toFixed(8) + ' BTC). Verifique as Movimentações.' };
+        }
+        var rowsHashAtual = JSON.stringify(linhasPend.map(function (c) { return [c.date, c.amountUsd, c.quantity, c.investor, c.origin]; }));
+        if (!pendente.rowsHash || rowsHashAtual !== pendente.rowsHash) {
+          return { success: false, message: 'As linhas pendentes mudaram (data/investidor/valor). A tentativa original não pode ser concluída com segurança.' };
         }
         if (pendente.irpf) {
           var marcadasEx = lerIrpfFlag_();
@@ -1376,9 +1379,10 @@ function settleAaveLoan(payload) {
     // estas vendas são desta liquidação e completa IRPF/rebuild/remoção.
     var lotsBtcPend = meta.filter(function (m) { return m.quantity > 0; }).reduce(function (s2, m) { return s2 + m.quantity; }, 0);
     var lotsUsdPend = meta.filter(function (m) { return m.quantity > 0; }).reduce(function (s2, m) { return s2 + Math.abs(m.amountUsd); }, 0);
+    var rowsHashPend = JSON.stringify(meta.map(function (m) { return [m.date, m.amountUsd, m.quantity, m.investor, m.origin]; }));
     props.setProperty('AAVE_SETTLEMENT_PENDING', JSON.stringify({
       date: dateIso, debt: debt, targetRow: targetRow, rows: rows.length, earliest: earliest,
-      irpf: !!(payload.irpf === true || String(payload.irpf) === 'true'), lotsBtc: lotsBtcPend, lotsUsd: lotsUsdPend
+      irpf: !!(payload.irpf === true || String(payload.irpf) === 'true'), lotsBtc: lotsBtcPend, lotsUsd: lotsUsdPend, rowsHash: rowsHashPend
     }));
 
     // Gravação atômica: todas as linhas de uma vez.
@@ -1502,7 +1506,7 @@ function accrualAaveDebt() {
     return { success: false, message: msg };
   }
   var lock = LockService.getScriptLock();
-  lock.waitLock(10000);
+  lock.waitLock(30000);
   try {
     var loan = getAaveLoan_(true);
     if (!loan || !(cleanNumber_(loan.debtUsd) > 0)) {
@@ -1701,7 +1705,7 @@ function executarJob_(jobId, jobName, fn) {
     var detail = (result && (result.message || result.mensagem)) || (jobName + ' executado.');
     var status = 'ok';
     if (result && (result.success === false || result.sent === false || result.ok === false)) status = 'erro';
-    if (result && result.skipped) detail = 'Ignorado: ' + detail;
+    if (result && result.skipped) { status = 'ignorado'; detail = 'Ignorado: ' + detail; }
     var log = registrarExecucao_('job', jobId, status, detail, '', Date.now() - started);
     if (log && log.ok === false) {
       if (result && typeof result === 'object') result.logError = log.error;
@@ -2017,8 +2021,10 @@ function getDashboardData() {
     dailyHistory: daily,
     cash: cash,
     irpfPm: cleanNumber_(PropertiesService.getScriptProperties().getProperty('IRPF_PM')),
+    irpfPmMap: lerIrpfPmMap_(),
     irpfOverrides: lerIrpfOverrides_(),
     irpfHidden: lerIrpfHidden_(),
+    irpfHiddenMap: lerIrpfHiddenMap_(),
     irpfExtra: lerIrpfExtra_(),
     accumulationPlan: plan,
     aaveLoan: getAaveLoan_(),
@@ -3761,14 +3767,17 @@ function saveContribution_(payload, rowNumber) {
     var investor = sanitizeText_(payload.investor || 'Principal', 50);
 
     var ledger = readContributions_(ss);
+    var retryNovo = false, retrySpecialDone = false;
     // Retry após timeout: se a execução anterior chegou a gravar, devolve o
     // resultado em vez de duplicar a movimentação.
     if (requestId) {
       try {
         var pendenteRaw = reqCache.get('contrib_pending_' + requestId);
         if (pendenteRaw) {
-          var pendente = JSON.parse(pendenteRaw);
-          if (pendente.hash && pendente.hash !== requestHash) throw new Error('Esta solicitação já foi iniciada com outros valores. Recarregue a página e tente novamente.');
+          var pendente;
+          try { pendente = JSON.parse(pendenteRaw); } catch (ePendJson) { throw new Error('Marcador de retry inválido. Recarregue a página e confira as Movimentações.'); }
+          if (!pendente || !pendente.hash) throw new Error('Marcador de retry sem assinatura. Recarregue a página e confira as Movimentações.');
+          if (pendente.hash !== requestHash) throw new Error('Esta solicitação já foi iniciada com outros valores. Recarregue a página e tente novamente.');
           var achouIgual = ledger.filter(function (item) {
             if (pendente.row && Number(item.row) !== Number(pendente.row)) return false;
             return item.date === pendente.date && Math.abs(cleanNumber_(item.amountUsd) - cleanNumber_(pendente.amountUsd)) < 0.01 &&
@@ -3778,17 +3787,20 @@ function saveContribution_(payload, rowNumber) {
           if (achouIgual) {
             // Completa o pós-processamento na própria linha já gravada:
             // caixa especial, IRPF, rebuild e cache de conclusão.
+            retryNovo = !payload.row;
+            retrySpecialDone = !!pendente.specialDone;
             rowNumber = Number(achouIgual.row);
           }
         }
       } catch (ePend) {
-        if (ePend && /já foi iniciada|já foi concluída/.test(ePend.message)) throw ePend;
+        if (ePend && /já foi iniciada|já foi concluída|Marcador de retry/.test(ePend.message)) throw ePend;
         console.warn('Idempotência pendente: ' + ePend.message);
       }
     }
     var targetRow = rowNumber || sheet.getLastRow() + 1;
     var oldItem = rowNumber ? ledger.filter(function (item) { return item.row === rowNumber; })[0] : null;
     var oldSpecial = oldItem && oldItem.origin === CONTRIBUTION_ORIGIN.CASH_SPECIAL ? Math.max(0, cleanNumber_(oldItem.amountUsd)) : 0;
+    if (retryNovo && !retrySpecialDone) oldSpecial = 0;
     // A venda de liquidação da Aave é um registro de sistema: não pode virar
     // uma venda "Novo" ao editar, senão os proceeds voltam para o caixa.
     if (oldItem && oldItem.origin === CONTRIBUTION_ORIGIN.AAVE_SETTLEMENT && rowNumber) {
@@ -3825,15 +3837,16 @@ function saveContribution_(payload, rowNumber) {
 
     // Aporte pago com o caixa (normal ou especial) não pode exceder o caixa total.
     if (origin === CONTRIBUTION_ORIGIN.CASH || origin === CONTRIBUTION_ORIGIN.CASH_SPECIAL) {
+      var cashBase = retryNovo ? ledger.filter(function (item) { return item.row !== rowNumber; }) : ledger;
       var cashAfter = calculateCash_(candidateLedger, market);
       if (cashAfter.balanceUsd < -1e-6) {
-        var available = calculateCash_(ledger.filter(function (item) { return item.row !== rowNumber; }), market);
+        var available = calculateCash_(cashBase, market);
         throw new Error('Saldo do caixa insuficiente. Disponível: ' + formatMoney_(available.balanceUsd, 'USD') + '.');
       }
       // Estado ANTES da alteração, incluindo a linha editada. O `ledger` filtrado
       // servia para o "depois", mas não para o disponível: ao editar um Especial,
       // o valor antigo volta para a reserva e precisa entrar na conta.
-      var before = calculateCash_(ledger, market);
+      var before = calculateCash_(cashBase, market);
       var special = getSpecialCashUsd_(cleanNumber_(before.balanceUsd));
       if (useSpecial) {
         var specialDisponivel = special + oldSpecial;
@@ -3865,6 +3878,12 @@ function saveContribution_(payload, rowNumber) {
     var specialAtual = getSpecialCashUsd_();
     var specialNovo = specialAtual + oldSpecial - (useSpecial ? Math.abs(amountUsd) : 0);
     setSpecialCashUsd_(Math.min(Math.max(0, specialNovo), Math.max(0, cleanNumber_(after.balanceUsd))));
+    if (requestId && useSpecial) {
+      try {
+        var pAtual = JSON.parse(reqCache.get('contrib_pending_' + requestId) || 'null');
+        if (pAtual) { pAtual.specialDone = true; reqCache.put('contrib_pending_' + requestId, JSON.stringify(pAtual), 21600); }
+      } catch (ePendDone) {}
+    }
 
     // Marcação "Reportar para a Receita" (vive em IRPF_FLAG, não na planilha).
     var irpfAntes = irpfTemDados_();
@@ -3883,18 +3902,23 @@ function saveContribution_(payload, rowNumber) {
     if (irpfAntes || irpfTemDados_()) rebuildIrpfSheet_(ss);
 
     // Aviso opcional no Telegram (só em movimentação nova, não em edição).
-    if (!rowNumber) {
+    if (!rowNumber || retryNovo) {
       var novas = readContributions_(ss);
       var criada = novas.filter(function (c) { return c.row === targetRow; })[0];
       if (criada && criada.amountUsd) notificarAporte_(novas, criada);
     }
-    var avisoSanidade = '';
-    if (priceUsd < 100) avisoSanidade = 'Atenção: cotação de ' + formatMoney_(priceUsd, 'USD') + ' por BTC é muito baixa — confira se o preço e a quantidade estão corretos.';
-    else if (priceUsd > 10000000) avisoSanidade = 'Atenção: cotação de ' + formatMoney_(priceUsd, 'USD') + ' por BTC é muito alta — confira o preço.';
-    if (quantity > 1000) avisoSanidade = 'Atenção: ' + quantity.toFixed(8) + ' BTC em uma única movimentação é um volume incomum — confira a quantidade.';
-    var resultado = { success: true, message: rowNumber ? 'Movimentação atualizada.' : 'Movimentação registrada.', warning: avisoSanidade || undefined, _hash: requestHash };
+    var avisosSanidade = [];
+    var spotRef = cleanNumber_(market.btcUsd);
+    if (priceUsd < 100) avisosSanidade.push('Atenção: cotação de ' + formatMoney_(priceUsd, 'USD') + ' por BTC é muito baixa — confira preço e quantidade.');
+    else if (priceUsd > 10000000) avisosSanidade.push('Atenção: cotação de ' + formatMoney_(priceUsd, 'USD') + ' por BTC é muito alta — confira o preço.');
+    else if (spotRef > 0 && (priceUsd < spotRef * 0.5 || priceUsd > spotRef * 2)) avisosSanidade.push('Atenção: cotação de ' + formatMoney_(priceUsd, 'USD') + ' está muito fora do spot atual (' + formatMoney_(spotRef, 'USD') + ') — confira.');
+    if (quantity > 1000) avisosSanidade.push('Atenção: ' + quantity.toFixed(8) + ' BTC em uma única movimentação é um volume incomum — confira a quantidade.');
+    if (Math.abs(amountUsd) > 100000) avisosSanidade.push('Atenção: valor de ' + formatMoney_(Math.abs(amountUsd), 'USD') + ' em uma única movimentação é incomum — confira.');
+    var avisoSanidade = avisosSanidade.join(' ');
+    var resultado = { success: true, message: (rowNumber && !retryNovo) ? 'Movimentação atualizada.' : 'Movimentação registrada.', warning: avisoSanidade || undefined, _hash: requestHash };
     if (requestId) {
       try { reqCache.put('contrib_req_' + requestId, JSON.stringify(resultado), 21600); } catch (eReqPut) {}
+      try { reqCache.remove('contrib_pending_' + requestId); } catch (ePendDel) {}
     }
     return resultado;
   } finally {
@@ -4094,6 +4118,7 @@ function validateContributionPayload_(payload) {
   if (!payload.date || !/^\d{4}-\d{2}-\d{2}$/.test(String(payload.date))) throw new Error('Informe uma data válida.');
   var date = fromIsoDate_(payload.date);
   if (isNaN(date.getTime())) throw new Error('Data inválida.');
+  if (Utilities.formatDate(date, Session.getScriptTimeZone(), 'yyyy-MM-dd') !== String(payload.date)) throw new Error('Data inexistente. Confira o dia e o mês.');
   if (String(payload.date) > toIsoDate_(new Date())) {
     throw new Error('Data futura não é permitida. Use a data do aporte (hoje ou anterior).');
   }
@@ -4229,7 +4254,11 @@ function adjustCoin(payload) {
       var chavesInvAjuste = Object.keys(invsAjuste);
       var alvoAll = (payload.targetQty !== undefined && payload.targetQty !== null && String(payload.targetQty) !== '') ? cleanNumber_(payload.targetQty) : null;
       var deltaAll = (payload.deltaQty !== undefined && payload.deltaQty !== null && String(payload.deltaQty) !== '') ? cleanNumber_(payload.deltaQty) : null;
-      var semMudancaAll = (alvoAll !== null && Math.abs(alvoAll - qtdAtual) < 1e-8) || (deltaAll !== null && Math.abs(deltaAll) < 1e-8);
+      var deltaEfetivoAll = alvoAll !== null ? (alvoAll - qtdAtual) : deltaAll;
+      if (alvoAll !== null && deltaAll !== null && Math.abs((alvoAll - qtdAtual) - deltaAll) > 1e-8) {
+        throw new Error('Informe apenas a quantidade final ou o ajuste, não os dois com valores diferentes.');
+      }
+      var semMudancaAll = deltaEfetivoAll !== null && Math.abs(deltaEfetivoAll) < 1e-8;
       if (chavesInvAjuste.length > 1 && !semMudancaAll) throw new Error('Há mais de um investidor. Selecione o investidor para ajustar o BTC.');
       investorAjuste = chavesInvAjuste[0] || 'Principal';
     }
@@ -4330,6 +4359,23 @@ function lerIrpfHidden_() {
   if (!raw) return [];
   try { var arr = JSON.parse(raw); return Array.isArray(arr) ? arr : []; } catch (e) { return []; }
 }
+
+function lerIrpfPmMap_() {
+  var raw = PropertiesService.getScriptProperties().getProperty('IRPF_PM_MAP');
+  if (!raw) return {};
+  try { var obj = JSON.parse(raw); return (obj && typeof obj === 'object' && !Array.isArray(obj)) ? obj : {}; } catch (e) { return {}; }
+}
+function salvarIrpfPmMap_(mapa) {
+  PropertiesService.getScriptProperties().setProperty('IRPF_PM_MAP', JSON.stringify(mapa || {}));
+}
+function lerIrpfHiddenMap_() {
+  var raw = PropertiesService.getScriptProperties().getProperty('IRPF_HIDDEN_MAP');
+  if (!raw) return {};
+  try { var obj = JSON.parse(raw); return (obj && typeof obj === 'object' && !Array.isArray(obj)) ? obj : {}; } catch (e) { return {}; }
+}
+function salvarIrpfHiddenMap_(mapa) {
+  PropertiesService.getScriptProperties().setProperty('IRPF_HIDDEN_MAP', JSON.stringify(mapa || {}));
+}
 /**
  * Reconstrói a aba IRPF no MESMO formato da aba Aportes.
  * É um espelho somente-leitura do que está marcado para a Receita:
@@ -4340,10 +4386,12 @@ function rebuildIrpfSheet_(ss) {
   ss = ss || getSpreadsheet_();
   var sheet = ss.getSheetByName('IRPF') || ss.insertSheet('IRPF');
   // Nunca chama rede aqui: o fx atual vem do último mercado salvo.
-  var fxAtual = cleanNumber_(PropertiesService.getScriptProperties().getProperty(APP.PROPERTIES.LAST_FX)) || cleanNumber_((getMarketSnapshot_() || {}).usdBrl) || 1;
+  var fxAtual = cleanNumber_(PropertiesService.getScriptProperties().getProperty(APP.PROPERTIES.LAST_FX)) || 1;
   var marcadas = lerIrpfFlag_();
   var overrides = lerIrpfOverrides_();
   var ocultas = lerIrpfHidden_().map(Number);
+  var ocultasMap = lerIrpfHiddenMap_();
+  Object.keys(ocultasMap).forEach(function (inv) { (ocultasMap[inv] || []).forEach(function (r) { if (ocultas.indexOf(Number(r)) < 0) ocultas.push(Number(r)); }); });
 
   var linhas = [];
   readContributions_(ss).forEach(function (t) {
@@ -4368,7 +4416,7 @@ function rebuildIrpfSheet_(ss) {
     var fxLinha = cleanNumber_(x.fx) > 0 ? cleanNumber_(x.fx) : fxAtual;
     linhas.push([
       x.date, 'BTC', preco * qtd, preco, preco * fxLinha, qtd,
-      x.note || 'Fiscal', 'Fiscal', fxLinha
+      x.investor || 'Fiscal', 'Fiscal', fxLinha
     ]);
   });
   linhas.sort(function (a, b) { return String(a[0]).localeCompare(String(b[0])); });
@@ -4507,7 +4555,7 @@ function saveIrpfExtra_(payload) {
     amountUsd: valor,
     priceUsd: preco,
     quantity: qtd,
-    fx: cleanNumber_(PropertiesService.getScriptProperties().getProperty(APP.PROPERTIES.LAST_FX)) || cleanNumber_((getMarketSnapshot_() || {}).usdBrl) || 1,
+    fx: cleanNumber_(PropertiesService.getScriptProperties().getProperty(APP.PROPERTIES.LAST_FX)) || 1,
     note: sanitizeText_(payload.note || '', 60),
     investor: sanitizeText_(payload.investor || '', 50)
   };
@@ -4537,35 +4585,45 @@ function removeIrpfExtra(id) {
 }
 
 /** Oculta (ou mostra) uma compra apenas na visão fiscal. */
-function setIrpfHidden(row, hidden) {
+function setIrpfHidden(row, hidden, investor) {
   exigirDonoWeb_();
   var lock = LockService.getScriptLock();
   lock.waitLock(30000);
-  try { return setIrpfHidden_(row, hidden); } finally { lock.releaseLock(); }
+  try { return setIrpfHidden_(row, hidden, investor); } finally { lock.releaseLock(); }
 }
-function setIrpfHidden_(row, hidden) {
-  var arr = lerIrpfHidden_().map(Number);
+function setIrpfHidden_(row, hidden, investor) {
+  var inv = String(investor || 'all').trim() || 'all';
   var alvo = Number(row);
+  var arr, mapa;
+  if (inv === 'all') {
+    arr = lerIrpfHidden_().map(Number);
+  } else {
+    mapa = lerIrpfHiddenMap_();
+    arr = (mapa[inv] || []).map(Number);
+  }
   var idx = arr.indexOf(alvo);
   if (hidden === false || String(hidden) === 'false') {
     if (idx >= 0) arr.splice(idx, 1);
   } else if (idx < 0) {
     arr.push(alvo);
   }
-  salvarIrpfHidden_(arr);
+  if (inv === 'all') salvarIrpfHidden_(arr);
+  else { mapa[inv] = arr; salvarIrpfHiddenMap_(mapa); }
   rebuildIrpfSheet_();
-  return { success: true, message: 'Visão fiscal atualizada.', irpfHidden: arr };
+  return { success: true, message: 'Visão fiscal atualizada.', irpfHidden: arr, irpfHiddenMap: lerIrpfHiddenMap_() };
 }
 
 /** Restaura todas as compras ocultas na visão fiscal. */
-function limparIrpfHidden() {
+function limparIrpfHidden(investor) {
   exigirDonoWeb_();
   var lock = LockService.getScriptLock();
   lock.waitLock(30000);
   try {
-    salvarIrpfHidden_([]);
+    var inv = String(investor || 'all').trim() || 'all';
+    if (inv === 'all') salvarIrpfHidden_([]);
+    else { var mapa = lerIrpfHiddenMap_(); delete mapa[inv]; salvarIrpfHiddenMap_(mapa); }
     rebuildIrpfSheet_();
-    return { success: true, message: 'Compras restauradas.', irpfHidden: [] };
+    return { success: true, message: 'Compras restauradas.', irpfHidden: lerIrpfHidden_(), irpfHiddenMap: lerIrpfHiddenMap_() };
   } finally { lock.releaseLock(); }
 }
 
@@ -4595,6 +4653,9 @@ function setIrpfFlag(row, flag) {
       salvarIrpfOverrides_(mapa);
       var ocultas = lerIrpfHidden_().filter(function (r) { return Number(r) !== linha; });
       salvarIrpfHidden_(ocultas);
+      var mapOc = lerIrpfHiddenMap_();
+      Object.keys(mapOc).forEach(function (inv) { mapOc[inv] = (mapOc[inv] || []).filter(function (r) { return Number(r) !== linha; }); });
+      salvarIrpfHiddenMap_(mapOc);
     }
     rebuildIrpfSheet_(ss);
     return { success: true, message: 'Marca atualizada.' };
@@ -4607,25 +4668,27 @@ function setIrpfFlag(row, flag) {
  * Define (ou limpa) o preço médio declarado do conjunto marcado.
  * Guardado em Script Property: não toca no ledger. Vazio = usar o calculado.
  */
-function setIrpfPm(value) {
+function setIrpfPm(value, investor) {
   exigirDonoWeb_();
   var lock = LockService.getScriptLock();
   lock.waitLock(30000);
-  try { return setIrpfPm_(value); } finally { lock.releaseLock(); }
+  try { return setIrpfPm_(value, investor); } finally { lock.releaseLock(); }
 }
-function setIrpfPm_(value) {
+function setIrpfPm_(value, investor) {
+  var inv = String(investor || 'all').trim() || 'all';
   var props = PropertiesService.getScriptProperties();
   var limpo = String(value === undefined || value === null ? '' : value).trim();
-  if (limpo === '') {
-    props.deleteProperty('IRPF_PM');
-    rebuildIrpfSheet_();
-    return { success: true, message: 'Preço médio declarado voltou ao calculado.', irpfPm: 0 };
-  }
   var numero = cleanNumber_(limpo.replace(/\./g, '').replace(',', '.'));
-  if (!(numero > 0)) throw new Error('Informe um preço médio válido.');
-  props.setProperty('IRPF_PM', String(numero));
+  if (limpo !== '' && !(numero > 0)) throw new Error('Informe um preço médio válido.');
+  if (inv === 'all') {
+    if (limpo === '') props.deleteProperty('IRPF_PM'); else props.setProperty('IRPF_PM', String(numero));
+  } else {
+    var mapa = lerIrpfPmMap_();
+    if (limpo === '') delete mapa[inv]; else mapa[inv] = numero;
+    salvarIrpfPmMap_(mapa);
+  }
   rebuildIrpfSheet_();
-  return { success: true, message: 'Preço médio declarado salvo.', irpfPm: numero };
+  return { success: true, message: limpo === '' ? 'Preço médio declarado voltou ao calculado.' : 'Preço médio declarado salvo.', irpfPm: limpo === '' ? 0 : numero, irpfPmMap: lerIrpfPmMap_() };
 }
 
 function getCashBalance() {
@@ -4886,18 +4949,18 @@ function sendWeeklySummary_() {
     'DCA: ' + dcaTxt
   ];
   var enviadosSemana = enviarAviso_(canais, linhas.join('\n'), {
-    assunto: 'Sua semana: ' + formatMoney_(pos.marketValueUsd, 'BRL') + (varPct === null ? '' : ' (' + (varPct >= 0 ? '+' : '') + formatNumber_(varPct, 1) + '%)'),
+    assunto: 'Sua semana: ' + formatMoney_(pos.marketValueUsd, 'USD') + (varPct === null ? '' : ' (' + (varPct >= 0 ? '+' : '') + formatNumber_(varPct, 1) + '%)'),
     kicker: 'Resumo semanal',
     titulo: 'A semana em números',
-    valor: formatMoney_(pos.marketValueUsd, 'BRL'),
+    valor: formatMoney_(pos.marketValueUsd, 'USD'),
     sub: 'patrimônio agora' + (varPct === null ? '' : ' · ' + (varPct >= 0 ? '+' : '') + formatNumber_(varPct, 1) + '% na semana'),
     pill: varPct === null ? '' : (varPct >= 0 ? '+' : '') + formatNumber_(varPct, 1) + '%',
     pillBg: (varPct || 0) >= 0 ? 'rgba(15,157,110,.18)' : 'rgba(217,45,32,.18)',
     pillCor: (varPct || 0) >= 0 ? '#43dda7' : '#ff9186',
     linhas: [
-      ['Aportado na semana', formatMoney_(aportado, 'BRL') + (semana.length ? ' em ' + semana.length + (semana.length === 1 ? ' aporte' : ' aportes') : '')],
+      ['Aportado na semana', formatMoney_(aportado, 'USD') + (semana.length ? ' em ' + semana.length + (semana.length === 1 ? ' aporte' : ' aportes') : '')],
       ['Posição', Number(pos.quantityBtc).toFixed(8) + ' BTC'],
-      ['Preço médio', formatMoney_(pos.averagePrice, 'BRL')],
+      ['Preço médio', formatMoney_(pos.averagePrice, 'USD')],
       ['DCA', dcaTxt]
     ],
     nota: 'O resumo completo fica no dashboard, em Movimentações e nos gráficos.'
@@ -5219,7 +5282,7 @@ var PROPS_BACKUP_PERMITIDAS = Object.freeze([
   'WEEKLY_MIDCYCLE_FIX_V1','SPECIAL_INITIALIZED','LAST_SPECIAL_REBALANCE','GOAL_BTC',
   'NOTIFY_TELEGRAM','NOTIFY_EMAIL','NOTIFY_DCA','NOTIFY_WEEKLY','NOTIFY_MONTHLY','NOTIFY_APORTES',
   'NOTIFY_AAVE','NOTIFY_AUTOMACAO','AAVE_LOAN','AAVE_LOAN_SEED_REV','SELL_TARGET_BTC','SELL_TARGET_ISO',
-  'LAST_FX','IRPF_FLAG','IRPF_EXTRA','IRPF_ITEMS','IRPF_HIDDEN','IRPF_PM','NOTIFY_CHANNELS','GOALS_BTC_JSON'
+  'LAST_FX','IRPF_FLAG','IRPF_EXTRA','IRPF_ITEMS','IRPF_HIDDEN','IRPF_PM','IRPF_PM_MAP','IRPF_HIDDEN_MAP','NOTIFY_CHANNELS','GOALS_BTC_JSON'
 ]);
 
 /** Propriedades do script, sem credenciais. */
@@ -5321,8 +5384,8 @@ function zipDoDia_(ss) {
     createdAt: new Date().toISOString(),
     sheets: Object.keys(dados)
   }), 'application/json', 'backup-meta.json'));
-  var xlsx = xlsxBlob_(ss);
-  if (xlsx) blobs.push(xlsx);
+  // XLSX é opcional e a conversão do Drive pode demorar; o restore usa dados.json.
+  var xlsx = null;
   blobsCodigo_().forEach(function (b) { blobs.push(b); });
   return Utilities.zip(blobs, BACKUP.ZIP);
 }
@@ -5333,7 +5396,7 @@ function validarPropriedadesBackup_(p) {
   if (!p || typeof p !== 'object' || Array.isArray(p)) return { ok: false, erro: 'propriedades.json com formato inválido' };
   var chaves = Object.keys(p);
   if (!chaves.length) return { ok: false, erro: 'propriedades.json vazio' };
-  var jsonKeys = ['AAVE_LOAN','HALVING_WARM','IRPF_FLAG','IRPF_EXTRA','IRPF_ITEMS','IRPF_HIDDEN','NOTIFY_CHANNELS','GOALS_BTC_JSON'];
+  var jsonKeys = ['AAVE_LOAN','HALVING_WARM','IRPF_FLAG','IRPF_EXTRA','IRPF_ITEMS','IRPF_HIDDEN','IRPF_PM_MAP','IRPF_HIDDEN_MAP','NOTIFY_CHANNELS','GOALS_BTC_JSON'];
   var numKeys = ['GOAL_BTC','CASH_SPECIAL','LAST_FX','SELL_TARGET_BTC','IRPF_PM'];
   var dateKeys = ['AUTOMATION_LOG_STARTED_AT','SELL_TARGET_ISO'];
   var notifKeys = ['NOTIFY_TELEGRAM','NOTIFY_EMAIL','NOTIFY_DCA','NOTIFY_WEEKLY','NOTIFY_MONTHLY','NOTIFY_APORTES','NOTIFY_AAVE','NOTIFY_AUTOMACAO'];
@@ -5347,13 +5410,26 @@ function validarPropriedadesBackup_(p) {
       try {
         var parsed = JSON.parse(v);
         if (!parsed || typeof parsed !== 'object') return { ok: false, erro: 'propriedades.json com JSON inválido em ' + k };
+        var precisaArray = ['IRPF_FLAG','IRPF_EXTRA','IRPF_HIDDEN'].indexOf(k) >= 0;
+        if (Array.isArray(parsed) !== precisaArray) return { ok: false, erro: 'propriedades.json com formato inválido em ' + k };
+        if (k === 'GOALS_BTC_JSON') {
+          var chavesGoal = Object.keys(parsed);
+          for (var gi = 0; gi < chavesGoal.length; gi++) {
+            if (!(cleanNumber_(parsed[chavesGoal[gi]]) > 0) || cleanNumber_(parsed[chavesGoal[gi]]) > 21000000) return { ok: false, erro: 'meta inválida no backup em ' + chavesGoal[gi] };
+          }
+        }
       } catch (eJson) { return { ok: false, erro: 'propriedades.json com JSON inválido em ' + k }; }
     }
-    if (numKeys.indexOf(k) >= 0 && v !== '' && !/^-?\d+(\.\d+)?$/.test(v)) return { ok: false, erro: 'propriedades.json com número inválido em ' + k };
+    if (numKeys.indexOf(k) >= 0 && v !== '') {
+      if (!/^-?\d+(\.\d+)?$/.test(v)) return { ok: false, erro: 'propriedades.json com número inválido em ' + k };
+      var numVal = Number(v);
+      if (numVal < 0 || numVal > 21000000) return { ok: false, erro: 'propriedades.json com número fora da faixa em ' + k };
+    }
     if (dateKeys.indexOf(k) >= 0 && v !== '' && isNaN(new Date(v).getTime())) return { ok: false, erro: 'propriedades.json com data inválida em ' + k };
     if (notifKeys.indexOf(k) >= 0 && v !== '' && v !== 'on' && v !== 'off') return { ok: false, erro: 'propriedades.json com booleano inválido em ' + k };
   }
-  if (achadas < 2) return { ok: false, erro: 'propriedades.json com poucas chaves do app' };
+  if (!p.SPREADSHEET_ID || String(p.SPREADSHEET_ID).trim() === '') return { ok: false, erro: 'propriedades.json sem SPREADSHEET_ID' };
+  if (achadas < 3) return { ok: false, erro: 'propriedades.json com poucas chaves do app' };
   return { ok: true };
 }
 
@@ -5374,8 +5450,8 @@ function validarConteudoBackup_(blob) {
       var assinatura = true;
       if (lower.indexOf('dashboard') === 0) assinatura = /<html|<script/i.test(txt) && /id="app"/.test(txt) && /const state=/.test(txt);
       else if (lower.indexOf('appsscript') === 0) assinatura = /"timeZone"/.test(txt) && /"runtimeVersion"/.test(txt);
-      else if (lower.indexOf('code') === 0) assinatura = /getDashboardData/.test(txt) && /saveContribution/.test(txt) && /addContribution/.test(txt);
-      else if (lower.indexOf('email') === 0) assinatura = /function enviarEmail/.test(txt);
+      else if (lower.indexOf('code') === 0) assinatura = /getDashboardData/.test(txt) && /saveContribution/.test(txt) && /addContribution/.test(txt) && /APP\.SHEETS/.test(txt) && /function rebuildHistories/.test(txt);
+      else if (lower.indexOf('email') === 0) assinatura = /function enviarEmail/.test(txt) && /emailTabelaMov_/.test(txt);
       else assinatura = /function\s+\w+|const\s+\w+|var\s+\w+/i.test(txt);
       var linhasCod = txt.split('\n').length;
       var chavesCod = (txt.match(/[{}]/g) || []).length;
@@ -5406,9 +5482,15 @@ function validarConteudoBackup_(blob) {
     return { ok: false, erro: 'Aportes com cabeçalho inválido' };
   }
   var abasShape = ['Histórico Diário', 'Histórico Mensal', 'Moedas'];
+  var headersEsperados = {'Histórico Diário': APP.HEADERS.DAILY, 'Histórico Mensal': APP.HEADERS.MONTHLY, 'Moedas': APP.HEADERS.CURRENCIES};
   for (var ai = 0; ai < abasShape.length; ai++) {
     var arr = dados[abasShape[ai]];
     if (!Array.isArray(arr) || !arr.length) return { ok: false, erro: 'aba vazia/inválida: ' + abasShape[ai] };
+    var cab = arr[0] || [], esperado = headersEsperados[abasShape[ai]];
+    for (var hi = 0; hi < esperado.length; hi++) {
+      if (String(cab[hi] || '').toLowerCase().indexOf(String(esperado[hi]).toLowerCase().split(' ')[0]) < 0) return { ok: false, erro: 'cabeçalho inválido em ' + abasShape[ai] };
+    }
+    if (arr.some(function (r) { return r.some(function (c) { return c !== null && typeof c === 'object'; }); })) return { ok: false, erro: 'célula com objeto aninhado em ' + abasShape[ai] };
   }
   for (var ao = 0; ao < RESTORE_ABAS.length; ao++) {
     var nomeOpc = RESTORE_ABAS[ao];
@@ -5426,7 +5508,7 @@ function validarConteudoBackup_(blob) {
       var shBlob = xls.filter(function (b) { return /xl\/worksheets\/sheet1\.xml$/i.test(String(b.getName() || '')); })[0];
       var wbTxt = wbBlob ? String(wbBlob.getDataAsString() || '') : '';
       var shTxt = shBlob ? String(shBlob.getDataAsString() || '') : '';
-      if (!/<sheets[\s>]/i.test(wbTxt) || (wbTxt.match(/<sheet[^>]*name="[^"]+"/g) || []).length < 3 || !/<worksheet[\s>]/i.test(shTxt) || (shTxt.match(/<c[\s>]/g) || []).length < 10) return { ok: false, erro: 'planilha.xlsx inválida (sem abas/células reais)' };
+      if (!/<sheets[\s>]/i.test(wbTxt) || (wbTxt.match(/<sheet[^>]*name="[^"]+"/g) || []).length < 3 || !/<sheet[^>]*name="Aportes"/i.test(wbTxt) || !/<sheet[^>]*name="Histórico Diário"/i.test(wbTxt) || !/<worksheet[\s>]/i.test(shTxt) || (shTxt.match(/<c[\s>]/g) || []).length < 10) return { ok: false, erro: 'planilha.xlsx inválida (sem abas/células reais)' };
     } catch (e2) { return { ok: false, erro: 'planilha.xlsx inválida/corrompida' }; }
   }
   var obrigatoriosCodigo = ['Code', 'Dashboard', 'Email', 'Cotacao', 'GravaHistoricoMensal', 'appsscript'];
@@ -5460,7 +5542,9 @@ function limparBackupsAntigos_(pasta) {
 
 /** Backup completo: um zip por dia. */
 function backupDiario() {
-  return executarJob_('backup', 'Backup diário', backupDiario_);
+  var lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try { return executarJob_('backup', 'Backup diário', backupDiario_); } finally { lock.releaseLock(); }
 }
 
 function backupDiario_() {
@@ -5560,9 +5644,11 @@ function backupsDisponiveis_() {
     if (nome.indexOf(BACKUP.PREFIXO) !== 0) continue;
     var m = nome.match(/(\d{4}-\d{2}-\d{2})/);
     if (!m) continue;
-    lista.push({ dia: m[1], nome: nome, id: f.getId(), tamanho: f.getSize(), temporario: /\(anterior /.test(nome) });
+    var atualizado = f.getLastUpdated();
+    var tipo = /\(antes de restaurar\)/.test(nome) ? 'seguranca' : (/\(anterior /.test(nome) ? 'anterior' : 'principal');
+    lista.push({ dia: m[1], nome: nome, id: f.getId(), tamanho: f.getSize(), temporario: tipo !== 'principal', tipo: tipo, atualizado: atualizado.getTime(), hora: Utilities.formatDate(atualizado, Session.getScriptTimeZone(), 'HH:mm') });
   }
-  lista.sort(function (a, b) { return b.dia.localeCompare(a.dia); });
+  lista.sort(function (a, b) { return b.dia.localeCompare(a.dia) || (b.atualizado || 0) - (a.atualizado || 0); });
   return lista;
 }
 
@@ -5579,7 +5665,8 @@ function abrirBackup() {
     return '<tr>'
       + '<td style="padding:8px 10px;border-bottom:1px solid #eef2f7;font-weight:600">' + b.dia
       + (b.dia === hoje ? ' <span style="font-size:9px;color:#0f9d6e">hoje</span>' : '')
-      + (b.temporario ? ' <span style="font-size:9px;color:#b45309">anterior</span>' : '') + '</td>'
+      + (b.tipo === 'seguranca' ? ' <span style="font-size:9px;color:#6b7280">segurança</span>' : (b.temporario ? ' <span style="font-size:9px;color:#b45309">anterior</span>' : ''))
+      + ' <span style="font-size:9px;color:#8b98ab">' + escapeHtml_(b.hora || '') + '</span></td>'
       + '<td style="padding:8px 10px;border-bottom:1px solid #eef2f7;color:#6b7280;text-align:right">' + kb + ' KB</td>'
       + '<td style="padding:8px 10px;border-bottom:1px solid #eef2f7;text-align:right;white-space:nowrap">'
       + '<button onclick="validar(\'' + b.dia + '\',\'' + b.id + '\')" style="border:1px solid #e5e7eb;background:#fff;border-radius:8px;padding:5px 10px;font:inherit;font-size:11px;cursor:pointer;margin-right:6px">Validar</button>'
@@ -5712,18 +5799,21 @@ function restaurarBackup_(dia, fileId) {
   var alvo = null;
   if (fileId) {
     try { alvo = DriveApp.getFileById(String(fileId)); } catch (e) { alvo = null; }
+    if (!alvo) return { ok: false, mensagem: 'O arquivo de backup indicado não foi encontrado. Nada foi alterado.' };
   }
   if (!alvo) {
     var it = pasta.getFilesByName(BACKUP.PREFIXO + dia + '.zip');
     if (it.hasNext()) alvo = it.next();
-    if (!alvo) {
-      var todos = pasta.getFiles();
-      while (todos.hasNext()) {
-        var fBusca = todos.next();
-        var nBusca = fBusca.getName();
-        if (nBusca.indexOf(BACKUP.PREFIXO) === 0 && nBusca.indexOf(dia) >= 0) { alvo = fBusca; break; }
-      }
+  }
+  if (!alvo) {
+    var todos = pasta.getFiles(), candidato = null, candidatoAnterior = false;
+    while (todos.hasNext()) {
+      var fBusca = todos.next(), nBusca = fBusca.getName();
+      if (nBusca.indexOf(BACKUP.PREFIXO) !== 0 || nBusca.indexOf(dia) < 0 || /\(antes de restaurar\)/.test(nBusca)) continue;
+      var ehAnterior = /\(anterior /.test(nBusca);
+      if (!candidato || (ehAnterior && !candidatoAnterior)) { candidato = fBusca; candidatoAnterior = ehAnterior; }
     }
+    alvo = candidato;
   }
   if (!alvo) return { ok: false, mensagem: 'Backup de ' + dia + ' não encontrado.' };
   if (!arquivoBackupValido_(alvo, pasta)) {
@@ -5731,17 +5821,20 @@ function restaurarBackup_(dia, fileId) {
   }
 
   // 1) valida ANTES de mexer em qualquer coisa
-  var checagem = validarBackup(dia, fileId);
+  var checagem = validarBackup(dia, alvo.getId());
   if (!checagem || !checagem.ok) {
     return { ok: false, mensagem: 'Backup reprovado na validação — nada foi alterado. Veja o motivo em Validar.' };
   }
 
   var ss = getSpreadsheet_();
 
-  // 2) segurança: salva o estado atual. Se não conseguir, NÃO restaura.
+  // 2) segurança: salva o estado atual. Se não conseguir/validar, NÃO restaura.
   try {
     var carimbo = agoraBackup_().replace(/[ /:]/g, '-');
-    pasta.createFile(zipDoDia_(ss).setName(BACKUP.PREFIXO + carimbo + ' (antes de restaurar).zip'));
+    var zipSeguranca = zipDoDia_(ss);
+    var checkSeguranca = validarConteudoBackup_(zipSeguranca);
+    if (!checkSeguranca.ok) return { ok: false, mensagem: 'Backup de segurança inválido (' + checkSeguranca.erro + '); nada foi alterado.' };
+    pasta.createFile(zipSeguranca.setName(BACKUP.PREFIXO + carimbo + ' (antes de restaurar).zip'));
   } catch (e) {
     return { ok: false, mensagem: 'Não foi possível criar o backup de segurança; nada foi alterado. ' + e.message };
   }
@@ -5852,11 +5945,22 @@ function validarBackup(dia, fileId) {
   var arquivo = null;
   if (fileId) {
     try { arquivo = DriveApp.getFileById(String(fileId)); } catch (e) { arquivo = null; }
+    if (!arquivo) return { ok: false, html: 'O arquivo de backup indicado não foi encontrado.' };
   }
   if (!arquivo) {
     var it = pastaBackup_().getFilesByName(BACKUP.PREFIXO + dia + '.zip');
-    if (!it.hasNext()) return { ok: false, html: 'Backup de ' + dia + ' não encontrado.' };
-    arquivo = it.next();
+    if (it.hasNext()) arquivo = it.next();
+    if (!arquivo) {
+      var todosV = pastaBackup_().getFiles(), candV = null, antV = false;
+      while (todosV.hasNext()) {
+        var fV = todosV.next(), nV = fV.getName();
+        if (nV.indexOf(BACKUP.PREFIXO) !== 0 || nV.indexOf(dia) < 0 || /\(antes de restaurar\)/.test(nV)) continue;
+        var ehAntV = /\(anterior /.test(nV);
+        if (!candV || (ehAntV && !antV)) { candV = fV; antV = ehAntV; }
+      }
+      arquivo = candV;
+    }
+    if (!arquivo) return { ok: false, html: 'Backup de ' + dia + ' não encontrado.' };
   }
 
   var kb = Math.round(arquivo.getSize() / 1024);
@@ -5925,12 +6029,18 @@ function validarBackup(dia, fileId) {
       + ' <b>' + rotulo + '</b></td>'
       + '<td style="padding:6px 0;border-bottom:1px solid #eef2f7;text-align:right;font-size:11px;color:#6b7280">' + detalhe + '</td></tr>';
   };
+  var linhaOpcional = function (presente, rotulo, detalhe) {
+    return '<tr><td style="padding:6px 0;border-bottom:1px solid #eef2f7;font-size:11px">'
+      + (presente ? '<span style="color:#0f9d6e">✅</span>' : '<span style="color:#8b98ab">—</span>')
+      + ' <b>' + rotulo + '</b></td>'
+      + '<td style="padding:6px 0;border-bottom:1px solid #eef2f7;text-align:right;font-size:11px;color:#6b7280">' + detalhe + '</td></tr>';
+  };
 
   var html = '<div style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;font-size:12px;color:#0f1720">'
     + '<div style="font-size:13px;font-weight:800;margin-bottom:2px">Backup de ' + dia + '</div>'
     + '<div style="font-size:10px;color:#6b7280;margin-bottom:10px">' + kb + ' KB · ' + arquivos.length + ' arquivo(s) no zip</div>'
     + '<table style="width:100%;border-collapse:collapse">'
-    + linha(temXlsx, 'Planilha', temXlsx ? 'planilha.xlsx presente' : 'ausente')
+    + linhaOpcional(temXlsx, 'Planilha', temXlsx ? 'planilha.xlsx presente' : 'ausente (opcional; restore usa dados.json)')
     + linha(temDados, 'Dados', abas + ' aba(s) · ' + linhas + ' linha(s)')
     + linha(temProps, 'Propriedades', chaves + ' chave(s)')
     + linha(codigo.length > 0, 'Código', codigo.length + ' arquivo(s)')

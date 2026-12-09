@@ -496,8 +496,8 @@ function montarEmailMensal_(d) {
     var maior = (d.compras || []).slice().sort(function (a, b) { return Math.abs(b.amount) - Math.abs(a.amount); })[0];
     var menor = (d.compras || []).slice().sort(function (a, b) { return Math.abs(a.amount) - Math.abs(b.amount); })[0];
     bullets.push('Você fez <b>' + d.aportesN + ' aportes</b> somando <b>' + emailBrl_(d.aportesBrl) + '</b>' +
-      (maior ? ' — o maior no dia ' + dataCurta_(maior.date) + ' (' + emailBrl_(Math.abs(maior.amount)) + ')' : '') +
-      (menor && menor !== maior ? ' e o menor no dia ' + dataCurta_(menor.date) + ' (' + emailBrl_(Math.abs(menor.amount)) + ')' : '') + '.');
+      (maior ? ' — o maior no dia ' + dataCurta_(maior.date) + ' (' + emailUsd_(Math.abs(maior.amount)) + ')' : '') +
+      (menor && menor !== maior ? ' e o menor no dia ' + dataCurta_(menor.date) + ' (' + emailUsd_(Math.abs(menor.amount)) + ')' : '') + '.');
   } else {
     bullets.push('Nenhum aporte no mês.');
   }

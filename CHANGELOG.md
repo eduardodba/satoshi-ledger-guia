@@ -19,6 +19,18 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 2.88.0 · 09/12/2026 — Fechamento do reteste 2.87.0
+
+- **Limite/fiscal por investidor**: a base pré-salvar usa o investidor da venda; edição desconta a venda antiga só no mesmo mês/investidor. Aviso da liquidação Aave é rateado por investidor.
+- **PM/ocultas/meta por investidor**: mapas `IRPF_PM_MAP`/`IRPF_HIDDEN_MAP`/`GOALS_BTC_JSON`; extras fiscais ganham campo Investidor.
+- **Sanidade**: avisos acumulados, limiares relativos ao spot e valor, data real (não aceita 31/02) e retry na linha pendente.
+- **Retry**: caixa normal/especial, hash, notificação e mensagem de criação.
+- **Backup/restore**: sem XLSX, lock, temporários ordenados, restauração com fileId exato, validação de conteúdo e segurança pré-restore.
+- **Aave**: linhas exatas, marcador validado, lock 30s, `btcBought` rateado, colateral somente leitura e salvamento não apaga pendente antes de validar.
+- **DCA**: card de venda com FX/preço/data do encerramento, fallback avisado e “valor de hoje”.
+- **E-mails/automações**: semana e tabela em US$; status `ignorado` mantido.
+- **Mobile**: topbar 360px com ícones 34×36 e subtítulo fiscal sem overflow.
+
 ## 2.87.0 · 09/12/2026 — Fiscal/meta por investidor e consolidado
 
 - **Fiscal e meta por investidor**: a visão filtrada usa as compras fiscais, o limite de R$ 35.000 e a meta daquele investidor. A meta ganhou mapa por investidor (`GOALS_BTC_JSON`) e a meta global continua em “Todos”.
