@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '2.86.0',
+  VERSION: '2.86.1',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -4161,6 +4161,13 @@ function adjustCoin(payload) {
     var atual = calculatePosition_(baseAportes, market.btcUsd);
     var qtdAtual = atual.quantityBtc;
     var investorAjuste = investorReq === 'all' ? 'Principal' : investorReq;
+    if (investorReq === 'all') {
+      var invsAjuste = {};
+      todasAportes.forEach(function (t) { invsAjuste[String(t.investor || 'Principal')] = true; });
+      var chavesInvAjuste = Object.keys(invsAjuste);
+      if (chavesInvAjuste.length > 1) throw new Error('Há mais de um investidor. Selecione o investidor para ajustar o BTC.');
+      investorAjuste = chavesInvAjuste[0] || 'Principal';
+    }
 
     var deltaBtc;
     if (payload.targetQty !== undefined && payload.targetQty !== null && String(payload.targetQty) !== '') {
@@ -4464,6 +4471,11 @@ function removeIrpfExtra(id) {
 /** Oculta (ou mostra) uma compra apenas na visão fiscal. */
 function setIrpfHidden(row, hidden) {
   exigirDonoWeb_();
+  var lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try { return setIrpfHidden_(row, hidden); } finally { lock.releaseLock(); }
+}
+function setIrpfHidden_(row, hidden) {
   var arr = lerIrpfHidden_().map(Number);
   var alvo = Number(row);
   var idx = arr.indexOf(alvo);
@@ -4480,9 +4492,13 @@ function setIrpfHidden(row, hidden) {
 /** Restaura todas as compras ocultas na visão fiscal. */
 function limparIrpfHidden() {
   exigirDonoWeb_();
-  salvarIrpfHidden_([]);
-  rebuildIrpfSheet_();
-  return { success: true, message: 'Compras restauradas.', irpfHidden: [] };
+  var lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    salvarIrpfHidden_([]);
+    rebuildIrpfSheet_();
+    return { success: true, message: 'Compras restauradas.', irpfHidden: [] };
+  } finally { lock.releaseLock(); }
 }
 
 /**
@@ -4525,6 +4541,11 @@ function setIrpfFlag(row, flag) {
  */
 function setIrpfPm(value) {
   exigirDonoWeb_();
+  var lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try { return setIrpfPm_(value); } finally { lock.releaseLock(); }
+}
+function setIrpfPm_(value) {
   var props = PropertiesService.getScriptProperties();
   var limpo = String(value === undefined || value === null ? '' : value).trim();
   if (limpo === '') {
@@ -5145,14 +5166,24 @@ function xlsxBlob_(ss) {
       'https://docs.google.com/spreadsheets/d/' + ss.getId() + '/export?format=xlsx',
       { headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true }
     );
-    if (resp.getResponseCode() !== 200) return null;
-    var blob = resp.getBlob();
-    var bytes = blob.getBytes();
-    if (!bytes || bytes.length < 4 || bytes[0] !== 80 || bytes[1] !== 75) return null;
-    return blob.setName('planilha.xlsx');
+    if (resp.getResponseCode() === 200) {
+      var blob = resp.getBlob();
+      var bytes = blob.getBytes();
+      if (bytes && bytes.length > 4 && bytes[0] === 80 && bytes[1] === 75) return blob.setName('planilha.xlsx');
+    }
   } catch (e) {
-    return null;
+    console.warn('Export XLSX por URL falhou: ' + e.message);
   }
+  // Fallback: conversão direta pelo Drive (não depende do endpoint de export).
+  try {
+    var file = DriveApp.getFileById(ss.getId());
+    var b = file.getAs(MimeType.MICROSOFT_EXCEL);
+    var bb = b.getBytes();
+    if (bb && bb.length > 4 && bb[0] === 80 && bb[1] === 75) return b.setName('planilha.xlsx');
+  } catch (e2) {
+    console.warn('Conversão XLSX pelo Drive falhou: ' + e2.message);
+  }
+  return null;
 }
 
 /** Código do projeto: API ou, se falhar, o repositório público. */

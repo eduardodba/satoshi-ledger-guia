@@ -19,6 +19,13 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 2.86.1 · 09/12/2026 — Fechamento do reteste 2.85.0
+
+- **Ajuste BTC em Todos**: com mais de um investidor, bloqueia e pede a seleção do investidor.
+- **Ocultar fiscal**: `setIrpfHidden`, limpar e PM declarado ganharam trava de script.
+- **Backup XLSX**: fallback de conversão pelo Drive quando o export por URL falha.
+- **Modais longos no celular**: ações fixas também no Aave/fiscal, não só em Movimentação.
+
 ## 2.86.0 · 09/12/2026 — Correções do reteste 2.85.0
 
 - **Ajuste BTC**: em “Todos”, com mais de um investidor, bloqueia e pede para escolher o investidor.

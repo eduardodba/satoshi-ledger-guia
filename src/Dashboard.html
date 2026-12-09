@@ -1102,6 +1102,11 @@
       .mobile-add{display:none!important}
       .table-toolbar .primary-btn{display:flex!important;width:100%;justify-content:center;padding:10px 12px}
     }
+      @media(max-width:820px){
+      .modal-box{max-height:calc(100dvh - 20px);overflow:auto}
+      .modal-actions{position:sticky;bottom:0;z-index:4;background:var(--surface);padding:10px 0;margin-top:14px}
+      #aaveModal .av-foot{position:sticky;bottom:0;z-index:4;background:var(--surface)}
+    }
   </style>
 </head>
 <body data-theme="dark">
@@ -4095,6 +4100,9 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   // Só entra aqui o que muda o USO: recurso novo, funcionalidade, regra de
   // cálculo. Ajuste de cor, botão, espaçamento e afins fica no CHANGELOG.
   const NOVIDADES=[
+    {v:'2.86.1',d:'09/12',t:'Fechamento do reteste 2.85.0',b:[
+      'Ajuste de BTC em “Todos” com vários investidores bloqueia e pede a seleção.',
+      'Ocultar fiscal ganhou trava; backup ganhou fallback de XLSX pelo Drive; modais longos têm ações fixas no celular.']},
     {v:'2.86.0',d:'09/12',t:'Correções do reteste 2.85.0',b:[
       'Ajuste de BTC em “Todos” com mais de um investidor agora pede para selecionar o investidor.',
       'Aave: salvar/remover com trava; retry da liquidação tem marcador próprio e conclui IRPF/rebuild.',
