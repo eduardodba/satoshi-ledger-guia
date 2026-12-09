@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '2.88.1',
+  VERSION: '2.89.0',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -288,7 +288,7 @@ function enviarAviso_(canais, textoTelegram, emailOpts, contexto) {
   var detalhe = ctx.detalhe || ((emailOpts && emailOpts.assunto) || nome);
   if (canais && canais.tg && textoTelegram) {
     try {
-      telegramSendMessage_(textoTelegram);
+      telegramSendMessage_(textoTelegram, (emailOpts && emailOpts.botao) || 'Abrir o dashboard', (emailOpts && emailOpts.ctaUrl) || urlDashboard_());
       enviados.push('telegram');
       registrarExecucao_('alerta', job, 'entregue', detalhe, 'Telegram');
     } catch (e) {
@@ -341,7 +341,7 @@ function sendAaveLoanAlert_() {
   var colUsd = col * price;
   var hf = (colUsd * thr / 100) / debt;
   var liqPrice = (debt / (thr / 100)) / col;
-  var queda = liqPrice > 0 ? (1 - liqPrice / price) * 100 : 0;   // % de queda até liquidar
+  var queda = liqPrice > 0 ? Math.max(0, (1 - liqPrice / price) * 100) : 0;   // % de queda até liquidar
 
   if (queda > AAVE_ALERT_MARGIN) {
     return { ok: true, skipped: true, message: 'Margem de ' + queda.toFixed(1) + '% (aviso abaixo de ' + AAVE_ALERT_MARGIN + '%).' };
@@ -361,33 +361,41 @@ function sendAaveLoanAlert_() {
     }
   }
 
-  var pt = function (v, d) { return v.toFixed(d).replace('.', ','); };
-  var texto = '⚠️ <b>RISCO DE LIQUIDAÇÃO · AAVE</b>\n' +
-    '\n' +
-    'Falta <b>' + pt(queda, 1) + '%</b> de queda para a garantia ser liquidada\n' +
-    '(aviso abaixo de ' + AAVE_ALERT_MARGIN + '%)\n' +
-    '\n' +
-    'BTC agora <code>' + formatMoney_(price, 'USD') + '</code> · liquida <code>' + formatMoney_(liqPrice, 'USD') + '</code>\n' +
-    'Health <b>' + pt(hf, 2) + '</b> · LTV <b>' + pt(colUsd > 0 ? (debt / colUsd) * 100 : 0, 1) + '%</b>\n' +
-    'Dívida <code>' + formatMoney_(debt, 'USD') + '</code> · ' + formatMoney_(debt * fx, 'BRL');
-  var enviados = enviarAviso_(canais, texto, {
-    assunto: 'Margem de liquidação em ' + pt(queda, 1) + '%',
-    kicker: 'Empréstimo Aave · margem de segurança',
+  var pt = function (v, d) { return numero_(v, d); };
+  var piorouPp = ultimaQueda > 0 && ultimoDia ? Math.max(0, ultimaQueda - queda) : 0;
+  var thr = cleanNumber_(loan.liqThreshold) || 85;
+  var ltvMax = cleanNumber_(loan.ltvMax) || 81;
+  var ltv = colUsd > 0 ? (debt / colUsd) * 100 : 0;
+  var quitar = Math.max(0, debt - (colUsd * thr / 100) / 1.5);
+  var reforcar = price > 0 ? Math.max(0, ((1.5 * debt / (thr / 100)) - colUsd) / price) : 0;
+  var texto = '⚠️ <b>RISCO DE LIQUIDAÇÃO · AAVE</b>\n\n' +
+    'Faltam <b>' + pt(queda, 1) + '%</b> de queda até liquidar\n' +
+    'aviso abaixo de ' + AAVE_ALERT_MARGIN + '%' + (piorouPp > 0 ? ' · piorou ' + pt(piorouPp, 1) + ' p.p. desde ontem' : '') + '\n\n' +
+    'BTC agora → liquida em: <b>US$ ' + pt(price, 0) + ' → US$ ' + pt(liqPrice, 0) + '</b>\n' +
+    'Health factor: <b>' + pt(hf, 2) + '</b>\n' +
+    'Dívida: <b>US$ ' + pt(debt, 0) + ' · R$ ' + pt(debt * fx, 0) + '</b>\n' +
+    'LTV: <b>' + pt(ltv, 1) + '% · limite ' + pt(ltvMax, 0) + '%</b>\n\n' +
+    '👉 Para voltar a HF 1,50: quite ≈ <b>US$ ' + pt(quitar, 0) + '</b> da dívida <b>ou</b> reforce ≈ <b>' + pt(reforcar, 4) + ' BTC</b> de garantia.';
+  var opts = {
+    assunto: '⚠️ Margem de liquidação Aave em ' + pt(queda, 1) + '%',
+    kicker: 'EMPRÉSTIMO AAVE · MARGEM DE SEGURANÇA',
+    corKicker: '#fb6476',
     titulo: 'Risco de liquidação',
     valor: pt(queda, 1) + '%',
-    sub: 'de queda até a garantia ser liquidada · aviso abaixo de ' + AAVE_ALERT_MARGIN + '%',
-    fundo: '#7f1d1d',
-    corKicker: '#fecaca',
+    corValor: '#fb6476',
+    sub: 'de queda até a garantia ser liquidada · aviso abaixo de ' + AAVE_ALERT_MARGIN + '%' + (piorouPp > 0 ? ' · piorou ' + pt(piorouPp, 1) + ' p.p. desde ontem' : ''),
+    pill: 'Health factor ' + pt(hf, 2),
+    pillBg: 'rgba(251,100,118,.15)', pillCor: '#fb6476',
     linhas: [
-      ['BTC agora', formatMoney_(price, 'USD')],
-      ['Liquida em', formatMoney_(liqPrice, 'USD')],
-      ['Health factor', pt(hf, 2), 0, hf >= 2 ? '#0f9d6e' : '#d92d20'],
-      ['LTV', pt(colUsd > 0 ? (debt / colUsd) * 100 : 0, 1) + '% · limite ' + pt(Number(loan.ltvMax) || 81, 0) + '%'],
-      ['Dívida', formatMoney_(debt, 'USD') + ' · ' + formatMoney_(debt * fx, 'BRL')]
+      ['BTC agora → liquida em', 'US$ ' + pt(price, 0) + ' → US$ ' + pt(liqPrice, 0)],
+      ['Dívida', 'US$ ' + pt(debt, 0) + ' · R$ ' + pt(debt * fx, 0)],
+      ['LTV', pt(ltv, 1) + '% · limite ' + pt(ltvMax, 0) + '%']
     ],
-    nota: 'Dá para reduzir o risco reforçando a garantia (mais WBTC) ou quitando parte da dívida. O aviso se repete de hora em hora se a margem piorar.',
+    acao: 'Para voltar a HF 1,50: quite ≈ <b>US$ ' + pt(quitar, 0) + '</b> da dívida ou reforce ≈ <b>' + pt(reforcar, 4) + ' BTC</b> de garantia. O aviso se repete se a margem piorar.',
+    acaoCor: 'red',
     cta: 'Abrir o dashboard'
-  }, { job: 'aave', nome: 'Alerta de risco Aave', detalhe: 'Margem de liquidação em ' + pt(queda, 1) + '%' });
+  };
+  var enviados = enviarAviso_(canais, texto, opts, { job: 'aave', nome: 'Alerta de risco Aave', detalhe: 'Margem de liquidação em ' + pt(queda, 1) + '%' });
   // Só marca "já avisei" se pelo menos um canal realmente enviou. Se Telegram
   // e e-mail falharem, o próximo ciclo tenta de novo em vez de sumir 7 dias.
   if (!enviados.length) {
@@ -1922,22 +1930,42 @@ function monitorAutomacoes() {
     var novos = jobs.filter(function (j) { return sent[j.id] !== hoje; });
     if (!novos.length) return { ok: true, skipped: true, message: 'Aviso de automação já enviado hoje.' };
 
-    var linhas = novos.map(function (j) {
-      var ultima = j.last ? j.last.whenLabel : 'nunca executou';
-      return '• ' + j.nome + ': ' + j.statusText + ' (última: ' + ultima + ')';
-    });
-    var texto = '<b>₿ SATOSHI LEDGER · AUTOMAÇÃO</b>\n\n' + linhas.join('\n') +
-      '\n\nSó jobs com scheduler configurado entram neste aviso.';
-    var opts = {
-      assunto: 'Automação com problema no Satoshi Ledger',
-      kicker: 'Automações',
-      titulo: 'Automação com problema',
-      valor: novos.length + (novos.length === 1 ? ' job' : ' jobs'),
-      sub: 'verifique a aba Automações',
-      linhas: novos.map(function (j) { return [j.nome, j.statusText + ' · ' + (j.last ? j.last.whenLabel : 'nunca executou')]; }),
-      nota: 'Automações sem scheduler instalado ficam fora deste aviso porque estão desativadas na prática.'
+    var impactoMap = { snapshot:'histórico diário sem atualizar', backup:'sem backup novo do ledger', dca:'alerta de aporte pode não chegar', weekly:'resumo da semana pode não chegar', monthly:'relatório mensal pode não chegar', aave:'risco de liquidação sem monitoramento', halving:'janela do DCA pode ficar desatualizada', aaveDebt:'juros da dívida sem acumular' };
+    var diasSemana = ['domingo','segunda-feira','terça-feira','quarta-feira','quinta-feira','sexta-feira','sábado'];
+    var ultimaTxt = function (j) {
+      if (!j.last || !j.last.when) return 'nunca';
+      var d = new Date(j.last.when);
+      return diasSemana[d.getDay()] + ', ' + Utilities.formatDate(d, getTimeZone_(), 'HH:mm');
     };
-    var enviados = enviarAviso_(canais, texto, opts, { job: 'automacao', nome: 'Falha em automação', detalhe: linhas.join(' | ') });
+    var atrasoTxt = function (j) {
+      if (!j.triggerOk) return 'sem gatilho';
+      if (!j.last) return 'nunca executou';
+      if (j.last.status === 'erro') return 'falhou na última execução';
+      var h = Number(j.ageHours) || 0;
+      return h >= 24 ? 'atrasado há ' + Math.floor(h / 24) + ' dia' + (Math.floor(h / 24) === 1 ? '' : 's') : 'atrasado há ' + Math.max(1, Math.round(h)) + 'h';
+    };
+    var resumo = status.summary || {};
+    var demais = (Number(resumo.green) || 0) + ' de ' + (Number(resumo.total) || 0) + ' ok ✓' + (Number(resumo.yellow) > 0 ? ' · ' + resumo.yellow + ' atrasado' + (resumo.yellow === 1 ? '' : 's') : '');
+    var blocos = novos.map(function (j) {
+      return '<b>' + esc_(j.nome) + '</b> · <b>' + esc_(atrasoTxt(j)) + '</b>\n' +
+        'Última execução: <b>' + esc_(ultimaTxt(j)) + '</b>\n' +
+        'Impacto: <b>' + esc_(impactoMap[j.id] || 'automação parada') + '</b>';
+    }).join('\n\n');
+    var texto = '🛠️ <b>FALHA EM AUTOMAÇÃO</b>\n\n<b>' + novos.length + ' job' + (novos.length === 1 ? '' : 's') + '</b> com problema\n\n' +
+      blocos + '\n\nDemais automações: <b>' + demais + '</b>\n\n👉 Em Configurações → Automações: <b>Executar agora</b> ou <b>Reinstalar gatilhos</b>. Aviso no máximo 1×/dia por job.';
+    var secoes = novos.map(function (j) {
+      return emailCard_(j.nome, emailLinhas_([['Última execução', ultimaTxt(j)], ['Impacto', impactoMap[j.id] || 'automação parada'], ['Situação', atrasoTxt(j)]]));
+    }).join('') + '<div style="margin-top:14px;">' + emailCard_('Demais automações', '<div style="font-size:18px;font-weight:800;color:' + EMAIL_MENSAL.COR.verde + ';">' + demais + '</div>') + '</div>';
+    var opts = {
+      assunto: novos.length === 1 ? 'Automação com problema: ' + novos[0].nome + ' ' + atrasoTxt(novos[0]) : 'Automações com problema: ' + novos.length + ' jobs',
+      kicker: 'AUTOMAÇÕES', corKicker: '#fb6476', titulo: 'Automação com problema',
+      valor: novos.length + (novos.length === 1 ? ' job' : ' jobs'),
+      sub: novos.map(function (j) { return j.nome + ' ' + atrasoTxt(j); }).join(' · '),
+      secoes: secoes,
+      acao: 'Em Configurações → Automações: <b>Executar agora</b> ou <b>Reinstalar gatilhos</b>. Aviso no máximo 1×/dia por job.',
+      cta: 'Abrir Automações', ctaUrl: urlAutomacoes_(), botao: 'Abrir Automações'
+    };
+    var enviados = enviarAviso_(canais, texto, opts, { job: 'automacao', nome: 'Falha em automação', detalhe: novos.map(function (j) { return j.id + ': ' + atrasoTxt(j); }).join(' | ') });
     if (enviados.length) {
       novos.forEach(function (j) { sent[j.id] = hoje; });
       try { props.setProperty('AUTO_ALERT_SENT', JSON.stringify(sent)); } catch (eSave) {}
@@ -4792,31 +4820,45 @@ function buildLiveDcaPlan_() {
 }
 
 /** Mensagem do aporte fixo da semana (em R$ e US$). */
-function dcaWeeklyMessage_(plan, market) {
-  var fx = market.usdBrl || getExchangeRate_();
+function dcaWeeklyMessage_(plan, market, pos) {
+  var fx = cleanNumber_(market.usdBrl) || 1;
+  var preco = cleanNumber_(market.btcUsd);
+  var faltaUsd = Math.max(0, cleanNumber_(plan.suggestedUsd));
+  var faltaBrl = faltaUsd * fx;
+  var doneBrl = cleanNumber_(plan.doneThisWeekUsd) * fx;
+  var caixaApos = Math.max(0, cleanNumber_(plan.cashUsd) - faltaUsd);
+  var semanas = cleanNumber_(plan.weeklyTargetUsd) > 0 ? Math.floor(caixaApos / cleanNumber_(plan.weeklyTargetUsd)) : 0;
+  var semana = (Number(plan.weeksDone) || 0) + 1;
+  var total = Number(plan.totalWeeks) || 0;
+  var pct = total > 0 ? Math.min(100, ((Number(plan.weeksDone) || 0) / total) * 100) : 0;
+  var pm = pos && pos.averagePrice ? Number(pos.averagePrice) : 0;
+  var btcVsPm = pm > 0 && preco > 0 ? (preco / pm - 1) * 100 : null;
+  var pt = function (v, d) { return numero_(v, d); };
   if (plan.weekComplete) {
     return [
-      '<b>₿ SATOSHI LEDGER · APORTE DA SEMANA</b>',
+      '🟠 <b>APORTE DA SEMANA · DCA</b>',
       '',
       '✅ Você já concluiu o aporte desta semana.',
-      'Cota semanal: <code>' + formatMoney_(plan.weeklyTargetUsd * fx, 'BRL') + ' · ' + formatMoney_(plan.weeklyTargetUsd, 'USD') + '</code>',
+      'Cota semanal: <code>R$ ' + pt(plan.weeklyTargetUsd * fx, 0) + ' · US$ ' + pt(plan.weeklyTargetUsd, 0) + '</code>',
       '',
-      'Caixa normal restante: <code>' + formatMoney_(plan.cashUsd * fx, 'BRL') + ' · ' + formatMoney_(plan.cashUsd, 'USD') + '</code>'
+      'Caixa normal restante: <code>US$ ' + pt(plan.cashUsd, 0) + '</code>'
     ].join('\n');
   }
-  return [
-    '<b>₿ SATOSHI LEDGER · APORTE DA SEMANA</b>',
-    '',
-    'Falta aportar esta semana (DCA fixo):',
-    '<b>' + formatMoney_(plan.suggestedUsd * fx, 'BRL') + '</b>  ·  <b>' + formatMoney_(plan.suggestedUsd, 'USD') + '</b>',
-    '≈ <code>' + plan.suggestedBtc.toFixed(8) + ' BTC</code>',
-    (plan.doneThisWeekUsd > 0 ? 'Já aportado nesta semana: <code>' + formatMoney_(plan.doneThisWeekUsd * fx, 'BRL') + '</code>' : null),
-    '',
-    'Caixa normal restante: <code>' + formatMoney_(plan.cashUsd * fx, 'BRL') + ' · ' + formatMoney_(plan.cashUsd, 'USD') + '</code>',
-    'Caixa especial reservado: <code>' + formatMoney_(plan.specialUsd * fx, 'BRL') + ' · ' + formatMoney_(plan.specialUsd, 'USD') + '</code>',
-    '',
-    '<i>Aporte semanal de valor fixo (domingo a sábado).</i>'
-  ].filter(function (l) { return l !== null; }).join('\n');
+  var t = [];
+  t.push('🟠 <b>APORTE DA SEMANA · DCA</b>');
+  t.push('');
+  t.push('Falta aportar <b>R$ ' + pt(faltaBrl, 0) + '</b> · US$ ' + pt(faltaUsd, 0));
+  t.push('≈ <code>' + pt(plan.suggestedBtc, 8) + ' BTC</code> ao preço de agora (US$ ' + pt(preco, 0) + ')');
+  t.push('');
+  t.push('Semana do ciclo: <b>' + semana + ' de ' + total + '</b>');
+  t.push(barra10_(pct));
+  t.push('Já aportado nesta semana: <b>R$ ' + pt(doneBrl, 0) + '</b>');
+  t.push('Caixa normal após o aporte: <b>US$ ' + pt(caixaApos, 0) + (semanas > 0 ? ' · ~' + semanas + ' semanas' : '') + '</b>');
+  t.push('Caixa especial (reservado): <b>US$ ' + pt(plan.specialUsd, 0) + '</b>');
+  if (btcVsPm !== null) t.push('BTC vs seu preço médio: <b>' + pct_(btcVsPm, 1) + (btcVsPm < 0 ? ' abaixo do PM' : ' acima do PM') + '</b>');
+  t.push('');
+  t.push('👉 Registre a compra com origem <b>Caixa</b> até sábado para fechar a semana.');
+  return t.join('\n');
 }
 
 /**
@@ -4854,23 +4896,27 @@ function sendWeeklyDcaAlert_() {
   var market = getMarketSnapshot_();
   var contributions = readContributions_(ss);
   var cash = calculateCash_(contributions, market);
+  var pos = calculatePosition_(contributions, market.btcUsd);
   var plan = buildAccumulationPlan_(market, cash, halving, contributions);
 
   // Dentro da janela, mas sem caixa normal: avisa para registrar o caixa.
   if (plan.reason === 'no-cash' && plan.inWindow) {
     var enviadosSemCaixa = enviarAviso_(canais, [
-      '<b>₿ SATOSHI LEDGER · DCA SEM CAIXA</b>',
+      '🟠 <b>APORTE DA SEMANA · DCA</b>',
       '',
-      'Você está em período de DCA, mas o <b>caixa normal está zerado</b>.',
-      'Cadastre ou ajuste o caixa no dashboard para o aporte da semana.'
+      '⚠️ Você está em período de DCA, mas o <b>caixa normal está zerado</b>.',
+      'Cadastre ou ajuste o caixa no dashboard para o aporte da semana.',
+      '',
+      '👉 Registre o caixa no card de Patrimônio para voltar a aportar.'
     ].join('\n'), {
       assunto: 'DCA sem caixa: ajuste o caixa para aportar',
-      kicker: 'DCA · atenção',
+      kicker: 'DCA · ATENÇÃO',
       titulo: 'Caixa normal zerado',
-      valor: formatMoney_(0, 'USD'),
+      valor: 'US$ 0',
       sub: 'você está em período de DCA, mas não há caixa para o aporte da semana',
-      linhas: [['Caixa normal', formatMoney_(plan.cashUsd || 0, 'USD')], ['Caixa especial', formatMoney_(plan.specialUsd || 0, 'USD')]],
-      nota: 'Ajuste o caixa no card de Patrimônio (lápis) para voltar a ter aporte semanal.'
+      linhas: [['Caixa normal', 'US$ ' + numero_(plan.cashUsd || 0, 0)], ['Caixa especial', 'US$ ' + numero_(plan.specialUsd || 0, 0)]],
+      acao: 'Ajuste o caixa no card de Patrimônio (lápis) para voltar a ter aporte semanal.',
+      cta: 'Abrir o dashboard'
     }, { job: 'dca', nome: 'Alerta de DCA', detalhe: 'Caixa normal zerado' });
     return { success: enviadosSemCaixa.length > 0, sent: enviadosSemCaixa.length > 0, message: enviadosSemCaixa.length ? 'Aviso de caixa vazio enviado.' : 'Nenhum canal entregou o aviso de caixa vazio.' };
   }
@@ -4881,23 +4927,29 @@ function sendWeeklyDcaAlert_() {
     return { skipped: true, message: 'Semana já concluída — alerta não enviado.' };
   }
 
-  var faltam = Math.max(0, Number(plan.weeksRemaining) || 0);
-  var semanas = 'faltam ' + faltam + (faltam === 1 ? ' semana' : ' semanas');
   var fxEmail = cleanNumber_(market && market.usdBrl) || 0;
-  var enviadosDca = enviarAviso_(canais, dcaWeeklyMessage_(plan, market), {
-    assunto: 'Faltam ' + formatMoney_(plan.suggestedUsd, 'USD') + ' para fechar a semana',
-    kicker: 'DCA · ' + semanas,
-    titulo: 'DCA da semana',
-    valor: formatMoney_(plan.suggestedUsd, 'USD'),
-    sub: 'aporte sugerido em dólar · ' + semanas,
+  var faltaBrl = (Number(plan.suggestedUsd) || 0) * fxEmail;
+  var caixaApos = Math.max(0, (Number(plan.cashUsd) || 0) - (Number(plan.suggestedUsd) || 0));
+  var semanasCaixa = Number(plan.weeklyTargetUsd) > 0 ? Math.floor(caixaApos / Number(plan.weeklyTargetUsd)) : 0;
+  var semanaAtual = (Number(plan.weeksDone) || 0) + 1, totalSemanas = Number(plan.totalWeeks) || 0;
+  var pctCiclo = totalSemanas > 0 ? Math.min(100, ((Number(plan.weeksDone) || 0) / totalSemanas) * 100) : 0;
+  var pm = pos && pos.averagePrice ? Number(pos.averagePrice) : 0;
+  var btcVsPm = pm > 0 && Number(market.btcUsd) > 0 ? ((Number(market.btcUsd) / pm) - 1) * 100 : null;
+  var enviadosDca = enviarAviso_(canais, dcaWeeklyMessage_(plan, market, pos), {
+    assunto: 'Faltam ' + formatMoney_(faltaBrl, 'BRL') + ' para fechar a semana do DCA',
+    kicker: 'DCA · SEMANA ' + semanaAtual + ' DE ' + totalSemanas,
+    titulo: 'Aporte da semana',
+    valor: formatMoney_(faltaBrl, 'BRL'),
+    sub: formatMoney_(plan.suggestedUsd, 'USD') + ' · ≈ ' + formatNumber_(plan.suggestedBtc || 0, 8) + ' BTC ao preço de agora (US$ ' + formatMoney_(market.btcUsd, 'USD') + ')',
+    bar: pctCiclo, barLabel: numero_(pctCiclo, 0) + '% do ciclo de compra concluído',
     linhas: [
-      ['Caixa normal', formatMoney_(plan.cashUsd || 0, 'USD')],
-      ['Já aportado nesta semana', formatMoney_(plan.doneThisWeekUsd || 0, 'USD')],
-      ['Falta para fechar a semana', formatMoney_(plan.suggestedUsd, 'USD')],
-      ['Equivale a', formatNumber_(plan.suggestedBtc || 0, 8) + ' BTC']
-    ].concat(fxEmail > 0 ? [['Referência em reais', formatMoney_(plan.suggestedUsd * fxEmail, 'BRL')]] : []),
-    nota: 'O valor principal está em <b>dólar (US$)</b>. Registre como compra com origem <b>Caixa</b> em Movimentações. Se já aportou e não quer repetir, ignore este e-mail.'
-  }, { job: 'dca', nome: 'Alerta de DCA', detalhe: 'Faltam ' + formatMoney_(plan.suggestedUsd, 'USD') });
+      ['Já aportado nesta semana', formatMoney_(plan.doneThisWeekUsd * fxEmail, 'BRL')],
+      ['Caixa normal após o aporte', formatMoney_(caixaApos, 'USD') + (semanasCaixa > 0 ? ' · cobre ~' + semanasCaixa + ' semanas' : '')],
+      ['Caixa especial (reservado)', formatMoney_(plan.specialUsd || 0, 'USD')]
+    ].concat(btcVsPm === null ? [] : [['BTC vs seu preço médio', pct_(btcVsPm, 1) + (btcVsPm < 0 ? ' abaixo do PM' : ' acima do PM'), 0, cor_(btcVsPm)]]),
+    acao: 'Registre a compra com origem Caixa até sábado para fechar a semana. Se já aportou, ignore.',
+    cta: 'Abrir o dashboard'
+  }, { job: 'dca', nome: 'Alerta de DCA', detalhe: 'Faltam ' + formatMoney_(faltaBrl, 'BRL') });
   return { success: enviadosDca.length > 0, sent: enviadosDca.length > 0, message: enviadosDca.length ? 'Aporte da semana enviado.' : 'Nenhum canal entregou o alerta de DCA.' };
 }
 
@@ -4913,64 +4965,73 @@ function sendWeeklySummary_() {
   if (canais.tg && (!config.token || !config.chatId)) canais.tg = false;
   if (!canais.tg && !canais.email) return { skipped: true, message: 'Nenhum canal disponível (Telegram não configurado).' };
 
-  var ss = getSpreadsheet_();
-  var market = getMarketSnapshot_();
-  var contributions = readContributions_(ss);
+  var ss = getSpreadsheet_(), market = getMarketSnapshot_(), contributions = readContributions_(ss);
   var pos = calculatePosition_(contributions, market.btcUsd);
-
-  // variação do patrimônio nos últimos 7 dias (histórico diário)
+  var cash = calculateCash_(contributions, market);
+  var fx = cleanNumber_(market.usdBrl) || 1;
+  var patrimonioUsd = pos.marketValueUsd + cash.balanceUsd;
   var diario = readDailyHistory_(ss);
-  var semanaAtras = diario.length ? diario[Math.max(0, diario.length - 8)] : null;
-  var base = semanaAtras ? Number(semanaAtras.balanceUsd) : 0;
-  var varPct = base > 0 ? (pos.marketValueUsd / base - 1) * 100 : null;
+  var antigo = diario.length ? diario[Math.max(0, diario.length - 8)] : null;
+  var baseUsd = antigo ? Number(antigo.balanceUsd) + caixaAte_(contributions, antigo.date) : 0;
+  var hoje = toIsoDate_(new Date()), limite = toIsoDate_(new Date(Date.now() - 7 * 86400000));
+  var semana = contributions.filter(function (c) { return c.date >= limite && c.date <= hoje && !c.isAdjustment && !c.isCoinAdjustment && c.amountUsd > 0; });
+  var externos = semana.filter(function (c) { return normalizeOrigin_(c.origin) === 'Novo'; });
+  var fluxoUsd = externos.reduce(function (a, c) { return a + c.amountUsd; }, 0);
+  var ret = baseUsd > 0 ? retornoDoMes_(
+    { date: antigo.date, balanceUsd: baseUsd, balanceBrl: baseUsd * (antigo.balanceUsd > 0 ? antigo.balanceBrl / antigo.balanceUsd : fx) },
+    { date: hoje, balanceUsd: patrimonioUsd, balanceBrl: patrimonioUsd * fx }, externos) : { brl: 0 };
+  var varPct = Number(ret.brl) || 0;
+  var valorizacaoUsd = patrimonioUsd - baseUsd - fluxoUsd;
+  var btcVar = antigo && Number(antigo.btcPrice) > 0 ? (Number(market.btcUsd) / Number(antigo.btcPrice) - 1) * 100 : 0;
+  var vendas = contributions.filter(function (c) { return c.date >= limite && c.date <= hoje && !c.isAdjustment && !c.isCoinAdjustment && (c.amountUsd < 0 || c.quantity < 0); });
+  var vendidoUsd = vendas.reduce(function (a, c) { return a + Math.abs(c.amountUsd); }, 0);
+  var aportado = semana.reduce(function (a, c) { return a + Number(c.amountUsd); }, 0);
+  var plan = null;
+  try { plan = buildAccumulationPlan_(market, cash, getCachedHalvingData_(), contributions); } catch (ePlan) {}
+  var faltaBrl = plan ? Math.max(0, Number(plan.suggestedUsd) || 0) * fx : 0;
+  var dcaTxt = '';
+  if (plan && plan.active) dcaTxt = plan.weekComplete ? 'semana concluída ✓' : 'faltam R$ ' + numero_(faltaBrl, 0);
+  else if (plan && plan.reason === 'no-cash') dcaTxt = 'sem caixa';
+  var frase = '';
+  if (plan && plan.active && !plan.weekComplete) frase = 'Falta o aporte da semana para fechar o DCA.';
+  else if (semana.length) frase = varPct >= btcVar ? 'Semana no plano: aporte feito e carteira acima do BTC pelos aportes.' : 'Semana no plano: aporte feito; a diferença para o BTC é o caixa parado e o momento da compra.';
+  else frase = 'Sem aporte nesta semana: a carteira acompanhou o BTC, descontado o caixa parado.';
+  var diff = varPct - btcVar;
+  var pt = function (v, d) { return numero_(v, d); };
 
-  // aportes dos últimos 7 dias
-  var hoje = toIsoDate_(new Date());
-  var limite = toIsoDate_(new Date(Date.now() - 7 * 86400000));
-  var semana = contributions.filter(function (c) {
-    return c.date >= limite && c.date <= hoje && !c.isAdjustment && !c.isCoinAdjustment && c.amountUsd > 0;
-  });
-  var aportado = semana.reduce(function (s2, c) { return s2 + Number(c.amountUsd); }, 0);
-
-  // status do DCA
-  var dcaTxt = 'fora da janela';
-  try {
-    var cash = calculateCash_(contributions, market);
-    var plan = buildAccumulationPlan_(market, cash, getCachedHalvingData_(), contributions);
-    if (plan.active) {
-      dcaTxt = plan.weekComplete ? 'semana concluída ✓' : 'faltam ' + formatMoney_(plan.suggestedUsd, 'USD');
-    } else if (plan.reason === 'no-cash') {
-      dcaTxt = 'sem caixa';
-    }
-  } catch (e) {}
-
-  var linhas = [
-    '<b>₿ SATOSHI LEDGER · RESUMO DA SEMANA</b>',
-    '',
-    'Patrimônio: <b>' + formatMoney_(pos.marketValueUsd, 'USD') + '</b>' + (varPct === null ? '' : '  (' + (varPct >= 0 ? '+' : '') + varPct.toFixed(1) + '% na semana)'),
-    'BTC: <code>' + pos.quantityBtc.toFixed(8) + '</code> · PM <code>' + formatMoney_(pos.averagePrice, 'USD') + '</code>',
-    '',
-    'Aportado na semana: <b>' + formatMoney_(aportado, 'USD') + '</b>' + (semana.length ? ' em ' + semana.length + (semana.length === 1 ? ' aporte' : ' aportes') : ''),
-    'DCA: ' + dcaTxt
+  var tg = [
+    '📊 <b>RESUMO DA SEMANA</b>', '',
+    '<b>US$ ' + pt(patrimonioUsd, 2) + '</b> <b>' + pct_(varPct, 1) + ' na semana</b>',
+    'R$ ' + pt(patrimonioUsd * fx, 2) + ' · ' + pt(pos.quantityBtc, 8) + ' BTC · PM US$ ' + pt(pos.averagePrice, 2), '',
+    'Aportado na semana: <b>US$ ' + pt(aportado, 2) + (semana.length ? ' em ' + semana.length + ' aporte' + (semana.length === 1 ? '' : 's') : '') + '</b>',
+    'Valorização da posição: <b>' + (valorizacaoUsd >= 0 ? '+' : '−') + 'US$ ' + pt(Math.abs(valorizacaoUsd), 2) + '</b>',
+    'Bitcoin na semana: <b>' + pct_(btcVar, 1) + '</b> · você <b>' + pct_(varPct, 1) + '</b>'
   ];
-  var enviadosSemana = enviarAviso_(canais, linhas.join('\n'), {
-    assunto: 'Sua semana: ' + formatMoney_(pos.marketValueUsd, 'USD') + (varPct === null ? '' : ' (' + (varPct >= 0 ? '+' : '') + formatNumber_(varPct, 1) + '%)'),
-    kicker: 'Resumo semanal',
-    titulo: 'A semana em números',
-    valor: formatMoney_(pos.marketValueUsd, 'USD'),
-    sub: 'patrimônio agora' + (varPct === null ? '' : ' · ' + (varPct >= 0 ? '+' : '') + formatNumber_(varPct, 1) + '% na semana'),
-    pill: varPct === null ? '' : (varPct >= 0 ? '+' : '') + formatNumber_(varPct, 1) + '%',
-    pillBg: (varPct || 0) >= 0 ? 'rgba(15,157,110,.18)' : 'rgba(217,45,32,.18)',
-    pillCor: (varPct || 0) >= 0 ? '#43dda7' : '#ff9186',
-    linhas: [
-      ['Aportado na semana', formatMoney_(aportado, 'USD') + (semana.length ? ' em ' + semana.length + (semana.length === 1 ? ' aporte' : ' aportes') : '')],
-      ['Posição', Number(pos.quantityBtc).toFixed(8) + ' BTC'],
-      ['Preço médio', formatMoney_(pos.averagePrice, 'USD')],
-      ['DCA', dcaTxt]
-    ],
-    nota: 'O resumo completo fica no dashboard, em Movimentações e nos gráficos.'
-  }, { job: 'weekly', nome: 'Resumo semanal', detalhe: 'Sua semana' });
-  return { success: enviadosSemana.length > 0, sent: enviadosSemana.length > 0, message: enviadosSemana.length ? 'Resumo semanal enviado.' : 'Nenhum canal entregou o resumo semanal.' };
+  if (dcaTxt) tg.push('DCA: <b>' + dcaTxt + '</b>');
+  tg.push('Vendas na semana: <b>' + (vendas.length ? 'R$ ' + pt(vendidoUsd * fx, 0) : 'nenhuma') + '</b>');
+  tg.push('', frase);
+  var emailOpts = {
+    assunto: 'Sua semana: US$ ' + pt(patrimonioUsd, 2) + ' (' + pct_(varPct, 1) + ')',
+    kicker: 'RESUMO SEMANAL', titulo: 'A semana em números',
+    valor: 'US$ ' + pt(patrimonioUsd, 2),
+    sub: 'R$ ' + pt(patrimonioUsd * fx, 2) + ' · ' + pt(pos.quantityBtc, 8) + ' BTC · PM US$ ' + pt(pos.averagePrice, 2),
+    pill: pct_(varPct, 1) + ' na semana',
+    pillBg: varPct >= 0 ? 'rgba(32,201,151,.15)' : 'rgba(251,100,118,.15)', pillCor: cor_(varPct),
+    linhas: (function () {
+      var ls = [
+        ['Aportado na semana', 'US$ ' + pt(aportado, 2) + (semana.length ? ' em ' + semana.length + ' aporte' + (semana.length === 1 ? '' : 's') : '')],
+        ['Valorização da posição', (valorizacaoUsd >= 0 ? '+' : '−') + 'US$ ' + pt(Math.abs(valorizacaoUsd), 2), 0, cor_(valorizacaoUsd)],
+        ['Bitcoin na semana', pct_(btcVar, 1) + ' · você ' + pct_(varPct, 1)]
+      ];
+      if (dcaTxt) ls.push(['DCA', dcaTxt]);
+      ls.push(['Vendas na semana', vendas.length ? 'R$ ' + pt(vendidoUsd * fx, 0) : 'nenhuma']);
+      return ls;
+    })(),
+    acao: frase,
+    cta: 'Abrir o dashboard'
+  };
+  var enviados = enviarAviso_(canais, tg.join('\n'), emailOpts, { job: 'weekly', nome: 'Resumo semanal', detalhe: 'Sua semana' });
+  return { success: enviados.length > 0, sent: enviados.length > 0, message: enviados.length ? 'Resumo semanal enviado.' : 'Nenhum canal entregou o resumo semanal.' };
 }
 
 /** Confirmação curta no Telegram a cada movimentação registrada (opcional). */
@@ -4978,32 +5039,70 @@ function notificarAporte_(contributions, item) {
   try {
     var canais = avisoCanais_('aportes');
     if (!canais.algum) return;
-    var market = getMarketSnapshot_();
+    var market = getMarketSnapshot_(), fx = cleanNumber_(market.usdBrl) || 1;
+    var previous = contributions.filter(function (c) { return Number(c.row) !== Number(item.row); });
+    var posAntes = calculatePosition_(previous, market.btcUsd);
     var pos = calculatePosition_(contributions, market.btcUsd);
+    var cash = calculateCash_(contributions, market);
+    var special = getSpecialCashUsd_();
+    var cashNormal = Math.max(0, Number(cash.balanceUsd) - special);
+    var plan = null;
+    try { plan = buildAccumulationPlan_(market, cash, getCachedHalvingData_(), contributions); } catch (ePlan) {}
+    var semanas = plan && Number(plan.weeklyTargetUsd) > 0 ? Math.floor(cashNormal / Number(plan.weeklyTargetUsd)) : 0;
+    var patrimonio = pos.marketValueUsd + Number(cash.balanceUsd);
     var venda = Number(item.amountUsd) < 0;
-    enviarAviso_(canais, [
-      '<b>₿ SATOSHI LEDGER · ' + (venda ? 'VENDA REGISTRADA' : 'APORTE REGISTRADO') + '</b>',
-      '',
-      (venda ? '−' : '+') + formatMoney_(Math.abs(item.amountUsd), 'USD') + '  ·  <code>' + Math.abs(item.quantity).toFixed(8) + ' BTC</code>',
-      'Preço: <code>' + formatMoney_(item.priceUsd, 'USD') + '</code>',
-      '',
-      'Novo patrimônio: <b>' + formatMoney_(pos.marketValueUsd, 'USD') + '</b>'
-    ].join('\n'), {
-      assunto: (venda ? 'Venda registrada: ' : 'Aporte registrado: ') + formatMoney_(Math.abs(item.amountUsd), 'USD'),
-      kicker: 'Movimentação registrada',
-      titulo: venda ? 'Venda registrada' : 'Aporte registrado',
-      valor: formatMoney_(Math.abs(item.amountUsd), 'USD'),
-      sub: (venda ? 'venda' : 'compra') + ' · ' + String(item.date || '').split('-').reverse().join('/') + ' · ' + Math.abs(Number(item.quantity) || 0).toFixed(8) + ' BTC',
-      linhas: [
-        ['Preço por BTC', formatMoney_(item.priceUsd, 'USD')],
-        ['Novo preço médio', formatMoney_(pos.averagePrice, 'USD')],
-        ['Posição agora', Number(pos.quantityBtc).toFixed(8) + ' BTC']
-      ],
-      nota: 'Se lançou por engano, edite ou exclua em <b>Movimentações</b> — o histórico se recalcula sozinho.'
-    }, { job: 'aportes', nome: 'Confirmação de aporte', detalhe: (venda ? 'Venda registrada' : 'Aporte registrado') + ' · ' + formatMoney_(Math.abs(item.amountUsd), 'USD') });
-  } catch (e) {
-    console.warn('notificarAporte_ falhou: ' + e.message);
-  }
+    var qtd = Math.abs(Number(item.quantity) || 0);
+    var valorUsd = Math.abs(Number(item.amountUsd) || 0);
+    var valorBrl = valorUsd * (cambialDaLinha_(item, fx) || fx);
+    var origem = normalizeOrigin_(item.origin);
+    var pmA = Number(posAntes.averagePrice) || 0, pmD = Number(pos.averagePrice) || 0;
+    var seta = pmD > pmA + 1e-9 ? ' ▲' : pmD < pmA - 1e-9 ? ' ▼' : '';
+    var meta = getGoalBtc_() > 0 ? getGoalBtc_() : 1;
+    var pctMeta = meta > 0 ? Math.min(100, pos.quantityBtc / meta * 100) : 0;
+    var mes = String(item.date || '').slice(0, 7);
+    var vendidoMes = contributions.filter(function (c) { return String(c.date).slice(0, 7) === mes && !c.isAdjustment && !c.isCoinAdjustment && (c.amountUsd < 0 || c.quantity < 0); })
+      .reduce(function (a, c) { return a + Math.abs(c.amountUsd) * cambialDaLinha_(c, fx); }, 0);
+    var pt = function (v, d) { return numero_(v, d); };
+    var t = [];
+    t.push('✅ <b>' + (venda ? 'VENDA REGISTRADA' : 'APORTE REGISTRADO') + '</b>');
+    t.push('');
+    t.push('<b>' + (venda ? '−' : '+') + 'US$ ' + pt(valorUsd, 2) + '</b> · R$ ' + pt(valorBrl, 2));
+    t.push('<code>' + (venda ? '−' : '+') + pt(qtd, 8) + ' BTC</code> a US$ ' + pt(item.priceUsd, 2) + ' (origem: ' + esc_(origem || 'Novo') + ')');
+    t.push('');
+    t.push('Preço médio: <b>US$ ' + pt(pmA, 2) + ' → US$ ' + pt(pmD, 2) + '</b>' + seta);
+    t.push('Posição agora: <b>' + pt(pos.quantityBtc, 8) + ' BTC</b>');
+    t.push('Patrimônio: <b>US$ ' + pt(patrimonio, 2) + '</b>');
+    if (venda) {
+      t.push('Caixa normal agora: <b>US$ ' + pt(cashNormal, 2) + '</b>');
+      t.push('Vendas no mês: <b>R$ ' + pt(vendidoMes, 0) + ' de R$ 35.000</b> · ' + (vendidoMes > 35000 ? 'acima da isenção' : 'dentro da isenção'));
+    } else {
+      t.push('Caixa normal restante: <b>US$ ' + pt(cashNormal, 2) + (semanas > 0 ? ' · ~' + semanas + ' semanas de DCA' : '') + '</b>');
+    }
+    t.push('Meta ' + pt(meta, 2) + ' BTC: <b>' + pt(pctMeta, 1) + '%</b>');
+    t.push(barra10_(pctMeta));
+    var fechou = !venda && plan && plan.weekComplete;
+    t.push('');
+    t.push((fechou ? 'Semana do DCA fechada ✓ · ' : '') + 'Lançou errado? Edite em Movimentações.');
+    var linhas = [
+      ['Preço médio', 'US$ ' + pt(pmA, 2) + ' → US$ ' + pt(pmD, 2) + seta],
+      ['Posição agora', pt(pos.quantityBtc, 8) + ' BTC'],
+      ['Patrimônio', 'US$ ' + pt(patrimonio, 2)],
+      venda ? ['Caixa normal agora', 'US$ ' + pt(cashNormal, 2)] : ['Caixa normal restante', 'US$ ' + pt(cashNormal, 2) + (semanas > 0 ? ' · ~' + semanas + ' semanas de DCA' : '')],
+      ['Meta ' + pt(meta, 2) + ' BTC', pt(pctMeta, 1) + '%']
+    ];
+    if (venda) linhas.splice(4, 0, ['Vendas no mês', 'R$ ' + pt(vendidoMes, 0) + ' de R$ 35.000 · ' + (vendidoMes > 35000 ? 'acima da isenção' : 'dentro da isenção'), 0, vendidoMes > 35000 ? '#fb6476' : '#20c997']);
+    enviarAviso_(canais, t.join('\n'), {
+      assunto: (venda ? 'Venda registrada: ' : 'Aporte registrado: ') + 'US$ ' + pt(valorUsd, 2),
+      kicker: 'MOVIMENTAÇÃO REGISTRADA',
+      titulo: venda ? 'Venda registrada ✓' : 'Aporte registrado ✓',
+      valor: (venda ? '−' : '+') + 'US$ ' + pt(valorUsd, 2),
+      sub: 'R$ ' + pt(valorBrl, 2) + ' · ' + (venda ? '−' : '+') + pt(qtd, 8) + ' BTC a US$ ' + pt(item.priceUsd, 2) + ' · origem ' + esc_(origem || 'Novo'),
+      bar: pctMeta, barLabel: pt(pctMeta, 1) + '% da meta de ' + pt(meta, 2) + ' BTC',
+      linhas: linhas,
+      acao: (fechou ? 'Semana do DCA fechada ✓ · ' : '') + 'Lançou errado? Edite em Movimentações, o histórico se recalcula sozinho.',
+      cta: 'Abrir o dashboard'
+    }, { job: 'aportes', nome: 'Confirmação de aporte', detalhe: (venda ? 'Venda registrada' : 'Aporte registrado') + ' · US$ ' + pt(valorUsd, 2) });
+  } catch (e) { console.warn('notificarAporte_ falhou: ' + e.message); }
 }
 
 /**
@@ -5100,13 +5199,17 @@ function sendMonthlyReport(mes) {
   }
 }
 
-function telegramSendMessage_(text) {
-  telegramRequest_('sendMessage', {
+function telegramSendMessage_(text, buttonText, buttonUrl) {
+  var payload = {
     chat_id: getTelegramConfig_().chatId,
     text: text,
     parse_mode: 'HTML',
     disable_web_page_preview: true
-  }, true);
+  };
+  if (buttonText && buttonUrl) {
+    payload.reply_markup = { inline_keyboard: [[{ text: String(buttonText), url: String(buttonUrl) }]] };
+  }
+  telegramRequest_('sendMessage', payload, true);
 }
 
 function telegramRequest_(method, payload, asJson) {

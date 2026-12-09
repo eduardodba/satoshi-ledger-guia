@@ -19,6 +19,16 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 2.89.0 · 09/12/2026 — Notificações aprovadas
+
+- **Relatório mensal (e-mail e Telegram)**: KPIs 2×2, decomposição que fecha, movimentações com badge, DCA, isenção, caixa, carteira × Bitcoin, Aave e meta; só dados do mês fechado.
+- **DCA semanal**: R$ como valor principal, semana do ciclo, barra, caixa após o aporte em semanas, BTC vs PM.
+- **Resumo semanal**: patrimônio posição + caixa, Dietz de 7 dias, valorização, BTC × você, vendas e frase de leitura.
+- **Confirmação**: PM antes → depois, posição, patrimônio, caixa em semanas, meta com barra e isenção na venda.
+- **Aave**: piora em p.p. e ação calculada para voltar a HF 1,50.
+- **Automação**: impacto por job, tempo de atraso, demais ok e botão `?view=automacoes`.
+- **Visual**: e-mails escuros de 640px, sem imagens, cards empilháveis; Telegram com botão inline e barras ▰▱.
+
 ## 2.88.1 · 09/12/2026 — Fechamento do reteste 2.88.0
 
 - **Ocultas por investidor**: contador e “restaurar” usam `IRPF_HIDDEN_MAP` na visão filtrada.

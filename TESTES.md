@@ -1,6 +1,6 @@
 # Bateria de testes — Satoshi Ledger
 
-**Versão alvo:** 2.88.1  
+**Versão alvo:** 2.89.0  
 **Última atualização:** 09/12/2026  
 **Tipo:** roteiro manual e semi-automatizado, para projeto de teste com dados fictícios.  
 **Estado:** documento de planejamento. Nenhum teste abaixo foi executado na criação deste arquivo.
@@ -165,7 +165,7 @@ Observações:
 |---|---|---|---|---|---|
 | T-1.01 | P0 | R | Cópia de teste | Copiar a planilha de produção para “Satoshi Ledger — TESTE”. Confirmar que o script está vinculado à cópia. | Produção intacta; cópia abre com os dados. |
 | T-1.02 | P0 | R | Backup inicial | Menu → Fazer backup agora. Abrir a pasta Backup. | Zip do dia criado; contém `dados.json`, `propriedades.json`, `planilha.xlsx` e código. |
-| T-1.03 | P0 | S | Versão e ambiente | Conferir `APP.VERSION`, web app e commit. | Versão `2.88.1`; link de teste; acesso “Somente eu”. |
+| T-1.03 | P0 | S | Versão e ambiente | Conferir `APP.VERSION`, web app e commit. | Versão `2.89.0`; link de teste; acesso “Somente eu”. |
 | T-1.04 | P0 | F | Abas obrigatórias | Conferir Aportes, Histórico Diário, Histórico Mensal, Moedas, IRPF, Aave Histórico, Execuções. | Todas existem; cabeçalhos legíveis; sem linhas quebradas. |
 | T-1.05 | P0 | F | Gatilhos | Abrir Configurações → Automações. Conferir a lista. | 7 jobs: Snapshot, Backup, DCA, Resumo semanal, Relatório mensal, Aave e Cotação do halving. |
 | T-1.06 | P0 | F | Gatilho do halving | Conferir o card “Cotação do halving”. | Agenda “A cada 15 min”; último status; sem botão “Executar agora”. |
@@ -820,6 +820,25 @@ Suspeita (arquivo/função):
 | T-27.02 | P0 | D | Editar extra fiscal em Todos | Extra de B; abrir em Todos e salvar. | Investidor B preservado; campo preenchido. |
 | T-27.03 | P0 | D | Retry Especial | Falhar antes/depois do débito da reserva. | Reserva debitada uma única vez. |
 | T-27.04 | P0 | R | Backup com Cotacao curto | Executar backup e validar. | Código íntegro; sem “código incompleto”. |
+
+
+
+---
+
+## 28. Notificações aprovadas — **NOVO**
+
+| ID | Pri. | Tipo | Cenário | Passos | Esperado |
+|---|---|---|---|---|---|
+| T-28.01 | P0 | N | Mensal e-mail | Fechar mês com aporte, venda, DCA, Aave e meta. | KPIs, decomposição fechando, movs, DCA, isenção, caixa, BTC, Aave e meta; tema escuro 640px. |
+| T-28.02 | P0 | N | Mensal Telegram | Mesmo mês. | Ordem do roteiro; botão inline; barras ▰▱; sem histórico/previsão. |
+| T-28.03 | P0 | N | DCA Telegram/e-mail | Semana pendente com caixa. | R$ principal, US$ ao lado, semana, caixa em semanas, BTC vs PM. |
+| T-28.04 | P0 | N | Semanal Telegram/e-mail | 7 dias com aporte e venda. | Patrimônio posição+caixa, Dietz, valorização, BTC × você, vendas, frase. |
+| T-28.05 | P0 | N | Confirmação compra | Registrar compra. | PM antes→depois, posição, patrimônio, caixa, meta/barra, botão. |
+| T-28.06 | P0 | N | Confirmação venda | Registrar venda. | Espelho + vendas no mês/isenção. |
+| T-28.07 | P0 | N | Aave | Margem abaixo do limite. | Piora em p.p., quitar/reforçar HF 1,50, botão. |
+| T-28.08 | P0 | N | Automação | Job atrasado. | Impacto, última execução, demais ok, botão `?view=automacoes`. |
+| T-28.09 | P1 | U | E-mail mobile | Abrir e-mails em 360px. | Cards empilham; sem corte; sem imagem externa. |
+| T-28.10 | P1 | U | Telegram botão | Abrir qualquer aviso. | Botão inline abre o dashboard/automações; sem link solto. |
 
 
 ---
