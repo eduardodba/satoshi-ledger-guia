@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '2.76.7',
+  VERSION: '2.76.8',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -1542,9 +1542,9 @@ function getDashboardData() {
   var market = getMarketSnapshot_();
   var contributions = readContributions_(ss);
   var daily = readDailyHistory_(ss);
-  // A mesma estimativa usada no plano do DCA é a que vai para a tela. Sem
-  // force/cascata no cliente, a janela não pisca na primeira carga.
-  var halving = getHalvingData(false);
+  // A mesma estimativa usada no plano do DCA é a que vai para a tela.
+  // Sem rede aqui: usa o cache/fallback; a janela não pisca e a carga não espera.
+  var halving = getCachedHalvingData_();
   var cash = calculateCash_(contributions, market);
   cash.specialUsd = getSpecialCashUsd_(cash.balanceUsd);
   cash.normalUsd = Math.max(0, cash.balanceUsd - cash.specialUsd);
@@ -1679,34 +1679,24 @@ function getMarketSnapshot_() {
   // Fonte live primeiro: a aba Moedas é manual e pode estar velha. Ela vira
   // fallback (marcado) apenas quando a API não responde ou devolve valor fora
   // de uma faixa mínima de sanidade.
-  var live = [];
   try {
-    live = fetchJsonAll_([
-      'https://api.coinbase.com/v2/prices/BTC-USD/spot',
-      'https://api.coinbase.com/v2/exchange-rates?currency=USD'
-    ]);
-  } catch (eLive) {
-    console.warn('Coinbase indisponível: ' + eLive.message);
-  }
-
-  var spot = live[0];
-  if (spot && spot.ok) {
-    var liveBtc = cleanNumber_(spot.data.data.amount);
+    var spot = fetchJson_('https://api.coinbase.com/v2/prices/BTC-USD/spot');
+    var liveBtc = cleanNumber_(spot.data.amount);
     if (saneBtc(liveBtc)) { btcUsd = liveBtc; addSource('Coinbase'); }
-  } else {
-    console.warn('Coinbase BTC/USD indisponível: ' + ((spot && spot.error) || 'sem resposta'));
+  } catch (e) {
+    console.warn('Coinbase BTC/USD indisponível: ' + e.message);
   }
   if (!btcUsd && saneBtc(sheetBtc)) {
     btcUsd = sheetBtc;
     addSource('Planilha (fallback)');
   }
 
-  var rates = live[1];
-  if (rates && rates.ok) {
-    var liveFx = cleanNumber_(rates.data.data.rates.BRL);
+  try {
+    var rates = fetchJson_('https://api.coinbase.com/v2/exchange-rates?currency=USD');
+    var liveFx = cleanNumber_(rates.data.rates.BRL);
     if (saneFx(liveFx)) { usdBrl = liveFx; addSource('Coinbase'); }
-  } else {
-    console.warn('Coinbase USD/BRL indisponível: ' + ((rates && rates.error) || 'sem resposta'));
+  } catch (e2) {
+    console.warn('Coinbase USD/BRL indisponível: ' + e2.message);
   }
   if (!usdBrl && saneFx(sheetUsdBrl)) {
     usdBrl = sheetUsdBrl;

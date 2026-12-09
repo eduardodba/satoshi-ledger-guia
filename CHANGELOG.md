@@ -19,6 +19,13 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 2.76.8 · 09/12/2026 — Primeira remoção Aave e carga
+
+- **Cadastrar o Aave não faz mais refresh completo**: o empréstimo é atualizado na tela com a resposta do save; a primeira remoção logo depois não fica na fila de um dashboard inteiro.
+- **Halving em cache/fallback na carga**: o dashboard não espera a consulta externa de halving para abrir; a mesma estimativa alimenta o plano e a tela.
+- **Cotações sem `fetchAll`**: BTC/USD e USD/BRL voltam a ser duas chamadas com timeout de 8s; uma resposta travada não prende a carga por 60s.
+- A remoção Aave continua otimista: tela imediata e gravação em segundo plano.
+
 ## 2.76.7 · 09/12/2026 — Rebuild incremental e remoção Aave
 
 - **Rebuild incremental**: salvar/editar/excluir recalcula o Histórico Diário só a partir da data afetada, não do início. Uma compra de hoje reescreve ~1 dia; uma retroativa, do dia dela em diante.

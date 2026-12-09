@@ -2492,7 +2492,13 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
       rateSource:rateEl.dataset.source||'',
       rateUpdatedAt:rateEl.dataset.updatedAt||''};
     btn.disabled=true;const old=btn.textContent;btn.textContent='Salvando…';
-    try{const res=await gas('saveAaveLoan',payload);toast(res.message||'Empréstimo salvo.');closeModal('aaveModal');await refreshData(false)}
+    try{
+      const res=await gas('saveAaveLoan',payload);
+      toast(res.message||'Empréstimo salvo.');
+      if(res&&res.aaveLoan)state.data.aaveLoan=res.aaveLoan;
+      closeModal('aaveModal');
+      renderAave();renderTrades();
+    }
     catch(e){toast(e.message,'error')}finally{btn.disabled=false;btn.textContent=old}
   }
 
@@ -3751,6 +3757,11 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   // Só entra aqui o que muda o USO: recurso novo, funcionalidade, regra de
   // cálculo. Ajuste de cor, botão, espaçamento e afins fica no CHANGELOG.
   const NOVIDADES=[
+    {v:'2.76.8',d:'09/12',t:'Primeira remoção Aave e carga',b:[
+      'Cadastrar o empréstimo Aave não dispara mais refresh completo; a primeira remoção logo em seguida é instantânea.',
+      'A abertura do dashboard usa a estimativa de halving em cache/fallback, sem esperar rede.',
+      'Cotações BTC/dólar com timeout de 8s e sem o fetchAll que podia prender a carga.',
+      'A remoção Aave atualiza a tela na hora e a gravação segue em segundo plano.']},
     {v:'2.76.7',d:'09/12',t:'Rebuild incremental e remoção Aave',b:[
       'Salvar/excluir agora recalcula o histórico só a partir da data afetada, não o histórico inteiro.',
       'A remoção de aporte/empréstimo Aave atualiza a tela na hora; a gravação segue em segundo plano.',
