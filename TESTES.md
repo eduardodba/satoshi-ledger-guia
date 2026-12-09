@@ -1,6 +1,6 @@
 # Bateria de testes — Satoshi Ledger
 
-**Versão alvo:** 2.81.2  
+**Versão alvo:** 2.81.3  
 **Última atualização:** 09/12/2026  
 **Tipo:** roteiro manual e semi-automatizado, para projeto de teste com dados fictícios.  
 **Estado:** documento de planejamento. Nenhum teste abaixo foi executado na criação deste arquivo.
@@ -402,6 +402,9 @@ Observações:
 | T-10.14 | P2 | F | Fechar/reabrir rápido | Abrir/fechar 5 vezes. | Sem chamadas duplicadas; sem modal preso. |
 | T-10.15 | P1 | F | Meta manual/auto | Salvar 0,25 BTC; voltar para automática; olhar medidor. | Medidor muda na hora; se só mudar após recarregar, registrar 3d (cosmético). |
 | T-10.16 | P1 | F | Testar com config da tela | Alterar um canal sem salvar; clicar Testar. | Teste usa a configuração da tela, não a salva; se usar a salva, registrar 3b residual. |
+| T-10.18 | P1 | U | Automações em lista | Abrir Automações. | Sem cards; linhas compactas; último status por gatilho/alerta com dia/hora e descrição. |
+| T-10.19 | P1 | U | Token/Chat lado a lado | Abrir Notificações. | Campos lado a lado; sem linha “Configurado”. |
+| T-10.20 | P2 | U | Scrollbar | Rolar Configurações até o fim. | Barra com folga; não cobre o texto da direita. |
 | T-10.17 | P1 | S | Cache com valores | Inspecionar `localStorage` após abrir Automações. | Sem histórico financeiro/valores; expiração de 1h. |
 
 ---

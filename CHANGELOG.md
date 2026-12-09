@@ -19,6 +19,13 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 2.81.3 · 09/12/2026 — Configurações mais limpas
+
+- **Automações em lista**: cada gatilho/alerta vira uma linha compacta, sem cards.
+- **Último status por gatilho/alerta**: nome, agenda, status, dia/hora e descrição; sem histórico de 20 linhas.
+- **Token e Chat ID lado a lado**, sem a linha “Configurado ✓”.
+- **Scrollbar com folga** do texto da direita nas Configurações.
+
 ## 2.81.2 · 09/12/2026 — Vendas do mês no resumo
 
 - O card separado de vendas do mês saiu; o total agora fica na trilha do resumo, ao lado do Caixa.

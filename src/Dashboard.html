@@ -165,13 +165,18 @@
     .nt-fields label{font-size:8.5px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:var(--muted)}
     .nt-fields input{width:100%;padding:9px 11px;border-radius:9px;border:1px solid var(--border);background:var(--surface-2);color:var(--text);font-size:12px;font-family:inherit}
     .nt-fields input:focus{outline:none;border-color:var(--btc)}
+    .nt-fields.nt-fields-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .nt-field{min-width:0}
+    .nt-field label{display:block;font-size:8.5px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:var(--muted);margin-bottom:5px}
+    .nt-field input{display:block}
+    @media(max-width:560px){.nt-fields.nt-fields-2{grid-template-columns:1fr}}
     .nt-status{font-size:9.5px;color:var(--soft);margin-top:2px}
     .nt-status.ok{color:var(--green)}
     /* Configurações · abas e automações */
     #settingsModal .modal-box{width:min(760px,96vw);max-height:92vh;display:flex;flex-direction:column;overflow:hidden}
     #settingsModal .modal-head{flex:none;margin-bottom:14px}
     #settingsModal .settings-tabs{flex:none}
-    #settingsModal .settings-pane{flex:1;min-height:0;overflow:auto;padding-right:2px}
+    #settingsModal .settings-pane{flex:1;min-height:0;overflow:auto;padding-right:16px;scrollbar-gutter:stable}
     #settingsModal .modal-actions{flex:none;margin-top:14px}
     .nt-test{border:1px solid var(--border);background:var(--surface);color:var(--muted);border-radius:7px;padding:4px 8px;font:inherit;font-size:8.5px;font-weight:750;cursor:pointer;white-space:nowrap;margin-left:2px}
     .nt-test:hover{color:var(--text);border-color:var(--border-strong)}
@@ -197,8 +202,9 @@
     .auto-btn:disabled{opacity:.55;cursor:wait}
     .auto-groups{display:flex;flex-direction:column;gap:12px}
     .auto-group h4{font-size:8px;font-weight:800;letter-spacing:.7px;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
-    .auto-list{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-    .auto-job{display:grid;grid-template-columns:10px 1fr auto;gap:9px 10px;align-items:start;padding:10px 11px;background:var(--surface-2);border:1px solid var(--border);border-radius:10px}
+    .auto-list{display:flex;flex-direction:column;gap:0;border:1px solid var(--border);border-radius:12px;overflow:hidden;background:var(--surface)}
+    .auto-job{display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:9px 10px;align-items:start;padding:10px 12px;background:transparent;border:0;border-bottom:1px solid var(--border);border-radius:0}
+    .auto-job:last-child{border-bottom:0}
     .auto-light{width:8px;height:8px;border-radius:50%;margin-top:4px;flex:none}
     .auto-light.green{background:var(--green);box-shadow:0 0 0 3px color-mix(in srgb,var(--green) 18%,transparent)}
     .auto-light.yellow{background:#f59e0b;box-shadow:0 0 0 3px color-mix(in srgb,#f59e0b 18%,transparent)}
@@ -226,6 +232,14 @@
     .auto-badge.ignorado{color:var(--soft);background:var(--surface-2)}
     .auto-channel{display:inline-block;font-size:7.5px;font-weight:700;color:var(--muted);border:1px solid var(--border);border-radius:4px;padding:1px 4px;margin-left:4px;letter-spacing:0;text-transform:none}
     .auto-empty{font-size:10px;color:var(--soft);padding:10px 0}
+    .auto-last{display:flex;flex-direction:column}
+    .auto-last-row{display:grid;grid-template-columns:minmax(0,1fr) auto 62px;gap:5px 10px;align-items:start;padding:8px 0;border-bottom:1px solid var(--border);font-size:9px}
+    .auto-last-row:last-child{border-bottom:0}
+    .auto-last-name b{display:block;font-size:9.5px;color:var(--text);line-height:1.35}
+    .auto-last-name em{display:block;font-size:8.5px;color:var(--soft);font-style:normal;margin-top:1px;overflow-wrap:anywhere}
+    .auto-last-row .when{font-size:8.5px;color:var(--soft);white-space:nowrap;font-variant-numeric:tabular-nums;text-align:right}
+    .auto-last-desc{grid-column:1/-1;font-size:8.5px;color:var(--soft);line-height:1.4;overflow-wrap:anywhere}
+    .privacy .auto-last-desc{filter:blur(8px);-webkit-filter:blur(8px);pointer-events:none;user-select:none}
     .privacy .auto-info em,.privacy .auto-hrow .what em{filter:blur(8px);-webkit-filter:blur(8px);pointer-events:none;user-select:none}
     @media(max-width:560px){
       .settings-tabs{padding:0 14px 10px}
@@ -3877,6 +3891,10 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   // Só entra aqui o que muda o USO: recurso novo, funcionalidade, regra de
   // cálculo. Ajuste de cor, botão, espaçamento e afins fica no CHANGELOG.
   const NOVIDADES=[
+    {v:'2.81.3',d:'09/12',t:'Configurações mais limpas',b:[
+      'Automações em lista compacta, sem cards, com último status por gatilho/alerta.',
+      'Token e Chat ID lado a lado; removida a linha “Configurado”.',
+      'Scrollbar com folga em relação ao texto da direita.']},
     {v:'2.81.2',d:'09/12',t:'Vendas do mês no resumo',b:[
       'O total de vendas do mês fica ao lado do Caixa, com falta/limite e barra; some quando não há venda.',
       'Ao passar de R$ 35.000, o aviso e o imposto estimado aparecem no topo do resumo.']},
@@ -4205,12 +4223,11 @@ let _settingsPrefetched = false;
     $('notifBody').innerHTML =
       '<div class="nt-sec"><div class="nt-h">Canais</div>' +
         linha('ntTg', 'Telegram', 'Alertas rápidos no celular', 'Telegram', tg.enabled !== false) +
-        '<div class="nt-fields">' +
-          '<label for="ntTgToken">Token do bot</label>' +
-          '<input id="ntTgToken" type="password" autocomplete="off" placeholder="' + (tg.hasToken ? '••••••' : '1234567890:AAH...') + '">' +
-          '<label for="ntTgChat">Chat ID</label>' +
-          '<input id="ntTgChat" type="text" inputmode="numeric" placeholder="' + esc(tg.chatMasked || 'ex.: 123456789') + '">' +
-          '<div class="nt-status ' + (tg.configured ? 'ok' : '') + '">' + (tg.configured ? 'Configurado ✓ ' + esc(tg.chatMasked || '') : 'Ainda não configurado') + '</div>' +
+        '<div class="nt-fields nt-fields-2">' +
+          '<div class="nt-field"><label for="ntTgToken">Token do bot</label>' +
+            '<input id="ntTgToken" type="password" autocomplete="off" placeholder="' + (tg.hasToken ? '••••••' : '1234567890:AAH...') + '"></div>' +
+          '<div class="nt-field"><label for="ntTgChat">Chat ID</label>' +
+            '<input id="ntTgChat" type="text" inputmode="numeric" placeholder="' + esc(tg.chatMasked || 'ex.: 123456789') + '"></div>' +
         '</div>' +
         linha('ntEmail', 'E-mail', 'Relatório mensal completo', 'E-mail', em.enabled !== false) +
         '<div class="nt-fields"><div class="nt-status ok">Enviado somente para o e-mail do dono da conta.</div></div>' +
@@ -4297,7 +4314,7 @@ let _settingsPrefetched = false;
 
   function renderAutomations(st){
     st = st || {};
-    const jobs = st.jobs || [], hist = st.history || [], sum = st.summary || {};
+    const jobs = st.jobs || [], sum = st.summary || {};
     const grupos = [
       { id: 'dados', nome: 'Dados e segurança' },
       { id: 'alertas', nome: 'Alertas' },
@@ -4332,13 +4349,18 @@ let _settingsPrefetched = false;
       if (!itens.length) return '';
       return '<div class="auto-group"><h4>' + g.nome + '</h4><div class="auto-list">' + itens.map(card).join('') + '</div></div>';
     }).join('');
-    const histRows = hist.length ? hist.map(function(h){
-      const cls = (h.status === 'ok' || h.status === 'entregue') ? 'ok' : ((h.status === 'erro' || h.status === 'falhou') ? 'erro' : 'ignorado');
-      const label = h.status === 'entregue' ? 'entregue' : (h.status === 'falhou' ? 'falhou' : (h.status === 'erro' ? 'erro' : (h.status === 'ok' ? 'ok' : h.status)));
-      return '<div class="auto-hrow"><span class="when">' + esc(h.whenLabel) + '</span>' +
-        '<div class="what"><b>' + esc(h.jobNome) + (h.tipo === 'alerta' ? ' <span class="auto-channel">alerta</span>' : '') + '</b><em>' + esc(h.detalhe) + '</em></div>' +
-        '<span class="auto-badge ' + cls + '">' + esc(label) + (h.canal ? '<span class="auto-channel">' + esc(h.canal) + '</span>' : '') + '</span></div>';
-    }).join('') : '<div class="auto-empty">Nenhuma execução registrada ainda. Use “Executar agora” nos jobs disponíveis ou aguarde o próximo horário.</div>';
+    const lastRows = jobs.length ? jobs.map(function(j){
+      const evt = j.lastAlert || j.last || null;
+      const stt = evt ? evt.status : '';
+      const cls = (stt === 'ok' || stt === 'entregue') ? 'ok' : ((stt === 'erro' || stt === 'falhou') ? 'erro' : 'ignorado');
+      const label = evt ? (stt === 'entregue' ? 'entregue' : (stt === 'falhou' ? 'falhou' : (stt === 'erro' ? 'erro' : 'ok'))) : 'sem execução';
+      const when = evt ? (evt.whenLabel || '') : '';
+      const detail = evt ? (evt.detalhe || '') : (j.note || j.statusText || '');
+      const canal = evt && evt.canal ? ' · ' + evt.canal : '';
+      return '<div class="auto-last-row"><div class="auto-last-name"><b>' + esc(j.nome) + '</b><em>' + esc(j.scheduleText || '') + canal + '</em></div>' +
+        '<span class="auto-badge ' + cls + '">' + esc(label) + '</span><span class="when">' + esc(when) + '</span>' +
+        '<div class="auto-last-desc">' + esc(detail) + '</div></div>';
+    }).join('') : '<div class="auto-empty">Nenhuma execução registrada ainda.</div>';
     const missing = jobs.filter(function(j){ return !j.triggerOk; }).length;
     const since = st.logStartedAt ? new Date(st.logStartedAt).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
     $('autoBody').innerHTML =
@@ -4347,7 +4369,7 @@ let _settingsPrefetched = false;
         (missing ? '<button type="button" class="auto-btn" onclick="reinstalarGatilhos(this)">Reinstalar gatilhos</button>' : '') + '</div></div>' +
       (since ? '<div class="auto-hint">Histórico ativado em ' + esc(since) + ' · jobs sem execução aparecem como “Aguardando 1ª execução”.</div>' : '') +
       '<div class="auto-groups">' + gruposHtml + '</div>' +
-      '<div class="auto-history"><h4>Últimas execuções</h4><div class="auto-hist">' + histRows + '</div></div>';
+      '<div class="auto-history"><h4>Último status por gatilho/alerta</h4><div class="auto-last">' + lastRows + '</div></div>';
   }
 
   function setAutoNotice(msg, kind){
