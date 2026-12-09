@@ -19,6 +19,10 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 2.75.4 · 09/12/2026 — Ajuste visual
+
+- Campo **“Total emprestado (US$)”** sem o tracejado; ao focar, aparece uma linha sólida discreta.
+
 ## 2.75.3 · 09/12/2026 — Liquidação Aave, restore e integridade
 
 - **Liquidar a Aave** virou uma operação única no servidor: grava tudo em lote, não transforma a dívida em caixa e não duplica as compras se a resposta se perder.
