@@ -41,7 +41,7 @@ assinatura, nenhum servidor, nenhum cartão de crédito — só uma conta Google
 | **Bases de custo** | onde o preço está em relação a LTH, realized price, STH, seu PM, PM de 200 semanas e spot |
 | **Performance** | patrimônio × custo e preço do BTC × seu preço médio |
 | **DCA** | aporte da semana, cota, ciclo de 32 semanas e gráfico do ciclo |
-| **Empréstimo Aave** | cada aporte com data, BTC, valor em US$ (cotação automática), origem supply/empréstimo e investidor; total emprestado, BTC comprado e dívida calculados; health factor, LTV e liquidação |
+| **Empréstimo Aave** | cada aporte com data, BTC, valor em US$ e investidor; Total emprestado digitado em US$; BTC comprado e dívida calculados; health factor, LTV e liquidação |
 | **Rentabilidade mensal** | mapa de calor dos últimos 12 meses |
 | **Movimentações** | histórico completo com edição e exclusão |
 | **Análise detalhada** | insights da carteira, do DCA e projeção de cenários |
@@ -365,13 +365,7 @@ Todas as capturas abaixo usam o **tema escuro** e **dados fictícios** — nenhu
 
 **Empréstimo Aave** (só aparece se você cadastrar um)
 
-Cada aporte é colateral e pede só **data**, **BTC**, **valor em US$** e a **origem** — **Supply** (BTC que já era seu) ou **Borrow** (comprado com o USDT emprestado). A cotação do BTC é calculada sozinha. O **total emprestado** aparece no resumo do cadastro; o **BTC comprado com o empréstimo** e a **dívida de hoje** ficam nos cards do dashboard. A taxa de juros é buscada automaticamente na **Aave v3 (USDT)** em **APY** — o mesmo número do app da Aave; se a consulta falhar, você digita.
-
-![Empréstimo Aave](images/pc-aave.jpg)
-
-**Editar empréstimo** — lista compacta por aporte, com data, BTC, valor em US$, cotação automática, origem e investidor
-
-![Editar empréstimo](images/pc-aave-editar.jpg)
+Cada aporte é colateral (**Supply**) e pede só **data**, **BTC**, **valor em US$** e **investidor**. A cotação do BTC é calculada sozinha. O **Total emprestado** é digitado por você em US$; o **BTC comprado com o empréstimo** é calculado pelo custo médio e a **dívida de hoje** fica no card do dashboard, com juros automáticos pela taxa APY da Aave. No extrato, as operações aparecem como **Empréstimo Aave**. Os valores são preenchidos por você — o projeto não vem com dados financeiros.
 
 **Régua de medição** (duplo clique no gráfico → botão Régua)
 

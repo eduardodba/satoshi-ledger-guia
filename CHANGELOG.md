@@ -19,6 +19,15 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 2.75.0 · 08/12/2026 — Aave: tudo Supply e Total emprestado digitável
+
+- **O cadastro do Aave não pede mais Supply/Borrow**: todos os aportes são colateral.
+- **Total emprestado agora é digitado** em US$, no próprio resumo do cadastro.
+- O **BTC comprado com o empréstimo** é calculado pelo custo médio dos aportes; a **dívida** continua automática pela taxa APY da Aave e pela data do empréstimo.
+- No extrato, as operações do Aave voltam a aparecer como **Empréstimo + Aave**.
+- O cadastro ficou mais limpo: sem origem por aporte, sem botão Remover e sem descrição embaixo da taxa.
+- **Sem valores de exemplo no repositório público**: os dados são preenchidos por quem implementa.
+
 ## 2.74.1 · 08/12/2026 — Cadastro do Aave em lista e taxa automática
 
 - **Cadastro em lista compacta**, com cabeçalho de colunas e **“Adicionar aporte”** como linha da própria lista.

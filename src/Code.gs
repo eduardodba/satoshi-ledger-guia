@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '2.74.1',
+  VERSION: '2.75.0',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -700,14 +700,13 @@ function getGoalBtc_() {
 // Guardado em Script Properties como JSON. É INFORMATIVO: não mexe em posição,
 // preço médio, caixa nem patrimônio. Só a liquidação cria aportes (opcional).
 //
-// Modelo (schema 2): cada aporte tem data, BTC, valor em US$, cotação e origem.
-//   source = 'supply' -> BTC que já era seu, depositado como colateral
-//   source = 'loan'   -> BTC comprado com o valor emprestado
-// Tudo o que está na lista é colateral. "Total emprestado" e "BTC comprado com
-// o empréstimo" são somas dos aportes de origem 'loan'. A dívida de hoje é
-// calculada por juros compostos, aporte a aporte, pela taxa cadastrada.
-// A taxa pode ser buscada na Aave v3 (USDT, Ethereum); se a consulta falhar, o
-// usuário digita a taxa. A dívida também pode ser informada à mão.
+// Modelo (schema 3): a garantia é uma lista de aportes de BTC (data, BTC,
+// valor em US$, cotação e investidor). Tudo é colateral/supply.
+// O "Total emprestado" é um campo manual em US$; o BTC comprado com o
+// empréstimo é derivado desse total pelo custo médio dos aportes.
+// A dívida de hoje é juros compostos sobre o total emprestado, desde a data
+// do empréstimo (ou do aporte mais antigo). A taxa pode ser buscada na Aave v3
+// (USDT, Ethereum); se a consulta falhar, o usuário digita a taxa.
 var AAVE_LIMITS = Object.freeze({ MAX_BTC: 20999999, MAX_USD: 1e12, MAX_RATE: 100, MAX_LOTS: 50 });
 
 var AAVE_MARKET = Object.freeze({
@@ -750,7 +749,8 @@ function getAaveLoan_() {
     var normalized = normalizeAaveLoan_(loan);
     if (!normalized) return null;
     // Converte uma única vez o formato antigo (lotes + agregados) no schema 2.
-    if (!loan || loan.schema !== 2 || loan.debtManual !== undefined) {
+    var temSourceAntigo = !!(loan && loan.lots && loan.lots.some(function (l) { return l && l.source !== undefined; }));
+    if (!loan || loan.schema !== 3 || loan.debtManual !== undefined || temSourceAntigo) {
       try { props.setProperty(APP.PROPERTIES.AAVE_LOAN, JSON.stringify(aaveLoanBase_(normalized))); } catch (eMig) {}
     }
     return normalized;
@@ -764,73 +764,35 @@ function migrateAaveLoan_(old) {
   old = old || {};
   var investor = String(old.investor || 'Principal').slice(0, 50).trim() || 'Principal';
   var lots = [];
+  var borrowedDosLotes = 0;
   (old.lots || []).forEach(function (item) {
     var btc = cleanNumber_(item && item.btc);
     var price = cleanNumber_(item && item.price);
     if (!(btc > 0) || !(price > 0)) return;
+    var usd = cleanNumber_(item && item.usd);
+    if (!(usd > 0)) usd = btc * price;
     var date = String((item && item.date) || '').slice(0, 10);
     if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) date = '';
-    lots.push({ date: date, btc: btc, usd: btc * price, price: price, source: 'supply', investor: investor });
+    var inv = String((item && item.investor) || investor).slice(0, 50).trim() || investor;
+    lots.push({ date: date, btc: btc, usd: usd, price: price, investor: inv });
+    if (item && item.source === 'loan') borrowedDosLotes += usd;
   });
   // Empréstimo antigo sem lotes: reconstrói a garantia pelo total e pelo PM.
   if (!lots.length && cleanNumber_(old.collateralBtc) > 0 && cleanNumber_(old.pricePaidUsd) > 0) {
     var btcAntigo = cleanNumber_(old.collateralBtc);
     var precoAntigo = cleanNumber_(old.pricePaidUsd);
-    lots.push({ date: '', btc: btcAntigo, usd: btcAntigo * precoAntigo, price: precoAntigo, source: 'supply', investor: investor });
+    lots.push({ date: '', btc: btcAntigo, usd: btcAntigo * precoAntigo, price: precoAntigo, investor: investor });
   }
-
-  var bought = cleanNumber_(old.btcBought);
   var borrowed = cleanNumber_(old.borrowedUsd);
-  if (!(bought > 0) && borrowed > 0 && cleanNumber_(old.pricePaidUsd) > 0) {
-    bought = borrowed / cleanNumber_(old.pricePaidUsd);
-  }
-  if (lots.length && bought > 0 && borrowed > 0) {
-    // Marca como 'loan' os aportes mais recentes até fechar o BTC comprado.
-    // Se precisar, divide o aporte da fronteira em duas partes (empréstimo/supply).
-    // Data vazia conta como a mais antiga; assim os aportes mais recentes
-    // (normalmente os comprados com o empréstimo) são marcados primeiro.
-    var ordem = lots.map(function (l, i) { return { i: i, data: l.date || '0000-01-01' }; })
-      .sort(function (a, b) { return a.data === b.data ? b.i - a.i : (a.data < b.data ? 1 : -1); });
-    var falta = bought;
-    var loanBtcPorIndice = {};
-    ordem.forEach(function (o) {
-      if (falta <= 1e-12) return;
-      var parte = Math.min(lots[o.i].btc, falta);
-      if (parte > 0) { loanBtcPorIndice[o.i] = parte; falta -= parte; }
-    });
-    var comOrigem = [];
-    lots.forEach(function (l, i) {
-      var parteEmprestimo = loanBtcPorIndice[i] || 0;
-      if (parteEmprestimo <= 0) { comOrigem.push(l); return; }
-      if (parteEmprestimo >= l.btc - 1e-12) {
-        l.source = 'loan';
-        comOrigem.push(l);
-        return;
-      }
-      var usdEmprestimo = l.usd * (parteEmprestimo / l.btc);
-      comOrigem.push({ date: l.date, btc: parteEmprestimo, usd: usdEmprestimo, price: l.btc > 0 ? usdEmprestimo / parteEmprestimo : 0, source: 'loan', investor: l.investor });
-      comOrigem.push({ date: l.date, btc: l.btc - parteEmprestimo, usd: l.usd - usdEmprestimo, price: l.btc > 0 ? (l.usd - usdEmprestimo) / (l.btc - parteEmprestimo) : 0, source: 'supply', investor: l.investor });
-    });
-    lots = comOrigem;
-    // O total emprestado antigo manda: ajusta o US$ dos aportes 'loan' para fechar.
-    var loanUsd = 0;
-    lots.forEach(function (l) { if (l.source === 'loan') loanUsd += l.usd; });
-    if (loanUsd > 0 && borrowed > 0) {
-      var fator = borrowed / loanUsd;
-      lots.forEach(function (l) {
-        if (l.source !== 'loan') return;
-        l.usd = l.usd * fator;
-        l.price = l.btc > 0 ? l.usd / l.btc : 0;
-      });
-    }
-  }
-
+  if (!(borrowed > 0)) borrowed = borrowedDosLotes;
+  if (!(borrowed > 0) && cleanNumber_(old.debtUsd) > 0) borrowed = cleanNumber_(old.debtUsd);
   return {
-    schema: 2,
+    schema: 3,
     lots: lots,
+    borrowedUsd: borrowed,
     rate: cleanNumber_(old.rate),
-    rateSource: 'manual',
-    rateUpdatedAt: '',
+    rateSource: old.rateSource || 'manual',
+    rateUpdatedAt: old.rateUpdatedAt || '',
     ltvMax: cleanNumber_(old.ltvMax) || 81,
     liqThreshold: cleanNumber_(old.liqThreshold) || 85,
     investor: investor,
@@ -839,10 +801,23 @@ function migrateAaveLoan_(old) {
   };
 }
 
+/** Data de início do empréstimo: openedAt ou o aporte mais antigo com data. */
+function aaveLoanStart_(openedAt, lots) {
+  var d = String(openedAt || '').slice(0, 10);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(d)) return d;
+  var menor = '';
+  (lots || []).forEach(function (l) {
+    var x = String((l && l.date) || '').slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(x)) return;
+    if (!menor || x < menor) menor = x;
+  });
+  return menor;
+}
+
 /** Normaliza os aportes e calcula os totais do empréstimo. */
 function normalizeAaveLoan_(raw) {
   if (!raw) return null;
-  var base = (raw.schema === 2) ? raw : migrateAaveLoan_(raw);
+  var base = (raw.schema === 3) ? raw : migrateAaveLoan_(raw);
   var investorPadrao = String(base.investor || 'Principal').slice(0, 50).trim() || 'Principal';
   var lots = [];
   (base.lots || []).slice(0, AAVE_LIMITS.MAX_LOTS).forEach(function (item) {
@@ -855,50 +830,46 @@ function normalizeAaveLoan_(raw) {
     var date = String((item && item.date) || '').slice(0, 10);
     if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) date = '';
     var investor = String((item && item.investor) || investorPadrao).slice(0, 50).trim() || investorPadrao;
-    lots.push({
-      date: date,
-      btc: btc,
-      usd: usd,
-      price: price,
-      source: (item && item.source === 'loan') ? 'loan' : 'supply',
-      investor: investor
-    });
+    lots.push({ date: date, btc: btc, usd: usd, price: price, investor: investor });
   });
   if (!lots.length) return null;
 
-  var totalBtc = 0, supplyBtc = 0, loanBtc = 0, costUsd = 0, borrowedUsd = 0;
-  lots.forEach(function (l) {
-    totalBtc += l.btc;
-    costUsd += l.usd;
-    if (l.source === 'loan') { loanBtc += l.btc; borrowedUsd += l.usd; }
-    else supplyBtc += l.btc;
-  });
+  var totalBtc = 0, costUsd = 0;
+  lots.forEach(function (l) { totalBtc += l.btc; costUsd += l.usd; });
+  var pricePaidUsd = totalBtc > 0 ? costUsd / totalBtc : 0;
+  var borrowedUsd = cleanNumber_(base.borrowedUsd);
+  if (borrowedUsd < 0) borrowedUsd = 0;
+  if (borrowedUsd > AAVE_LIMITS.MAX_USD) borrowedUsd = AAVE_LIMITS.MAX_USD;
+  var btcBought = pricePaidUsd > 0 ? borrowedUsd / pricePaidUsd : 0;
+  if (btcBought > totalBtc) btcBought = totalBtc;
+  var supplyBtc = Math.max(0, totalBtc - btcBought);
 
   var rate = cleanNumber_(base.rate);
   if (rate < 0) rate = 0;
   if (rate > AAVE_LIMITS.MAX_RATE) rate = AAVE_LIMITS.MAX_RATE;
-  var debtAuto = Math.round(computeAaveDebt_(lots, rate) * 100) / 100;
+  var start = aaveLoanStart_(base.openedAt, lots);
+  var debtAuto = Math.round(computeAaveDebt_(borrowedUsd, rate, start) * 100) / 100;
   var debtUsd = debtAuto;
 
   return {
-    schema: 2,
+    schema: 3,
     lots: lots,
     rate: rate,
     rateSource: base.rateSource || 'manual',
     rateUpdatedAt: base.rateUpdatedAt || '',
+    borrowedUsd: borrowedUsd,
+    btcBought: btcBought,
+    supplyBtc: supplyBtc,
+    collateralBtc: totalBtc,
+    costUsd: costUsd,
+    pricePaidUsd: pricePaidUsd,
     debtUsd: debtUsd,
     debtAuto: debtAuto,
     debtSource: 'auto',
     interestUsd: Math.max(0, debtUsd - borrowedUsd),
-    borrowedUsd: borrowedUsd,
-    btcBought: loanBtc,
-    supplyBtc: supplyBtc,
-    collateralBtc: totalBtc,
-    costUsd: costUsd,
-    pricePaidUsd: totalBtc > 0 ? costUsd / totalBtc : 0,
     ltvMax: cleanNumber_(base.ltvMax) || 81,
     liqThreshold: cleanNumber_(base.liqThreshold) || 85,
-    openedAt: String(base.openedAt || '').slice(0, 10),
+    openedAt: start,
     investor: investorPadrao,
     updatedAt: base.updatedAt || new Date().toISOString()
   };
@@ -907,10 +878,11 @@ function normalizeAaveLoan_(raw) {
 /** Objeto enxuto que fica salvo (sem totais derivados, que são recalculados). */
 function aaveLoanBase_(loan) {
   return {
-    schema: 2,
+    schema: 3,
     lots: (loan.lots || []).map(function (l) {
-      return { date: l.date, btc: l.btc, usd: l.usd, price: l.price, source: l.source, investor: l.investor };
+      return { date: l.date, btc: l.btc, usd: l.usd, price: l.price, investor: l.investor };
     }),
+    borrowedUsd: loan.borrowedUsd,
     rate: loan.rate,
     rateSource: loan.rateSource,
     rateUpdatedAt: loan.rateUpdatedAt,
@@ -932,16 +904,13 @@ function aaveDaysSince_(iso) {
   return Math.max(0, Math.floor((hoje - entao) / 86400000));
 }
 
-/** Dívida de hoje: juros compostos sobre cada aporte 'loan', desde a data dele. */
-function computeAaveDebt_(lots, rate) {
+/** Dívida de hoje: juros compostos sobre o total emprestado, desde o início. */
+function computeAaveDebt_(borrowedUsd, rate, startIso) {
+  var b = cleanNumber_(borrowedUsd);
+  if (!(b > 0)) return 0;
   var taxa = Math.max(0, cleanNumber_(rate)) / 100;
-  var total = 0;
-  (lots || []).forEach(function (l) {
-    if (!l || l.source !== 'loan' || !(cleanNumber_(l.usd) > 0)) return;
-    var dias = aaveDaysSince_(l.date);
-    total += cleanNumber_(l.usd) * Math.pow(1 + taxa, dias / 365);
-  });
-  return total;
+  var dias = aaveDaysSince_(startIso);
+  return b * Math.pow(1 + taxa, dias / 365);
 }
 
 /** Cria/atualiza o empréstimo acompanhado. */
@@ -962,26 +931,27 @@ function saveAaveLoan(payload) {
       if (!(btc > 0) || !(usd > 0) || btc > AAVE_LIMITS.MAX_BTC || usd > AAVE_LIMITS.MAX_USD) return;
       var date = String((item && item.date) || '').slice(0, 10);
       if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) date = '';
-      var source = (item && item.source === 'loan') ? 'loan' : 'supply';
       var investor = String((item && item.investor) || payload.investor || '').slice(0, 50).trim();
-      lots.push({ date: date, btc: btc, usd: usd, price: price, source: source, investor: investor || 'Principal' });
+      lots.push({ date: date, btc: btc, usd: usd, price: price, investor: investor || 'Principal' });
     });
   }
   if (!lots.length) throw new Error('Informe pelo menos um aporte de BTC.');
 
   var rate = cleanNumber_(payload.rate);
   if (!(rate >= 0) || rate > AAVE_LIMITS.MAX_RATE) throw new Error('Taxa da dívida inválida.');
+  var borrowedUsd = cleanNumber_(payload.borrowedUsd);
+  if (borrowedUsd < 0 || borrowedUsd > AAVE_LIMITS.MAX_USD) throw new Error('Total emprestado inválido.');
 
-  var primeiroEmprestimo = lots.filter(function (l) { return l.source === 'loan'; })[0];
-  var investor = String(payload.investor || (primeiroEmprestimo && primeiroEmprestimo.investor) || (lots[0] && lots[0].investor) || '').slice(0, 50).trim() || 'Principal';
+  var investor = String(payload.investor || (lots[0] && lots[0].investor) || '').slice(0, 50).trim() || 'Principal';
   var openedAt = String(payload.openedAt || '').slice(0, 10);
   if (openedAt && !/^\d{4}-\d{2}-\d{2}$/.test(openedAt)) openedAt = '';
   var rateSource = payload.rateSource === 'aave' ? 'aave' : (rate > 0 ? 'manual' : '');
   var rateUpdatedAt = String(payload.rateUpdatedAt || '').slice(0, 40);
 
   var loan = {
-    schema: 2,
+    schema: 3,
     lots: lots,
+    borrowedUsd: borrowedUsd,
     rate: rate,
     rateSource: rateSource,
     rateUpdatedAt: rateUpdatedAt,
@@ -994,11 +964,8 @@ function saveAaveLoan(payload) {
 
   var normalized = normalizeAaveLoan_(loan);
   if (!normalized) throw new Error('Aportes inválidos.');
-  if (normalized.borrowedUsd > 0 && normalized.debtUsd + 0.01 < normalized.borrowedUsd) {
-    throw new Error('A dívida não pode ser menor que o total emprestado.');
-  }
 
-  PropertiesService.getScriptProperties().setProperty(APP.PROPERTIES.AAVE_LOAN, JSON.stringify(loan));
+  PropertiesService.getScriptProperties().setProperty(APP.PROPERTIES.AAVE_LOAN, JSON.stringify(aaveLoanBase_(normalized)));
   return { success: true, message: 'Empréstimo salvo.', aaveLoan: normalized };
 }
 
