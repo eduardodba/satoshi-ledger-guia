@@ -900,6 +900,7 @@
 .privacy .cr-mk .val,.privacy .cr-mk .lab,.privacy .cr-mk .delta{filter:blur(8px);-webkit-filter:blur(8px);pointer-events:none;user-select:none}
 .privacy .cr-row b,.privacy .cr-row .d,.privacy .cr-row .k,.privacy .cr-top .d{filter:blur(8px);-webkit-filter:blur(8px);pointer-events:none;user-select:none}
 .privacy .kpi-sub,.privacy .heat-cell .hv,.privacy .heat-chips b,.privacy .an-cell b,.privacy .an-tab td:not(:first-child),.privacy .an-now td:not(:first-child),.privacy #heroInvestor{filter:blur(8px);-webkit-filter:blur(8px);pointer-events:none;user-select:none}
+.privacy .var-pill{filter:blur(8px);-webkit-filter:blur(8px);pointer-events:none;user-select:none}
     .av-empty{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:13px 16px;flex-wrap:wrap}
     .av-empty strong{font-size:11.5px;letter-spacing:-.1px}
     .av-empty p{font-size:9.5px;color:var(--muted);margin:3px 0 0;line-height:1.45;max-width:560px}
@@ -1727,7 +1728,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
           'que representou <b>'+multCiclo.toFixed(1).replace('.',',')+'x</b> o fundo de '+directMoney(fundo.p,cur==='BRL'?'BRL':'USD')+' ('+fmtDate(fundo.d)+').</p>'+
         '<div class="an-tab-scroll"><table class="an-tab an-tab-proj"><thead><tr><th>Cenário</th><th>Preço do BTC</th><th>Aportado</th><th>Você teria</th><th>Lucro</th><th>A mais vs hoje</th></tr></thead><tbody>'+linhaHoje+linhasProj+'</tbody></table></div>'+
         '<div class="an-chart"><canvas id="projChart"></canvas></div>'+
-        '<p class="an-note">Com <b>'+p.qty.toFixed(8).replace('.',',')+' BTC</b>: cada 1% de alta vale aproximadamente '+money(p.qty*spot*0.01,cur)+
+        '<p class="an-note">Com <b class="private">'+p.qty.toFixed(8).replace('.',',')+' BTC</b>: cada 1% de alta vale aproximadamente <span class="private">'+money(p.qty*spot*0.01,cur)+'</span>'+
           '. O <b>aporte</b> é o que você tem investido hoje e não muda com o preço; “a mais vs hoje” compara com o patrimônio atual.</p>'+
       '</div>'+
       '<div class="an-sec ap2" id="aposSec"></div>';
@@ -3455,21 +3456,21 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
       const adj=isAdjustment(t), coin=isCoinAdjustment(t), buy=n(t.amountUsd)>=0;
       if(coin){
         const delta=n(t.quantity),pos=delta>=0;
-        return`<tr><td>${fmtDate(t.date)}</td><td>${esc(t.investor)}</td><td><span class="trade-badge adjust">Ajuste BTC</span></td><td class="align-right">—</td><td class="align-right">—</td><td class="align-right private ${pos?'positive':'negative'}">${pos?'+':''}${delta.toFixed(8)}</td><td class="align-right">—</td><td>${acoes(t,true)}</td></tr>`;
+        return`<tr><td>${fmtDate(t.date)}</td><td class="private">${esc(t.investor)}</td><td><span class="trade-badge adjust">Ajuste BTC</span></td><td class="align-right">—</td><td class="align-right">—</td><td class="align-right private ${pos?'positive':'negative'}">${pos?'+':''}${delta.toFixed(8)}</td><td class="align-right">—</td><td>${acoes(t,true)}</td></tr>`;
       }
       if(adj){
         const pos=n(t.amountUsd)>=0;
-        return`<tr><td>${fmtDate(t.date)}</td><td>${esc(t.investor)}</td><td><span class="trade-badge adjust">Ajuste caixa</span></td><td class="align-right private ${pos?'positive':'negative'}">${pos?'+':'-'}${money(Math.abs(t.amountUsd),'USD')}</td><td class="align-right">—</td><td class="align-right">—</td><td class="align-right">—</td><td>${acoes(t,true)}</td></tr>`;
+        return`<tr><td>${fmtDate(t.date)}</td><td class="private">${esc(t.investor)}</td><td><span class="trade-badge adjust">Ajuste caixa</span></td><td class="align-right private ${pos?'positive':'negative'}">${pos?'+':'-'}${money(Math.abs(t.amountUsd),'USD')}</td><td class="align-right">—</td><td class="align-right">—</td><td class="align-right">—</td><td>${acoes(t,true)}</td></tr>`;
       }
       if(t.colateral){
         const fx=fxDaData_(t.date), v=variacaoVsHoje(t.priceUsd);
         const varCell=v===null?'<span class="var-pill none">—</span>':`<span class="var-pill ${v>=0?'up':'down'}">${variacaoTexto(v)}</span>`;
-        return`<tr class="row-colateral"><td>${t.date?fmtDate(t.date):'—'}</td><td>${esc(t.investor)}</td><td><span class="trade-badge coll">Empréstimo</span><span class="origin-badge aave">Aave</span></td><td class="align-right private">${money(t.amountUsd,'USD')}</td><td class="align-right private">${money(t.priceUsd,'USD')}</td><td class="align-right fx-cell">${fx>0?'R$ '+fx.toFixed(2).replace('.',','):'—'}</td><td class="align-right private">${aaveQty_(t.quantity,7)}</td><td class="align-right">${varCell}</td><td>${acoesCol(t)}</td></tr>`;
+        return`<tr class="row-colateral"><td>${t.date?fmtDate(t.date):'—'}</td><td class="private">${esc(t.investor)}</td><td><span class="trade-badge coll">Empréstimo</span><span class="origin-badge aave">Aave</span></td><td class="align-right private">${money(t.amountUsd,'USD')}</td><td class="align-right private">${money(t.priceUsd,'USD')}</td><td class="align-right fx-cell">${fx>0?'R$ '+fx.toFixed(2).replace('.',','):'—'}</td><td class="align-right private">${aaveQty_(t.quantity,7)}</td><td class="align-right">${varCell}</td><td>${acoesCol(t)}</td></tr>`;
       }
       const org=normOrigin(t.origin);const originBadge=(buy?`<span class="origin-badge ${org==='Caixa'?'cash':org==='Especial'?'esp':'new'}">${org==='Caixa'?'Caixa':org==='Especial'?'Especial':'Novo'}</span>`:'')+(t.irpf?`<span class="bandit-tag" title="Reportar para a Receita">${BANDIT_ICON}</span>`:'');
       const v=variacaoVsHoje(t.priceUsd);
       const varCell=v===null?'<span class="var-pill none">—</span>':`<span class="var-pill ${v>=0?'up':'down'}">${variacaoTexto(v)}</span>`;
-      return`<tr><td>${fmtDate(t.date)}</td><td>${esc(t.investor)}</td><td><span class="trade-badge ${buy?'buy':'sell'}">${buy?'Compra':'Venda'}</span>${originBadge}</td><td class="align-right private ${buy?'positive':'negative'}">${buy?'+':'-'}${money(Math.abs(t.amountUsd),'USD')}</td><td class="align-right private">${money(t.priceUsd,'USD')}</td><td class="align-right fx-cell">${t.usdBrl>0?'R$ '+n(t.usdBrl).toFixed(2).replace('.',','):'—'}</td><td class="align-right private">${Math.abs(n(t.quantity)).toFixed(8)}</td><td class="align-right">${varCell}</td><td>${acoes(t)}</td></tr>`;
+      return`<tr><td>${fmtDate(t.date)}</td><td class="private">${esc(t.investor)}</td><td><span class="trade-badge ${buy?'buy':'sell'}">${buy?'Compra':'Venda'}</span>${originBadge}</td><td class="align-right private ${buy?'positive':'negative'}">${buy?'+':'-'}${money(Math.abs(t.amountUsd),'USD')}</td><td class="align-right private">${money(t.priceUsd,'USD')}</td><td class="align-right fx-cell">${t.usdBrl>0?'R$ '+n(t.usdBrl).toFixed(2).replace('.',','):'—'}</td><td class="align-right private">${Math.abs(n(t.quantity)).toFixed(8)}</td><td class="align-right">${varCell}</td><td>${acoes(t)}</td></tr>`;
     }).join('');
 
     const linhasMob=all.map(t=>{
@@ -3609,6 +3610,10 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   // Só entra aqui o que muda o USO: recurso novo, funcionalidade, regra de
   // cálculo. Ajuste de cor, botão, espaçamento e afins fica no CHANGELOG.
   const NOVIDADES=[
+    {v:'2.75.2',d:'08/12',t:'Privacidade, caixa especial e DCA',b:[
+      'Privacidade agora borra o nome do investidor na lista, a variação vs hoje e o rodapé da análise.',
+      'Excluir ou editar um aporte do caixa especial devolve/ajusta a reserva corretamente.',
+      'A janela do DCA usa a estimativa live já na primeira abertura e não fica presa em cache antiga.']},
     {v:'2.75.1',d:'08/12',t:'Correções de caixa, privacidade e segurança',b:[
       'Caixa normal não consome mais o caixa especial; o Disponível mostra o valor certo.',
       'Caixa especial pode ser editado mesmo fora da janela do DCA.',
@@ -3868,21 +3873,22 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   let _halvingRefreshDone=false;
   async function loadHalvingData(){
     try{
-      const halving=await gas('getHalvingData');
+      // force=true ignora o cache de 15 min nesta chamada: a janela do DCA
+      // precisa da mesma estimativa que está sendo exibida, não de uma cache
+      // antiga que possa ter ficado de outra carga.
+      const halving=await gas('getHalvingData',true);
       if(!state.data)return;
       const antes=String((state.data.halving&&state.data.halving.targetDate)||'').slice(0,10);
       const depois=String((halving&&halving.targetDate)||'').slice(0,10);
       state.data.halving=halving;
       renderHero();renderInsights();
-      // A primeira carga usa a estimativa determinística; o getHalvingData traz a
-      // estimativa live. Se a data mudou de dia, refaz o plano do DCA com a mesma
-      // referência que o resto da tela está exibindo.
       if(!_halvingRefreshDone&&antes&&depois&&antes!==depois){
         _halvingRefreshDone=true;
         await refreshData(false);
       }
     }catch(error){if($('marketSource'))$('marketSource').textContent=halvingLabel(state.data&&state.data.halving);console.warn('Halving indisponível:',error.message)}
   }
+
   async function loadOnChainData(){try{const onchain=await gas('getOnChainData');if(!state.data)return;state.data.onchain=onchain;renderOnchain();renderInsights()}catch(error){console.warn('On-chain indisponível:',error.message)}}
   // Barra de progresso da tela de carregamento (não é medida real: cresce
   // até 90% enquanto o ledger sincroniza e fecha em 100% ao terminar).

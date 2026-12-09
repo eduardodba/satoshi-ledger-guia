@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '2.75.1',
+  VERSION: '2.75.2',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -1297,16 +1297,19 @@ function getLastKnownFx_() {
  * Endpoint chamado pelo cliente APÓS o carregamento inicial. Este é o único ponto
  * autorizado a fazer chamada de rede para o halving, evitando travar o getDashboardData.
  */
-function getHalvingData() {
+function getHalvingData(force) {
   var cache = CacheService.getScriptCache();
-  var cached = cache.get(APP.CACHE.HALVING);
-  if (cached) {
-    try {
-      var parsed = JSON.parse(cached);
-      parsed.cached = true;
-      return parsed;
-    } catch (cacheError) {
-      cache.remove(APP.CACHE.HALVING);
+  var cachedBackup = force ? cache.get(APP.CACHE.HALVING) : null;
+  if (!force) {
+    var cached = cache.get(APP.CACHE.HALVING);
+    if (cached) {
+      try {
+        var parsed = JSON.parse(cached);
+        parsed.cached = true;
+        return parsed;
+      } catch (cacheError) {
+        cache.remove(APP.CACHE.HALVING);
+      }
     }
   }
 
@@ -1315,6 +1318,13 @@ function getHalvingData() {
   try {
     result = fetchLiveHalvingData_(now);
   } catch (liveError) {
+    if (cachedBackup) {
+      try {
+        var keep = JSON.parse(cachedBackup);
+        keep.cached = true;
+        return keep;
+      } catch (eKeep) {}
+    }
     console.warn('Altura do bloco indisponível; usando estimativa determinística: ' + liveError.message);
     result = createHalvingFallback_(now);
   }
@@ -2780,6 +2790,8 @@ function saveContribution_(payload, rowNumber) {
     var investor = sanitizeText_(payload.investor || 'Principal', 50);
 
     var ledger = readContributions_(ss);
+    var oldItem = rowNumber ? ledger.filter(function (item) { return item.row === rowNumber; })[0] : null;
+    var oldSpecial = oldItem && oldItem.origin === CONTRIBUTION_ORIGIN.CASH_SPECIAL ? Math.max(0, cleanNumber_(oldItem.amountUsd)) : 0;
     var candidateLedger = ledger.filter(function (item) {
       return item.row !== rowNumber;
     });
@@ -2804,14 +2816,18 @@ function saveContribution_(payload, rowNumber) {
         var available = calculateCash_(ledger.filter(function (item) { return item.row !== rowNumber; }), market);
         throw new Error('Saldo do caixa insuficiente. Disponível: ' + formatMoney_(available.balanceUsd, 'USD') + '.');
       }
-      var curTotal = calculateCash_(ledger.filter(function (item) { return item.row !== rowNumber; }), market);
-      var special = getSpecialCashUsd_(cleanNumber_(curTotal.balanceUsd));
+      // Estado ANTES da alteração, incluindo a linha editada. O `ledger` filtrado
+      // servia para o "depois", mas não para o disponível: ao editar um Especial,
+      // o valor antigo volta para a reserva e precisa entrar na conta.
+      var before = calculateCash_(ledger, market);
+      var special = getSpecialCashUsd_(cleanNumber_(before.balanceUsd));
       if (useSpecial) {
-        if (Math.abs(amountUsd) > special + 1e-6) {
-          throw new Error('Caixa especial insuficiente. Disponível: ' + formatMoney_(special, 'USD') + '.');
+        var specialDisponivel = special + oldSpecial;
+        if (Math.abs(amountUsd) > specialDisponivel + 1e-6) {
+          throw new Error('Caixa especial insuficiente. Disponível: ' + formatMoney_(specialDisponivel, 'USD') + '.');
         }
       } else {
-        var normalDisponivel = Math.max(0, cleanNumber_(curTotal.balanceUsd) - special);
+        var normalDisponivel = Math.max(0, cleanNumber_(before.balanceUsd) - special - oldSpecial);
         if (Math.abs(amountUsd) > normalDisponivel + 1e-6) {
           throw new Error('Caixa normal insuficiente. Disponível: ' + formatMoney_(normalDisponivel, 'USD') + '.');
         }
@@ -2827,12 +2843,13 @@ function saveContribution_(payload, rowNumber) {
     ]]);
     formatContributionRow_(sheet, targetRow);
 
-    if (useSpecial) {
-      var after = calculateCash_(readContributions_(ss), market);
-      var remaining = Math.max(0, getSpecialCashUsd_() - Math.abs(amountUsd));
-      // O especial nunca pode exceder o caixa total atual.
-      setSpecialCashUsd_(Math.min(remaining, Math.max(0, cleanNumber_(after.balanceUsd))));
-    }
+    // A reserva especial é uma propriedade, não uma linha do extrato. Ao editar
+    // ou excluir um aporte Especial, devolve o valor antigo antes de descontar o
+    // novo; ao trocar para normal, só devolve. Sem isso, excluir não restaura.
+    var after = calculateCash_(readContributions_(ss), market);
+    var specialAtual = getSpecialCashUsd_();
+    var specialNovo = specialAtual + oldSpecial - (useSpecial ? Math.abs(amountUsd) : 0);
+    setSpecialCashUsd_(Math.min(Math.max(0, specialNovo), Math.max(0, cleanNumber_(after.balanceUsd))));
 
     // Marcação "Reportar para a Receita" (vive em IRPF_FLAG, não na planilha).
     if (payload.irpf !== undefined) {
@@ -2869,7 +2886,14 @@ function deleteContribution(row) {
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     var sheet = ss.getSheetByName(APP.SHEETS.CONTRIBUTIONS);
     if (!sheet || row > sheet.getLastRow()) throw new Error('Registro não encontrado.');
+    var rowValues = sheet.getRange(row, 1, 1, FX_COLUMN).getValues()[0];
+    var oldOrigin = normalizeOrigin_(rowValues[7]);
+    var oldSpecial = oldOrigin === CONTRIBUTION_ORIGIN.CASH_SPECIAL ? Math.max(0, cleanNumber_(rowValues[2])) : 0;
     sheet.deleteRow(row);
+    // Devolve ao caixa especial o que aquele aporte consumiu (se era Especial).
+    var afterDelete = calculateCash_(readContributions_(ss), getMarketSnapshot_());
+    var specialAtual = getSpecialCashUsd_();
+    setSpecialCashUsd_(Math.min(Math.max(0, specialAtual + oldSpecial), Math.max(0, cleanNumber_(afterDelete.balanceUsd))));
 
     // Ao excluir, as linhas abaixo sobem uma posição. Os ajustes fiscais são
     // guardados por número de linha, então precisam acompanhar o deslocamento —

@@ -19,6 +19,13 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 2.75.2 · 08/12/2026 — Privacidade, reserva especial e DCA
+
+- **Privacidade**: borra também o nome do investidor na lista de movimentações, a coluna “Variação vs hoje” e o rodapé “Com X BTC: cada 1%…” da análise detalhada.
+- **Caixa especial**: excluir ou editar um aporte de origem Especial agora devolve/ajusta a reserva corretamente (antes a reserva ficava baixa).
+- **DCA**: a primeira abertura após a implantação força a leitura live do halving e atualiza a janela; não fica mais presa na cache antiga.
+- **Robustez**: se a leitura live do halving falhar, mantém a última estimativa em cache em vez de cair direto na estimativa determinística.
+
 ## 2.75.1 · 08/12/2026 — Correções de caixa, privacidade e segurança
 
 - **Caixa normal × especial**: compra com Caixa não pode mais consumir o valor reservado; o “Disponível” mostra o caixa normal.

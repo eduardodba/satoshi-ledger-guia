@@ -28,11 +28,11 @@ Pronto. O selo no topo do dashboard passa a mostrar a versão nova.
 ## 1. Descubra a sua versão
 
 Abra o dashboard: no topo, ao lado da marca, há um **selo com a versão**
-(ex.: `v2.75.1`).
+(ex.: `v2.75.2`).
 
 | O que você vê | O que significa |
 |---|---|
-| `v2.75.1` (ou a mais recente) | já está atualizado |
+| `v2.75.2` (ou a mais recente) | já está atualizado |
 | `v2.39` até `v2.74` | está nas últimas: pode usar a **atualização cirúrgica** (passo 4) |
 | Versão anterior à `2.39` | **substitua todos os arquivos** (passo 2) |
 | **Nenhum selo** | versão bem antiga: **substitua todos os arquivos** (passo 2) |
@@ -93,6 +93,7 @@ versão, substitua **somente** os arquivos listados:
 
 | Versão | Arquivos | O que entrou |
 |---|---|---|
+| **2.75.2** | `Code.gs` · `Dashboard.html` | privacidade do investidor/variação/rodapé, reserva especial ao excluir/editar e DCA com halving live na primeira carga |
 | **2.75.1** | `Code.gs` · `Dashboard.html` | caixa normal × especial, selo Especial, meta 0,5, DCA estável, privacidade, gráfico com caixa, rótulos mensais e segurança |
 | **2.75.0** | `Code.gs` · `Dashboard.html` | Aave tudo Supply, Total emprestado digitável, extrato Empréstimo Aave |
 | **2.74.1** | `Code.gs` · `Dashboard.html` | lista compacta no cadastro, Supply/Borrow, investidores do dashboard, taxa automática em APY (Aave v3), dívida e BTC comprado só nos cards |
@@ -183,9 +184,9 @@ npx clasp push
 ```bash
 git remote add upstream https://github.com/eduardodba/satoshi-ledger-guia.git   # 1ª vez
 git fetch upstream --tags
-git diff --stat v2.75.0 v2.75.1                       # veja o que mudou
-git checkout v2.75.1 -- src/Code.gs src/Dashboard.html # aplique só o que mudou
-git add -A && git commit -m "chore: atualiza para v2.75.1"
+git diff --stat v2.75.1 v2.75.2                       # veja o que mudou
+git checkout v2.75.2 -- src/Code.gs src/Dashboard.html # aplique só o que mudou
+git add -A && git commit -m "chore: atualiza para v2.75.2"
 git push
 ```
 
