@@ -19,6 +19,14 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 2.76.7 · 09/12/2026 — Rebuild incremental e remoção Aave
+
+- **Rebuild incremental**: salvar/editar/excluir recalcula o Histórico Diário só a partir da data afetada, não do início. Uma compra de hoje reescreve ~1 dia; uma retroativa, do dia dela em diante.
+- **Remoção Aave otimista**: o aporte/empréstimo sai da tela imediatamente; a gravação segue em segundo plano e, se falhar, a tela é restaurada com aviso.
+- **Série de caixa linear**: o gráfico de patrimônio usa um ponteiro único (O(D+N)), em vez de varrer todas as movimentações por dia.
+- **Timeout de 8s** nas consultas externas (halving/on-chain), para a primeira remoção/refresh não ficar presa esperando rede.
+- O modal de edição do Aave fecha ao remover um aporte, evitando resíduo visual.
+
 ## 2.76.6 · 09/12/2026 — Configurações, IRPF e cotações
 
 - **Configurações com cache/prefetch**: a segunda abertura usa o último resultado e não espera o servidor; o prefetch começa no hover da engrenagem.

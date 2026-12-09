@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '2.76.6',
+  VERSION: '2.76.7',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -1133,13 +1133,14 @@ function settleAaveLoan(payload) {
     });
     if (!lots.length) throw new Error('O empréstimo não tem lotes de colateral para registrar.');
 
-    var rows = [], meta = [], totalBtc = 0;
+    var rows = [], meta = [], totalBtc = 0, earliest = dateIso;
     lots.forEach(function (l) {
       var btc = cleanNumber_(l.btc);
       var usd = cleanNumber_(l.usd) > 0 ? cleanNumber_(l.usd) : btc * cleanNumber_(l.price);
       if (!(btc > 0) || !(usd > 0)) return;
       var lotDate = l.date ? String(l.date).slice(0, 10) : dateIso;
       if (!/^\d{4}-\d{2}-\d{2}$/.test(lotDate)) lotDate = dateIso;
+      if (lotDate < earliest) earliest = lotDate;
       var fxDia = cleanNumber_(cotacaoDolarDoDia_(lotDate)) || fxNow;
       var priceUsd = usd / btc;
       var investor = String(l.investor || investorPadrao).trim().slice(0, 50) || investorPadrao;
@@ -1181,7 +1182,7 @@ function settleAaveLoan(payload) {
 
     // Só depois de gravar tudo o empréstimo sai.
     props.deleteProperty(APP.PROPERTIES.AAVE_LOAN);
-    rebuildHistoriesUnlocked_(ss);
+    rebuildHistoriesFrom_(ss, earliest);
     if (irpfAntes || irpfTemDados_()) rebuildIrpfSheet_(ss);
     return {
       success: true,
@@ -2385,6 +2386,7 @@ function fetchJson_(url, options) {
   var requestOptions = options || {};
   requestOptions.muteHttpExceptions = true;
   requestOptions.followRedirects = true;
+  if (!requestOptions.timeoutSeconds) requestOptions.timeoutSeconds = 8;
   requestOptions.headers = Object.assign({
     'Accept': 'application/json',
     'User-Agent': 'Satoshi-Ledger-Apps-Script/2.0'
@@ -3369,7 +3371,9 @@ function saveContribution_(payload, rowNumber) {
       salvarIrpfFlag_(marcadas);
     }
 
-    rebuildHistoriesUnlocked_(ss);
+    var fromIso = String(payload.date || '').slice(0, 10);
+    if (oldItem && oldItem.date && oldItem.date < fromIso) fromIso = oldItem.date;
+    rebuildHistoriesFrom_(ss, fromIso);
     if (irpfAntes || irpfTemDados_()) rebuildIrpfSheet_(ss);
 
     // Aviso opcional no Telegram (só em movimentação nova, não em edição).
@@ -3446,6 +3450,7 @@ function deleteContribution(row, expected) {
     }
 
     var oldOrigin = normalizeOrigin_(rowValues[7]);
+    var rowDate = toIsoDate_(rowValues[0]);
     var oldSpecial = oldOrigin === CONTRIBUTION_ORIGIN.CASH_SPECIAL ? Math.max(0, cleanNumber_(rowValues[2])) : 0;
     sheet.deleteRow(row);
     // Devolve ao caixa especial o que aquele aporte consumiu (se era Especial).
@@ -3473,7 +3478,7 @@ function deleteContribution(row, expected) {
       .map(function (n) { return n > row ? n - 1 : n; });
     salvarIrpfFlag_(marcadas);
 
-    rebuildHistoriesUnlocked_(ss);
+    if (oldOrigin !== CONTRIBUTION_ORIGIN.ADJUSTMENT) rebuildHistoriesFrom_(ss, rowDate);
     rebuildIrpfSheet_(ss);
     return { success: true, message: 'Movimentação excluída.' };
   } finally {
@@ -3500,6 +3505,41 @@ function rebuildHistoriesUnlocked_(ss) {
   output.sort(function (a, b) { return a[0] - b[0]; });
   dailySheet.getRange(2, 1, dailySheet.getLastRow() - 1, 6).clearContent();
   if (output.length) dailySheet.getRange(2, 1, output.length, 6).setValues(output);
+  rebuildMonthlyHistory_(ss);
+  SpreadsheetApp.flush();
+}
+
+/**
+ * Rebuild incremental: recalcula e reescreve só os dias >= fromIso.
+ * Uma compra de hoje afeta ~1 dia; uma retroativa afeta do dia dela em diante.
+ */
+function rebuildHistoriesFrom_(ss, fromIso) {
+  fromIso = String(fromIso || '').slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(fromIso)) return rebuildHistoriesUnlocked_(ss);
+  var dailySheet = ss.getSheetByName(APP.SHEETS.DAILY);
+  if (!dailySheet || dailySheet.getLastRow() < 2) return;
+  var lastRow = dailySheet.getLastRow();
+  var all = dailySheet.getRange(2, 1, lastRow - 1, 6).getValues();
+  var startIdx = -1;
+  for (var i = 0; i < all.length; i++) {
+    if (!all[i][0]) continue;
+    if (toIsoDate_(all[i][0]) >= fromIso) { startIdx = i; break; }
+  }
+  if (startIdx < 0) return;                       // nenhum dia a partir da data
+  var contributions = readContributions_(ss);
+  var output = [];
+  for (i = startIdx; i < all.length; i++) {
+    var row = all[i];
+    if (!row[0] || !cleanNumber_(row[5])) { output.push(row); continue; }
+    var date = toIsoDate_(row[0]);
+    var oldUsd = cleanNumber_(row[1]);
+    var oldBrl = cleanNumber_(row[2]);
+    var fx = oldUsd > 0 && oldBrl > 0 ? oldBrl / oldUsd : getExchangeRate_();
+    var price = cleanNumber_(row[5]);
+    var state = calculatePosition_(contributions.filter(function (c) { return c.date <= date; }), price);
+    output.push([fromIsoDate_(date), state.marketValueUsd, state.marketValueUsd * fx, state.quantityBtc, state.averagePrice, price]);
+  }
+  dailySheet.getRange(2 + startIdx, 1, output.length, 6).setValues(output);
   rebuildMonthlyHistory_(ss);
   SpreadsheetApp.flush();
 }
@@ -3685,9 +3725,10 @@ function adjustCoin(payload) {
     var priceBrl = priceUsd ? priceUsd * fx : 0;
     var note = sanitizeText_(payload.note || 'Ajuste de moedas', 50);
     var targetRow = sheet.getLastRow() + 1;
+    var dataAjuste = toIsoDate_(new Date());
 
     sheet.getRange(targetRow, 1, 1, FX_COLUMN).setValues([[
-      fromIsoDate_(toIsoDate_(new Date())),
+      fromIsoDate_(dataAjuste),
       'BTC',
       0,
       priceUsd,
@@ -3699,7 +3740,7 @@ function adjustCoin(payload) {
     ]]);
     formatContributionRow_(sheet, targetRow);
 
-    rebuildHistoriesUnlocked_(ss);
+    rebuildHistoriesFrom_(ss, dataAjuste);
     var novo = calculatePosition_(readContributions_(ss), market.btcUsd);
     return {
       success: true,

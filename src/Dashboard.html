@@ -2339,15 +2339,30 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     openModal('confirmModal');
     $('confirmDeleteBtn').onclick=async()=>{
       const btn=$('confirmDeleteBtn');btn.disabled=true;
+      const antes=state.data&&state.data.aaveLoan;
+      const restantes=(loan.lots||[]).filter(function(_,k){return k!==i});
+      // Remove na tela imediatamente; a gravação segue em segundo plano.
+      if(!restantes.length) state.data.aaveLoan=null;
+      else state.data.aaveLoan=Object.assign({}, antes, {lots:restantes});
+      closeModal('confirmModal');
+      closeModal('aaveModal');
+      toast('Aporte removido do empréstimo.');
+      renderAave();renderTrades();
       try{
-        const restantes=(loan.lots||[]).filter(function(_,k){return k!==i});
-        if(!restantes.length)await gas('clearAaveLoan');
-        else await gas('saveAaveLoan',{
+        let res;
+        if(!restantes.length) res=await gas('clearAaveLoan');
+        else res=await gas('saveAaveLoan',{
           lots:restantes.map(function(x){return {date:x.date,btc:x.btc,usd:x.usd,price:x.price,investor:x.investor}}),
           rate:loan.rate,borrowedUsd:loan.borrowedUsd,
           rateSource:loan.rateSource,rateUpdatedAt:loan.rateUpdatedAt,openedAt:loan.openedAt});
-        closeModal('confirmModal');toast('Aporte removido do empréstimo.');await refreshData(false);
-      }catch(e){toast(e.message,'error')}finally{btn.disabled=false;btn.textContent='Excluir'}
+        if(res&&res.aaveLoan) state.data.aaveLoan=res.aaveLoan;
+        renderAave();renderTrades();
+      }catch(e){
+        state.data.aaveLoan=antes;
+        renderAave();renderTrades();
+        toast('Não foi possível remover: '+e.message,'error');
+      }finally{btn.disabled=false;btn.textContent='Excluir'}
+      refreshData(false);
     };
   }
 
@@ -2646,11 +2661,21 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     return usd;
   }
   // Patrimônio = posição + caixa. Na visão por investidor mantém só a posição.
+  // Ponteiro único: o caixa acumula junto com os dias (O(D+N), não O(D·N)).
   function wealthSeries_(h,curr){
+    const tx=(state.data&&state.data.contributions||[]).slice().sort(function(a,b){return a.date.localeCompare(b.date)||(a.row||0)-(b.row||0)});
+    let p=0,cash=0;
     return (h||[]).map(function(d){
+      while(p<tx.length&&tx[p].date<=d.date){
+        const t=tx[p++];
+        if(isCoinAdjustment(t)||normOrigin(t.origin)==='Liquidacao Aave')continue;
+        const amount=n(t.amountUsd);
+        if(isAdjustment(t))cash+=amount;
+        else if(amount<0)cash+=Math.abs(amount);
+        else if((normOrigin(t.origin)==='Caixa'||normOrigin(t.origin)==='Especial')&&amount>0)cash-=amount;
+      }
       const pos=curr==='BTC'?n(d.quantityBtc):curr==='BRL'?n(d.balanceBrl):n(d.balanceUsd);
       if(state.investor!=='all')return pos;
-      const cash=cashAtDate_(d.date);
       if(curr==='BTC'){const px=n(d.btcPrice);return pos+(px>0?cash/px:0);}
       if(curr==='BRL'){const fx=n(d.balanceUsd)>0?n(d.balanceBrl)/n(d.balanceUsd):n(state.data.market.usdBrl);return pos+cash*fx;}
       return pos+cash;
@@ -3726,6 +3751,11 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   // Só entra aqui o que muda o USO: recurso novo, funcionalidade, regra de
   // cálculo. Ajuste de cor, botão, espaçamento e afins fica no CHANGELOG.
   const NOVIDADES=[
+    {v:'2.76.7',d:'09/12',t:'Rebuild incremental e remoção Aave',b:[
+      'Salvar/excluir agora recalcula o histórico só a partir da data afetada, não o histórico inteiro.',
+      'A remoção de aporte/empréstimo Aave atualiza a tela na hora; a gravação segue em segundo plano.',
+      'A lista de patrimônio usa um ponteiro único de caixa (O(D+N)), reduzindo o render.',
+      'Consultas externas têm timeout de 8s; a primeira remoção não fica presa esperando rede.']},
     {v:'2.76.6',d:'09/12',t:'Performance: Configurações, IRPF e cotações',b:[
       'Configurações com cache e prefetch: a segunda abertura é instantânea e trocar de aba preserva o que você digitou.',
       'Automações atualiza de verdade depois de Executar agora e Reinstalar gatilhos.',
