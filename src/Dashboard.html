@@ -1079,7 +1079,7 @@
       <nav class="nav"><a href="javascript:void(0)" onclick="goToSection('overview')">Visão geral</a><a href="javascript:void(0)" onclick="goToSection('performance')">Performance</a><a href="javascript:void(0)" id="navDca" class="hidden" onclick="goToSection('dca')">DCA</a><a href="javascript:void(0)" onclick="goToSection('monthly')">Mensal</a><a href="javascript:void(0)" onclick="goToSection('activity')">Movimentações</a></nav>
       <div class="actions">
         <button class="primary-btn" onclick="openTradeModal()"><svg class="btn-svg" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Movimentação</button>
-        <button class="icon-btn notif-btn" onclick="openSettings()" onmouseenter="prefetchSettings()" title="Configurações" aria-label="Configurações"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.6-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H11a1.7 1.7 0 0 0 1-1.6V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V11a1.7 1.7 0 0 0 1.6 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button><button class="icon-btn an-btn" onclick="openAnalise()" title="Análise detalhada" aria-label="Análise detalhada"><svg viewBox="0 0 24 24"><path d="M4 19V5"/><path d="M4 19h16"/><path d="M7 15l3-4 3 2 4-6"/><circle cx="17" cy="7" r="1.4"/></svg></button>
+        <button class="icon-btn notif-btn" onclick="openSettings()" onmouseenter="prefetchSettings(true)" title="Configurações" aria-label="Configurações"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.6-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H11a1.7 1.7 0 0 0 1-1.6V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V11a1.7 1.7 0 0 0 1.6 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button><button class="icon-btn an-btn" onclick="openAnalise()" title="Análise detalhada" aria-label="Análise detalhada"><svg viewBox="0 0 24 24"><path d="M4 19V5"/><path d="M4 19h16"/><path d="M7 15l3-4 3 2 4-6"/><circle cx="17" cy="7" r="1.4"/></svg></button>
                 <button class="icon-btn" onclick="togglePrivacy()" title="Privacidade"><svg id="privacyIcon" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
         <button class="icon-btn" onclick="toggleTheme()" title="Tema"><svg id="themeIcon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
       
@@ -3757,6 +3757,10 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   // Só entra aqui o que muda o USO: recurso novo, funcionalidade, regra de
   // cálculo. Ajuste de cor, botão, espaçamento e afins fica no CHANGELOG.
   const NOVIDADES=[
+    {v:'2.76.9',d:'09/12',t:'Configurações instantâneas e e-mail do dono',b:[
+      'Configurações com cache no navegador: reabre instantâneo mesmo depois de recarregar a página.',
+      'Prefetch no carregamento e no hover; Automações com cache de 30s no servidor.',
+      'O campo de e-mail saiu do painel: os avisos vão somente para o e-mail do dono da conta.']},
     {v:'2.76.8',d:'09/12',t:'Primeira remoção Aave e carga',b:[
       'Cadastrar o empréstimo Aave não dispara mais refresh completo; a primeira remoção logo em seguida é instantânea.',
       'A abertura do dashboard usa a estimativa de halving em cache/fallback, sem esperar rede.',
@@ -3960,6 +3964,12 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   }
 
   const _settingsCache = { notif: null, notifAt: 0, notifPromise: null, notifRendered: false, auto: null, autoAt: 0, autoPromise: null, autoRendered: false };
+const SETTINGS_STORE_KEY = 'satoshi-settings-v2';
+function limparEmailNotif_(st){const c=JSON.parse(JSON.stringify(st||{}));if(c.email)delete c.email.to;return c}
+function lerSettingsStore_(){try{const raw=localStorage.getItem(SETTINGS_STORE_KEY);if(!raw)return null;const x=JSON.parse(raw);return x&&typeof x==='object'?x:null}catch(e){return null}}
+function salvarSettingsStore_(){try{localStorage.setItem(SETTINGS_STORE_KEY,JSON.stringify({notif:_settingsCache.notif?limparEmailNotif_(_settingsCache.notif):null,notifAt:_settingsCache.notifAt,auto:_settingsCache.auto,autoAt:_settingsCache.autoAt}))}catch(e){}}
+(function carregarSettingsStore_(){const s=lerSettingsStore_();if(!s)return;if(s.notif){_settingsCache.notif=limparEmailNotif_(s.notif);_settingsCache.notifAt=Number(s.notifAt)||0}if(s.auto){_settingsCache.auto=s.auto;_settingsCache.autoAt=Number(s.autoAt)||0}})();
+let _settingsPrefetched = false;
   const SETTINGS_TTL = 60000;
   function openSettings(tab){
     const notice = $('autoNotice');
@@ -3969,8 +3979,9 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     openModal('settingsModal');
     setSettingsTab(tab || 'notif');
   }
-  function prefetchSettings(){
+  function prefetchSettings(all){
     if (!_settingsCache.notif) loadNotifSettings(false);
+    if (all && !_settingsCache.auto) loadAutomations(false);
   }
   function openNotif(){ openSettings('notif'); }
   function setSettingsTab(tab){
@@ -3996,10 +4007,11 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     }
     if (_settingsCache.notifPromise) return _settingsCache.notifPromise;
     _settingsCache.notifPromise = gas('getNotificationSettings').then(function(st){
-      _settingsCache.notif = st;
+      _settingsCache.notif = limparEmailNotif_(st);
       _settingsCache.notifAt = Date.now();
       _settingsCache.notifRendered = true;
-      renderNotif(st);
+      renderNotif(_settingsCache.notif);
+      salvarSettingsStore_();
       return st;
     }).catch(function(e){
       if (!_settingsCache.notif) $('notifBody').innerHTML = '<div class="empty">' + esc(e.message) + '</div>';
@@ -4042,10 +4054,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
           '<div class="nt-status ' + (tg.configured ? 'ok' : '') + '">' + (tg.configured ? 'Configurado ✓ ' + (tg.chatMasked || '') : 'Ainda não configurado') + '</div>' +
         '</div>' +
         linha('ntEmail', 'E-mail', 'Relatório mensal completo', 'E-mail', em.enabled !== false) +
-        '<div class="nt-fields">' +
-          '<label for="ntEmailTo">Enviar para</label>' +
-          '<input id="ntEmailTo" type="email" value="' + esc(em.to || '') + '" placeholder="seu@email.com">' +
-        '</div>' +
+        '<div class="nt-fields"><div class="nt-status ok">Enviado somente para o e-mail do dono da conta.</div></div>' +
       '</div>' +
       '<div class="nt-sec"><div class="nt-h">Tipos de aviso</div>' +
         linhaCanais('ntDca', 'Alerta de DCA', 'Toda quarta · só se ainda faltar aportar na semana', ch.dca) +
@@ -4072,8 +4081,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
         monthly: { tg: $('ntMonthlyTg').checked, email: $('ntMonthlyEmail').checked },
         aportes: { tg: $('ntAportesTg').checked, email: $('ntAportesEmail').checked },
         aave: { tg: $('ntAaveTg').checked, email: $('ntAaveEmail').checked }
-      },
-      emailTo: ($('ntEmailTo').value || '').trim()
+      }
     };
     const tk = ($('ntTgToken').value || '').trim();
     const ch = ($('ntTgChat').value || '').trim();
@@ -4082,7 +4090,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     btn.disabled = true; btn.textContent = 'Salvando…';
     try {
       const r = await gas('saveNotificationSettings', payload);
-      if (r && r.settings) { _settingsCache.notif = r.settings; _settingsCache.notifAt = Date.now(); }
+      if (r && r.settings) { _settingsCache.notif = limparEmailNotif_(r.settings); _settingsCache.notifAt = Date.now(); salvarSettingsStore_(); }
       toast(r.message || 'Notificações salvas.');
       closeModal('settingsModal');
       if (state.data) state.data.integrationStatus = Object.assign({}, state.data.integrationStatus || {}, { telegramConfigured: !!(r.settings && r.settings.telegram && r.settings.telegram.configured) });
@@ -4103,11 +4111,12 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
       $('autoBody').innerHTML = '<div class="empty">Carregando…</div>';
     }
     if (_settingsCache.autoPromise) return _settingsCache.autoPromise;
-    _settingsCache.autoPromise = gas('getAutomationStatus').then(function(st){
+    _settingsCache.autoPromise = gas('getAutomationStatus', !!force).then(function(st){
       _settingsCache.auto = st;
       _settingsCache.autoAt = Date.now();
       _settingsCache.autoRendered = true;
       renderAutomations(st);
+      salvarSettingsStore_();
       return st;
     }).catch(function(e){
       if (!_settingsCache.auto) $('autoBody').innerHTML = '<div class="empty">' + esc(e.message) + '</div>';
@@ -4223,7 +4232,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     if (btn) btn.disabled = true;
     try {
       const r = await gas('reinstalarGatilhos');
-      if (r && r.status) { _settingsCache.auto = r.status; _settingsCache.autoAt = Date.now(); _settingsCache.autoRendered = true; renderAutomations(r.status); }
+      if (r && r.status) { _settingsCache.auto = r.status; _settingsCache.autoAt = Date.now(); _settingsCache.autoRendered = true; renderAutomations(r.status); salvarSettingsStore_(); }
       const falhou = r && r.failed && r.failed.length;
       setAutoNotice(falhou ? ('Falha em: ' + r.failed.join(' | ')) : 'Gatilhos conferidos.', falhou ? 'error' : 'ok');
     } catch (e) { setAutoNotice('Falha ao reinstalar: ' + e.message, 'error'); }
@@ -4276,7 +4285,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     const bar = $('ldBar'); if (bar) bar.style.width = '100%';
   }
 
-  async function refreshData(show=true){let loaded=false;if(show){$('loading').classList.remove('hidden');progressoReset();}try{state.data=await gas('getDashboardData');state.goalBtc=n(state.data.integrationStatus&&state.data.integrationStatus.goalBtc)||0;populateFilters();if(state.investor!=='all'&&!state.data.contributions.some(t=>t.investor===state.investor))state.investor='all';$('investorFilter').value=state.investor;if(!window.__revealed){document.body.classList.add('first-load');window.__revealed=true;setTimeout(()=>document.body.classList.remove('first-load'),1200)}render();loaded=true;clearTimeout(window.__bootWatchdog);if(!_onchainLoaded){_onchainLoaded=true;loadOnChainData()}}catch(error){const message='Falha ao carregar: '+error.message;toast(message,'error');if(window.showBootError)window.showBootError(message)}finally{if(loaded){progressoFim();setTimeout(function(){$('loading').classList.add('hidden')},240)}else{$('loading').classList.add('hidden')}}return loaded;}
+  async function refreshData(show=true){let loaded=false;if(show){$('loading').classList.remove('hidden');progressoReset();}try{state.data=await gas('getDashboardData');state.goalBtc=n(state.data.integrationStatus&&state.data.integrationStatus.goalBtc)||0;populateFilters();if(state.investor!=='all'&&!state.data.contributions.some(t=>t.investor===state.investor))state.investor='all';$('investorFilter').value=state.investor;if(!window.__revealed){document.body.classList.add('first-load');window.__revealed=true;setTimeout(()=>document.body.classList.remove('first-load'),1200)}render();loaded=true;clearTimeout(window.__bootWatchdog);if(!_onchainLoaded){_onchainLoaded=true;loadOnChainData()}if(!_settingsPrefetched){_settingsPrefetched=true;setTimeout(function(){prefetchSettings(false)},1200)}}catch(error){const message='Falha ao carregar: '+error.message;toast(message,'error');if(window.showBootError)window.showBootError(message)}finally{if(loaded){progressoFim();setTimeout(function(){$('loading').classList.add('hidden')},240)}else{$('loading').classList.add('hidden')}}return loaded;}
   function bindSpecialModal(){const pctEl=$('specialPctInput');if(pctEl)pctEl.addEventListener('input',()=>{syncSpecialPresets();updateSpecialPreview()});const amtEl=$('specialAmountInput');if(amtEl)amtEl.addEventListener('input',updateSpecialPreview);const sel=$('specialCurrency');if(sel)sel.addEventListener('change',updateSpecialPreview)}
   // Sinal da carteira na tela de carregamento: verde/dourado quando está no
   // lucro, "sangue" quando está no prejuízo. O valor é cacheado no localStorage

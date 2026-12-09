@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '2.76.8',
+  VERSION: '2.76.9',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -698,8 +698,6 @@ function getNotificationSettings() {
   var props = PropertiesService.getScriptProperties();
   var chatId = props.getProperty(P.TELEGRAM_CHAT_ID) || '';
   var token = props.getProperty(P.TELEGRAM_TOKEN) || '';
-  var emailTo = '';
-  try { emailTo = donoDaConta_(); } catch (e) { emailTo = props.getProperty('EMAIL_DESTINO') || ''; }
   return {
     telegram: {
       enabled: notifBool_(P.NOTIFY_TELEGRAM, d.telegram),
@@ -707,7 +705,7 @@ function getNotificationSettings() {
       chatMasked: chatId ? maskValue_(chatId) : '',
       hasToken: Boolean(token)
     },
-    email: { enabled: notifBool_(P.NOTIFY_EMAIL, d.email), to: emailTo },
+    email: { enabled: notifBool_(P.NOTIFY_EMAIL, d.email) },
     channels: {
       dca: avisoCanais_('dca'),
       weekly: avisoCanais_('weekly'),
@@ -761,11 +759,6 @@ function saveNotificationSettings(payload) {
     var chatId = String(payload.telegramChatId).trim();
     if (!/^-?\d+$/.test(chatId)) throw new Error('Chat ID do Telegram inválido.');
     props.setProperty(P.TELEGRAM_CHAT_ID, chatId);
-  }
-  if (payload.emailTo !== undefined && String(payload.emailTo).trim() !== '') {
-    var email = String(payload.emailTo).trim();
-    if (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(email)) throw new Error('E-mail inválido.');
-    props.setProperty('EMAIL_DESTINO', email);
   }
   return { success: true, message: 'Notificações atualizadas.', settings: getNotificationSettings() };
 }
@@ -1413,8 +1406,15 @@ function proximaExecucao_(job, now) {
 }
 
 /** Status de todos os jobs + últimas execuções (inclui entregas de alerta). */
-function getAutomationStatus() {
+function getAutomationStatus(force) {
   exigirDonoWeb_();
+  var cache = CacheService.getScriptCache();
+  if (!force) {
+    var cached = cache.get(APP.CACHE.AUTO_STATUS);
+    if (cached) {
+      try { return JSON.parse(cached); } catch (eCache) {}
+    }
+  }
   var ss = getSpreadsheet_();
   var runs = readExecucoes_(ss, 500);
   var handlers = {};
@@ -1492,7 +1492,7 @@ function getAutomationStatus() {
     };
   });
 
-  return {
+  var payload = {
     success: true,
     jobs: jobs,
     history: history,
@@ -1506,16 +1506,21 @@ function getAutomationStatus() {
     timezone: getTimeZone_(),
     logStartedAt: logStartedAt
   };
+  try { cache.put(APP.CACHE.AUTO_STATUS, JSON.stringify(payload), APP.CACHE.AUTO_STATUS_SECONDS); } catch (ePut) {}
+  return payload;
 }
 
 /** Executa agora um job seguro (snapshot, backup, resumo semanal). */
 function runAutomationNow(jobId) {
   exigirDonoWeb_();
   var id = String(jobId || '');
-  if (id === 'snapshot') return recordDailySnapshot();
-  if (id === 'backup') return backupDiario();
-  if (id === 'weekly') return sendWeeklySummary();
-  throw new Error('Este job não pode ser executado manualmente.');
+  var result;
+  if (id === 'snapshot') result = recordDailySnapshot();
+  else if (id === 'backup') result = backupDiario();
+  else if (id === 'weekly') result = sendWeeklySummary();
+  else throw new Error('Este job não pode ser executado manualmente.');
+  try { CacheService.getScriptCache().remove(APP.CACHE.AUTO_STATUS); } catch (eCache) {}
+  return result;
 }
 
 /** Recria os gatilhos faltantes (idempotente). */
@@ -1529,7 +1534,8 @@ function reinstalarGatilhos() {
   } catch (e) { failed.push(e.message); }
   try { if (garantirTriggerBackup_()) created.push('backupDiario'); } catch (e2) { failed.push('backupDiario: ' + e2.message); }
   try { ensureAaveTrigger_(); } catch (e3) { failed.push('sendAaveLoanAlert: ' + e3.message); }
-  return { success: failed.length === 0, created: created, failed: failed, status: getAutomationStatus() };
+  try { CacheService.getScriptCache().remove(APP.CACHE.AUTO_STATUS); } catch (eCache) {}
+  return { success: failed.length === 0, created: created, failed: failed, status: getAutomationStatus(true) };
 }
 
 // -----------------------------------------------------------------------------

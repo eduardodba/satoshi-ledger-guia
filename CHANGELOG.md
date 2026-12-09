@@ -19,6 +19,14 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 2.76.9 · 09/12/2026 — Configurações instantâneas e e-mail do dono
+
+- **Configurações com cache no navegador**: o último resultado fica no `localStorage`; reabrir a engrenagem — inclusive depois de recarregar — não espera o servidor.
+- **Prefetch**: a aba Notificações começa a carregar sozinha após a abertura; no hover da engrenagem, Notificações e Automações são pré-carregadas.
+- **Automações com cache de 30s no servidor**, com atualização forçada depois de Executar agora/Reinstalar gatilhos.
+- **E-mail somente para o dono**: o campo “Enviar para” saiu do painel e o servidor não aceita mais `emailTo`; `getNotificationSettings` não devolve o endereço. O envio continua bloqueado para qualquer destino que não seja o dono da conta.
+- O painel mostra apenas “Enviado somente para o e-mail do dono da conta”.
+
 ## 2.76.8 · 09/12/2026 — Primeira remoção Aave e carga
 
 - **Cadastrar o Aave não faz mais refresh completo**: o empréstimo é atualizado na tela com a resposta do save; a primeira remoção logo depois não fica na fila de um dashboard inteiro.

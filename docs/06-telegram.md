@@ -73,7 +73,7 @@ Clique na **engrenagem** no topo do dashboard e abra a aba **Notificações**. O
 | Canal | O que faz |
 |---|---|
 | **Telegram** | alertas curtos no celular (token + chat id ficam aqui) |
-| **E-mail** | relatório mensal completo (endereço configurável) |
+| **E-mail** | relatório mensal completo (sempre o e-mail do dono da conta) |
 
 **Tipos de aviso**
 
