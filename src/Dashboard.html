@@ -2574,7 +2574,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     hint.textContent='Cria '+lotes.length+' compra'+(lotes.length===1?'':'s')+' ('+aaveQty_(compras,7)+' BTC) e uma venda de '+aaveQty_(L.dividaBtc,7)+' BTC para pagar a dívida. Ficam '+aaveQty_(L.liquido,7)+' BTC no ledger.';
   }
 
-  async function confirmAavePay(){
+  async function confirmAavePay(bypass){
     const c=aaveCalc_();if(!c)return;
     const btn=$('aavePayBtn');
     const reg=$('aavePayRegister').checked,irpf=$('aavePayIrpf').checked;
@@ -2582,6 +2582,17 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     const L=aaveLiquido_(c);
     if(reg&&!(L.liquido>0)){toast('A dívida consome toda a garantia: não há BTC a registrar.','error');return}
     if(reg&&!(L.mercado>0)){toast('Sem cotação do BTC para converter a dívida.','error');return}
+    if(reg&&!bypass){
+      const mes=date.slice(0,7),t=calcSalesTax(mes);
+      const saleBrl=n(c.debt)*(fxDaData_(date)||n(state.data.market.usdBrl));
+      if(t.salesBrl+saleBrl>TAX_LIMIT_BRL){
+        $('confirmTitle').textContent='Liquidação passa do limite de R$ 35.000';
+        $('confirmText').textContent='Você já vendeu '+money(t.salesBrl,'BRL')+' neste mês. A venda da liquidação ('+money(saleBrl,'BRL')+') levará o total para '+money(t.salesBrl+saleBrl,'BRL')+'. A isenção do mês será perdida e o lucro das vendas passará a ser tributável.';
+        const b=$('confirmDeleteBtn');b.textContent='Continuar';b.disabled=false;
+        b.onclick=function(){closeModal('confirmModal');confirmAavePay(true)};
+        openModal('confirmModal');return;
+      }
+    }
     btn.disabled=true;const old=btn.textContent;btn.textContent='Liquidando…';
     try{
       // Uma única chamada no servidor: grava tudo em lote, sem caixa fantasma
@@ -3863,6 +3874,8 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   // Só entra aqui o que muda o USO: recurso novo, funcionalidade, regra de
   // cálculo. Ajuste de cor, botão, espaçamento e afins fica no CHANGELOG.
   const NOVIDADES=[
+    {v:'2.81.1',d:'09/12',t:'Aviso de limite na liquidação Aave',b:[
+      'A liquidação Aave que ultrapassa R$ 35.000 no mês também pede confirmação antes de gravar.']},
     {v:'2.81.0',d:'09/12',t:'Dívida Aave por coleta e limite mensal de vendas',b:[
       'Empréstimo Aave: dívida real conferida + coleta horária da taxa USDT, juros pelo tempo real e aba Aave Dívida para auditoria.',
       'A tela mostra dívida estimada, taxa, última coleta, última conferência e aviso de estimativa desatualizada; health/liq usam a dívida estimada.',

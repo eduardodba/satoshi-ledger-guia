@@ -19,6 +19,10 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 2.81.1 · 09/12/2026 — Aviso de limite na liquidação Aave
+
+- A liquidação Aave que ultrapassa R$ 35.000 no mês também mostra o aviso antes de gravar; o total inclui a venda da dívida.
+
 ## 2.81.0 · 09/12/2026 — Dívida Aave por coleta e limite mensal de vendas
 
 - **Aave sem carteira**: o empréstimo ganha “Dívida real atual” + “Conferida em”; a dívida estimada é a calibrada mais os juros acumulados.
