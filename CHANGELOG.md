@@ -19,6 +19,13 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.0.1 · 09/12/2026 — Correções de envio das notificações
+
+- **E-mails curtos**: `montarEmailCurto_` volta a devolver `{assunto, html}` e o envio/registro de entrega passa a refletir o resultado real.
+- **Testar**: cada tipo dispara o conteúdo real do aviso, não uma mensagem genérica.
+- **Resumo semanal**: linha do DCA presente quando há plano; confirmação mostra a caixa em semanas mesmo com ~0.
+- **Mensal**: falha em um canal não interrompe o outro; erros ficam registrados por canal.
+
 ## 3.0.0 · 09/12/2026 — Notificações aprovadas
 
 - **Relatório mensal (e-mail e Telegram)**: KPIs 2×2, decomposição que fecha, movimentações com badge, DCA, isenção, caixa, carteira × Bitcoin, Aave e meta; só dados do mês fechado.

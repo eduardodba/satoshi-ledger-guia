@@ -341,10 +341,13 @@ function montarEmailCurto_(o) {
   if (o.nota) corpo.push('<div style="font-size:11px;color:' + EMAIL_MENSAL.COR.mut + ';margin-top:12px;line-height:1.55;">' + o.nota + '</div>');
   var header = o.header || ('<div style="font-size:9.5px;letter-spacing:1.7px;text-transform:uppercase;color:' + (o.corKicker || EMAIL_MENSAL.COR.ambar) + ';font-weight:800;">' + esc_(o.kicker || 'Satoshi Ledger') + '</div>' +
     '<div style="font-size:24px;font-weight:800;color:' + EMAIL_MENSAL.COR.texto + ';letter-spacing:-.6px;margin-top:8px;">' + esc_(o.titulo || '') + '</div>');
-  return emailShell_({
-    assunto: o.assunto, header: header, corpo: corpo.join(''), cta: o.cta || 'Abrir o dashboard', ctaUrl: o.ctaUrl,
-    rodape: o.rodape || ('Gerado automaticamente pelo Satoshi Ledger · versão ' + APP.VERSION)
-  });
+  return {
+    assunto: o.assunto,
+    html: emailShell_({
+      assunto: o.assunto, header: header, corpo: corpo.join(''), cta: o.cta || 'Abrir o dashboard', ctaUrl: o.ctaUrl,
+      rodape: o.rodape || ('Gerado automaticamente pelo Satoshi Ledger · versão ' + APP.VERSION)
+    })
+  };
 }
 
 function enviarEmailAviso_(assunto, html) {
@@ -357,22 +360,27 @@ function assertDestinoPermitido_(destino) { if (!destino) throw new Error('E-mai
 function mesFechadoAnterior_() { var d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 1); return Utilities.formatDate(d, getTimeZone_(), 'yyyy-MM'); }
 
 /** Relatório mensal: e-mail + Telegram. */
-function enviarEmailRelatorioMensal(mes) {
+function enviarEmailRelatorioMensal(mes, forcarTeste) {
   var alvo = mes || mesFechadoAnterior_();
   var dados = dadosDoMes_(alvo);
   if (!dados.ok) throw new Error(dados.erro);
   var canais = avisoCanais_('monthly');
   if (!canais.algum) return { ok: true, pulado: true, motivo: 'relatório mensal desligado nas notificações', mes: alvo };
-  var feito = { email: false, telegram: false }, assunto = '';
+  var feito = { email: false, telegram: false }, assunto = '', erros = {};
   if (canais.email) {
-    var carta = montarEmailMensal_(dados); assunto = carta.assunto;
-    var destino = donoDaConta_(); assertDestinoPermitido_(destino);
-    MailApp.sendEmail({ to: destino, subject: assunto, htmlBody: carta.html, name: 'Satoshi Ledger' });
-    feito.email = true;
+    try {
+      var carta = montarEmailMensal_(dados); assunto = carta.assunto;
+      var destino = donoDaConta_(); assertDestinoPermitido_(destino);
+      MailApp.sendEmail({ to: destino, subject: assunto, htmlBody: carta.html, name: 'Satoshi Ledger' });
+      feito.email = true;
+    } catch (eEmail) { erros.email = eEmail.message; console.warn('Mensal e-mail: ' + eEmail.message); }
   }
-  if (canais.tg) { telegramSendMessage_(textoTelegramMensal_(dados), 'Abrir o dashboard', urlDashboard_()); feito.telegram = true; }
-  PropertiesService.getScriptProperties().setProperty(EMAIL_MENSAL.PROP_ULTIMO_ENVIO, alvo);
-  return { ok: true, mes: alvo, assunto: assunto, canais: feito };
+  if (canais.tg) {
+    try { telegramSendMessage_(textoTelegramMensal_(dados), 'Abrir o dashboard', urlDashboard_()); feito.telegram = true; }
+    catch (eTg) { erros.telegram = eTg.message; console.warn('Mensal Telegram: ' + eTg.message); }
+  }
+  if (!forcarTeste && (feito.email || feito.telegram)) PropertiesService.getScriptProperties().setProperty(EMAIL_MENSAL.PROP_ULTIMO_ENVIO, alvo);
+  return { ok: feito.email || feito.telegram, mes: alvo, assunto: assunto, canais: feito, erros: erros };
 }
 function enviarEmailRelatorioMensalTeste() { var r = enviarEmailRelatorioMensal(); Logger.log(JSON.stringify(r)); return r; }
 function enviarEmailRelatorioMensalSePreciso() {

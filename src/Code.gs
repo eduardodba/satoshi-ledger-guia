@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '3.0.0',
+  VERSION: '3.0.1',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -320,7 +320,7 @@ function sendAaveLoanAlert() {
   return executarJob_('aave', 'Alerta de risco Aave', sendAaveLoanAlert_);
 }
 
-function sendAaveLoanAlert_() {
+function sendAaveLoanAlert_(forcarTeste) {
   var canais = avisoCanais_('aave');
   if (!canais.algum) return { ok: true, skipped: true, message: 'Aviso do empréstimo desligado.' };
   var config = getTelegramConfig_();
@@ -343,7 +343,7 @@ function sendAaveLoanAlert_() {
   var liqPrice = (debt / (thr / 100)) / col;
   var queda = liqPrice > 0 ? Math.max(0, (1 - liqPrice / price) * 100) : 0;   // % de queda até liquidar
 
-  if (queda > AAVE_ALERT_MARGIN) {
+  if (!forcarTeste && queda > AAVE_ALERT_MARGIN) {
     return { ok: true, skipped: true, message: 'Margem de ' + queda.toFixed(1) + '% (aviso abaixo de ' + AAVE_ALERT_MARGIN + '%).' };
   }
 
@@ -353,7 +353,7 @@ function sendAaveLoanAlert_() {
   var ultimoDia = props.getProperty('AAVE_ALERT_LAST') || '';
   var ultimaQueda = cleanNumber_(props.getProperty('AAVE_ALERT_QUEDA'));
   var piorou = ultimaQueda > 0 && (ultimaQueda - queda) >= 5;
-  if (!piorou) {
+  if (!forcarTeste && !piorou) {
     if (ultimoDia === hoje) return { ok: true, skipped: true, message: 'Já avisado hoje.' };
     if (ultimoDia) {
       var dias = (new Date(hoje) - new Date(ultimoDia)) / 86400000;
@@ -402,8 +402,7 @@ function sendAaveLoanAlert_() {
     console.warn('Alerta Aave não enviado: nenhum canal disponível/funcionando.');
     return { ok: false, sent: false, message: 'Falha ao enviar o alerta Aave; vou tentar de novo no próximo ciclo.', queda: queda, health: hf };
   }
-  props.setProperty('AAVE_ALERT_LAST', hoje);
-  props.setProperty('AAVE_ALERT_QUEDA', String(queda));
+  if (!forcarTeste) { props.setProperty('AAVE_ALERT_LAST', hoje); props.setProperty('AAVE_ALERT_QUEDA', String(queda)); }
   return { ok: true, sent: true, canais: enviados, queda: queda, health: hf };
 }
 
@@ -1908,7 +1907,7 @@ function buildAutomationStatus_(force, internalToken) {
  * Só considera jobs com trigger/scheduler instalado; job sem gatilho é tratado
  * como desativado e não gera alerta. Envia no máximo 1 aviso por job por dia.
  */
-function monitorAutomacoes() {
+function monitorAutomacoes(forcarTeste) {
   try {
     if (!notifBool_(APP.PROPERTIES.NOTIFY_AUTOMACAO, NOTIF_DEFAULTS.automacao)) return { ok: true, skipped: true, message: 'Aviso de falha em automação desligado.' };
     var canais = avisoCanais_('automacao');
@@ -1920,6 +1919,10 @@ function monitorAutomacoes() {
       if (j.id === 'aaveDebt' && !temDividaAave) return false;
       return !!j.scheduleText && j.light === 'red';
     });
+    if (forcarTeste && !jobs.length) {
+      var amostra = (status.jobs || [])[0];
+      if (amostra) jobs = [Object.assign({}, amostra, { light: 'red', triggerOk: true, scheduleText: amostra.scheduleText || 'diário' })];
+    }
     if (!jobs.length) return { ok: true, skipped: true, message: 'Nenhuma automação com scheduler com problema.' };
 
     var props = PropertiesService.getScriptProperties();
@@ -1927,7 +1930,7 @@ function monitorAutomacoes() {
     var sent = {};
     try { sent = JSON.parse(props.getProperty('AUTO_ALERT_SENT') || '{}') || {}; } catch (eSent) { sent = {}; }
     Object.keys(sent).forEach(function (k) { if (sent[k] !== hoje) delete sent[k]; });
-    var novos = jobs.filter(function (j) { return sent[j.id] !== hoje; });
+    var novos = forcarTeste ? jobs : jobs.filter(function (j) { return sent[j.id] !== hoje; });
     if (!novos.length) return { ok: true, skipped: true, message: 'Aviso de automação já enviado hoje.' };
 
     var impactoMap = { snapshot:'histórico diário sem atualizar', backup:'sem backup novo do ledger', dca:'alerta de aporte pode não chegar', weekly:'resumo da semana pode não chegar', monthly:'relatório mensal pode não chegar', aave:'risco de liquidação sem monitoramento', halving:'janela do DCA pode ficar desatualizada', aaveDebt:'juros da dívida sem acumular' };
@@ -1966,7 +1969,7 @@ function monitorAutomacoes() {
       cta: 'Abrir Automações', ctaUrl: urlAutomacoes_(), botao: 'Abrir Automações'
     };
     var enviados = enviarAviso_(canais, texto, opts, { job: 'automacao', nome: 'Falha em automação', detalhe: novos.map(function (j) { return j.id + ': ' + atrasoTxt(j); }).join(' | ') });
-    if (enviados.length) {
+    if (enviados.length && !forcarTeste) {
       novos.forEach(function (j) { sent[j.id] = hoje; });
       try { props.setProperty('AUTO_ALERT_SENT', JSON.stringify(sent)); } catch (eSave) {}
     }
@@ -4827,7 +4830,7 @@ function dcaWeeklyMessage_(plan, market, pos) {
   var faltaBrl = faltaUsd * fx;
   var doneBrl = cleanNumber_(plan.doneThisWeekUsd) * fx;
   var caixaApos = Math.max(0, cleanNumber_(plan.cashUsd) - faltaUsd);
-  var semanas = cleanNumber_(plan.weeklyTargetUsd) > 0 ? Math.floor(caixaApos / cleanNumber_(plan.weeklyTargetUsd)) : 0;
+  var semanas = cleanNumber_(plan.weeklyTargetUsd) > 0 ? Math.floor(caixaApos / cleanNumber_(plan.weeklyTargetUsd)) : -1;
   var semana = (Number(plan.weeksDone) || 0) + 1;
   var total = Number(plan.totalWeeks) || 0;
   var pct = total > 0 ? Math.min(100, ((Number(plan.weeksDone) || 0) / total) * 100) : 0;
@@ -4853,7 +4856,7 @@ function dcaWeeklyMessage_(plan, market, pos) {
   t.push('Semana do ciclo: <b>' + semana + ' de ' + total + '</b>');
   t.push(barra10_(pct));
   t.push('Já aportado nesta semana: <b>R$ ' + pt(doneBrl, 0) + '</b>');
-  t.push('Caixa normal após o aporte: <b>US$ ' + pt(caixaApos, 0) + (semanas > 0 ? ' · ~' + semanas + ' semanas' : '') + '</b>');
+  t.push('Caixa normal após o aporte: <b>US$ ' + pt(caixaApos, 0) + (semanas >= 0 ? ' · ~' + semanas + ' semanas' : '') + '</b>');
   t.push('Caixa especial (reservado): <b>US$ ' + pt(plan.specialUsd, 0) + '</b>');
   if (btcVsPm !== null) t.push('BTC vs seu preço médio: <b>' + pct_(btcVsPm, 1) + (btcVsPm < 0 ? ' abaixo do PM' : ' acima do PM') + '</b>');
   t.push('');
@@ -4875,7 +4878,7 @@ function sendWeeklyDcaAlert() {
   return executarJob_('dca', 'Alerta de DCA', sendWeeklyDcaAlert_);
 }
 
-function sendWeeklyDcaAlert_() {
+function sendWeeklyDcaAlert_(forcarTeste) {
   var canais = avisoCanais_('dca');
   if (!canais.algum) return { skipped: true, message: 'Alerta de DCA desativado nas notificações.' };
   var config = getTelegramConfig_();
@@ -4886,11 +4889,11 @@ function sendWeeklyDcaAlert_() {
   var halving;
   try { halving = getHalvingData(); } catch (e) { halving = getCachedHalvingData_(); }
   var days = halving && typeof halving.days === 'number' && isFinite(halving.days) ? halving.days : null;
-  if (days === null) return { skipped: true, message: 'Halving indeterminado — alerta não enviado.' };
-
-  // Regra de período: só dentro da janela START..END dias antes do halving.
-  if (days > DCA_PLAN.START_DAYS_BEFORE_HALVING) return { skipped: true, message: 'Antes da janela de DCA (faltam ' + days + ' dias para o halving).' };
-  if (days < DCA_PLAN.END_DAYS_BEFORE_HALVING) return { skipped: true, message: 'Após a janela de DCA.' };
+  if (!forcarTeste) {
+    if (days === null) return { skipped: true, message: 'Halving indeterminado — alerta não enviado.' };
+    if (days > DCA_PLAN.START_DAYS_BEFORE_HALVING) return { skipped: true, message: 'Antes da janela de DCA (faltam ' + days + ' dias para o halving).' };
+    if (days < DCA_PLAN.END_DAYS_BEFORE_HALVING) return { skipped: true, message: 'Após a janela de DCA.' };
+  }
 
   var ss = getSpreadsheet_();
   var market = getMarketSnapshot_();
@@ -4920,17 +4923,17 @@ function sendWeeklyDcaAlert_() {
     }, { job: 'dca', nome: 'Alerta de DCA', detalhe: 'Caixa normal zerado' });
     return { success: enviadosSemCaixa.length > 0, sent: enviadosSemCaixa.length > 0, message: enviadosSemCaixa.length ? 'Aviso de caixa vazio enviado.' : 'Nenhum canal entregou o aviso de caixa vazio.' };
   }
-  if (!plan.active) return { skipped: true, message: 'Fora da janela de DCA (' + plan.reason + ').' };
+  if (!plan.active && !forcarTeste) return { skipped: true, message: 'Fora da janela de DCA (' + plan.reason + ').' };
 
   // Semana já cumprida (ou nada pendente): não incomoda.
-  if (plan.weekComplete === true || !(plan.suggestedUsd > 0)) {
+  if (!forcarTeste && (plan.weekComplete === true || !(plan.suggestedUsd > 0))) {
     return { skipped: true, message: 'Semana já concluída — alerta não enviado.' };
   }
 
   var fxEmail = cleanNumber_(market && market.usdBrl) || 0;
   var faltaBrl = (Number(plan.suggestedUsd) || 0) * fxEmail;
   var caixaApos = Math.max(0, (Number(plan.cashUsd) || 0) - (Number(plan.suggestedUsd) || 0));
-  var semanasCaixa = Number(plan.weeklyTargetUsd) > 0 ? Math.floor(caixaApos / Number(plan.weeklyTargetUsd)) : 0;
+  var semanasCaixa = Number(plan.weeklyTargetUsd) > 0 ? Math.floor(caixaApos / Number(plan.weeklyTargetUsd)) : -1;
   var semanaAtual = (Number(plan.weeksDone) || 0) + 1, totalSemanas = Number(plan.totalWeeks) || 0;
   var pctCiclo = totalSemanas > 0 ? Math.min(100, ((Number(plan.weeksDone) || 0) / totalSemanas) * 100) : 0;
   var pm = pos && pos.averagePrice ? Number(pos.averagePrice) : 0;
@@ -4944,7 +4947,7 @@ function sendWeeklyDcaAlert_() {
     bar: pctCiclo, barLabel: numero_(pctCiclo, 0) + '% do ciclo de compra concluído',
     linhas: [
       ['Já aportado nesta semana', formatMoney_(plan.doneThisWeekUsd * fxEmail, 'BRL')],
-      ['Caixa normal após o aporte', formatMoney_(caixaApos, 'USD') + (semanasCaixa > 0 ? ' · cobre ~' + semanasCaixa + ' semanas' : '')],
+      ['Caixa normal após o aporte', formatMoney_(caixaApos, 'USD') + (semanasCaixa >= 0 ? ' · cobre ~' + semanasCaixa + ' semanas' : '')],
       ['Caixa especial (reservado)', formatMoney_(plan.specialUsd || 0, 'USD')]
     ].concat(btcVsPm === null ? [] : [['BTC vs seu preço médio', pct_(btcVsPm, 1) + (btcVsPm < 0 ? ' abaixo do PM' : ' acima do PM'), 0, cor_(btcVsPm)]]),
     acao: 'Registre a compra com origem Caixa até sábado para fechar a semana. Se já aportou, ignore.',
@@ -4990,8 +4993,7 @@ function sendWeeklySummary_() {
   try { plan = buildAccumulationPlan_(market, cash, getCachedHalvingData_(), contributions); } catch (ePlan) {}
   var faltaBrl = plan ? Math.max(0, Number(plan.suggestedUsd) || 0) * fx : 0;
   var dcaTxt = '';
-  if (plan && plan.active) dcaTxt = plan.weekComplete ? 'semana concluída ✓' : 'faltam R$ ' + numero_(faltaBrl, 0);
-  else if (plan && plan.reason === 'no-cash') dcaTxt = 'sem caixa';
+  if (plan) dcaTxt = plan.active ? (plan.weekComplete ? 'semana concluída ✓' : 'faltam R$ ' + numero_(faltaBrl, 0)) : (plan.reason === 'no-cash' ? 'sem caixa' : 'fora da janela');
   var frase = '';
   if (plan && plan.active && !plan.weekComplete) frase = 'Falta o aporte da semana para fechar o DCA.';
   else if (semana.length) frase = varPct >= btcVar ? 'Semana no plano: aporte feito e carteira acima do BTC pelos aportes.' : 'Semana no plano: aporte feito; a diferença para o BTC é o caixa parado e o momento da compra.';
@@ -5048,7 +5050,8 @@ function notificarAporte_(contributions, item) {
     var cashNormal = Math.max(0, Number(cash.balanceUsd) - special);
     var plan = null;
     try { plan = buildAccumulationPlan_(market, cash, getCachedHalvingData_(), contributions); } catch (ePlan) {}
-    var semanas = plan && Number(plan.weeklyTargetUsd) > 0 ? Math.floor(cashNormal / Number(plan.weeklyTargetUsd)) : 0;
+    var temCotaSemana = !!(plan && Number(plan.weeklyTargetUsd) > 0);
+    var semanas = temCotaSemana ? Math.floor(cashNormal / Number(plan.weeklyTargetUsd)) : 0;
     var patrimonio = pos.marketValueUsd + Number(cash.balanceUsd);
     var venda = Number(item.amountUsd) < 0;
     var qtd = Math.abs(Number(item.quantity) || 0);
@@ -5076,7 +5079,7 @@ function notificarAporte_(contributions, item) {
       t.push('Caixa normal agora: <b>US$ ' + pt(cashNormal, 2) + '</b>');
       t.push('Vendas no mês: <b>R$ ' + pt(vendidoMes, 0) + ' de R$ 35.000</b> · ' + (vendidoMes > 35000 ? 'acima da isenção' : 'dentro da isenção'));
     } else {
-      t.push('Caixa normal restante: <b>US$ ' + pt(cashNormal, 2) + (semanas > 0 ? ' · ~' + semanas + ' semanas de DCA' : '') + '</b>');
+      t.push('Caixa normal restante: <b>US$ ' + pt(cashNormal, 2) + (temCotaSemana ? ' · ~' + semanas + ' semanas de DCA' : '') + '</b>');
     }
     t.push('Meta ' + pt(meta, 2) + ' BTC: <b>' + pt(pctMeta, 1) + '%</b>');
     t.push(barra10_(pctMeta));
@@ -5087,11 +5090,11 @@ function notificarAporte_(contributions, item) {
       ['Preço médio', 'US$ ' + pt(pmA, 2) + ' → US$ ' + pt(pmD, 2) + seta],
       ['Posição agora', pt(pos.quantityBtc, 8) + ' BTC'],
       ['Patrimônio', 'US$ ' + pt(patrimonio, 2)],
-      venda ? ['Caixa normal agora', 'US$ ' + pt(cashNormal, 2)] : ['Caixa normal restante', 'US$ ' + pt(cashNormal, 2) + (semanas > 0 ? ' · ~' + semanas + ' semanas de DCA' : '')],
+      venda ? ['Caixa normal agora', 'US$ ' + pt(cashNormal, 2)] : ['Caixa normal restante', 'US$ ' + pt(cashNormal, 2) + (temCotaSemana ? ' · ~' + semanas + ' semanas de DCA' : '')],
       ['Meta ' + pt(meta, 2) + ' BTC', pt(pctMeta, 1) + '%']
     ];
     if (venda) linhas.splice(4, 0, ['Vendas no mês', 'R$ ' + pt(vendidoMes, 0) + ' de R$ 35.000 · ' + (vendidoMes > 35000 ? 'acima da isenção' : 'dentro da isenção'), 0, vendidoMes > 35000 ? '#fb6476' : '#20c997']);
-    enviarAviso_(canais, t.join('\n'), {
+    var enviadosAporte = enviarAviso_(canais, t.join('\n'), {
       assunto: (venda ? 'Venda registrada: ' : 'Aporte registrado: ') + 'US$ ' + pt(valorUsd, 2),
       kicker: 'MOVIMENTAÇÃO REGISTRADA',
       titulo: venda ? 'Venda registrada ✓' : 'Aporte registrado ✓',
@@ -5102,7 +5105,8 @@ function notificarAporte_(contributions, item) {
       acao: (fechou ? 'Semana do DCA fechada ✓ · ' : '') + 'Lançou errado? Edite em Movimentações, o histórico se recalcula sozinho.',
       cta: 'Abrir o dashboard'
     }, { job: 'aportes', nome: 'Confirmação de aporte', detalhe: (venda ? 'Venda registrada' : 'Aporte registrado') + ' · US$ ' + pt(valorUsd, 2) });
-  } catch (e) { console.warn('notificarAporte_ falhou: ' + e.message); }
+    return enviadosAporte;
+  } catch (e) { console.warn('notificarAporte_ falhou: ' + e.message); return []; }
 }
 
 /**
@@ -5112,43 +5116,41 @@ function notificarAporte_(contributions, item) {
 function sendNotificationTest(tipo) {
   exigirDonoWeb_();
   tipo = String(tipo || '').toLowerCase();
-  var nomes = {
-    dca: 'Alerta de DCA',
-    weekly: 'Resumo semanal',
-    monthly: 'Relatório mensal',
-    aportes: 'Confirmação de aporte',
-    aave: 'Risco de liquidação Aave',
-    automacao: 'Falha em automação'
-  };
+  var nomes = { dca:'Alerta de DCA', weekly:'Resumo semanal', monthly:'Relatório mensal', aportes:'Confirmação de aporte', aave:'Risco de liquidação Aave', automacao:'Falha em automação' };
   var nome = nomes[tipo];
   if (!nome) throw new Error('Tipo de notificação inválido.');
   var canais = avisoCanais_(tipo);
-  if (!canais.algum) {
-    return { success: false, sent: false, message: 'Nenhum canal ativo para ' + nome + '. Ligue Telegram ou e-mail nas Configurações.' };
-  }
-  var quando = Utilities.formatDate(new Date(), getTimeZone_(), 'dd/MM/yyyy HH:mm');
-  var texto = '<b>₿ SATOSHI LEDGER · TESTE</b>\n\nTipo: <b>' + nome + '</b>\nCanal: teste enviado em ' + quando + '.\n\nEste é um teste. Nenhum dado real foi alterado.';
-  var opts = {
-    assunto: 'Teste · ' + nome,
-    kicker: 'Teste de notificação',
-    titulo: nome,
-    valor: 'TESTE',
-    sub: 'enviado em ' + quando,
-    linhas: [['Tipo', nome], ['Quando', quando], ['Canal', 'Configurações → ' + nome]],
-    nota: 'Este é um teste. Nenhum dado real foi alterado.'
-  };
-  var enviados = enviarAviso_(canais, texto, opts, { job: tipo, nome: nome, detalhe: 'Teste de ' + nome });
-  var canaisTxt = [];
-  if (enviados.indexOf('telegram') >= 0) canaisTxt.push('Telegram');
-  if (enviados.indexOf('email') >= 0) canaisTxt.push('e-mail');
-  return {
-    success: enviados.length > 0,
-    sent: enviados.length > 0,
-    channels: enviados,
-    message: enviados.length ? ('Teste de ' + nome + ' enviado por ' + canaisTxt.join(' e ') + '.') : ('Nenhum canal entregou o teste de ' + nome + '.')
-  };
-}
+  if (!canais.algum) return { success: false, sent: false, message: 'Nenhum canal ativo para ' + nome + '. Ligue Telegram ou e-mail nas Configurações.' };
 
+  if (tipo === 'monthly') {
+    var rm = enviarEmailRelatorioMensal(null, true);
+    return { success: !!rm.ok, sent: !!rm.ok, message: rm.ok ? 'Relatório mensal real enviado.' : ('Nenhum canal entregou o mensal. ' + JSON.stringify(rm.erros || {})), result: rm };
+  }
+  if (tipo === 'weekly') {
+    var rw = sendWeeklySummary_();
+    return { success: !!rw.success, sent: !!rw.sent, message: rw.message || 'Resumo semanal processado.', result: rw };
+  }
+  if (tipo === 'dca') {
+    var rd = sendWeeklyDcaAlert_(true);
+    return { success: !!(rd.success || rd.sent), sent: !!(rd.success || rd.sent), message: rd.message || 'DCA testado com o conteúdo real.', result: rd };
+  }
+  if (tipo === 'aave') {
+    var ra = sendAaveLoanAlert_(true);
+    return { success: !!ra.ok, sent: !!ra.sent, message: ra.message || 'Alerta Aave testado com o conteúdo real.', result: ra };
+  }
+  if (tipo === 'automacao') {
+    var rmon = monitorAutomacoes(true);
+    return { success: !!rmon.success, sent: !!rmon.sent, message: rmon.message || 'Aviso de automação testado com o conteúdo real.', result: rmon };
+  }
+  if (tipo === 'aportes') {
+    var ss = getSpreadsheet_(), cs = readContributions_(ss);
+    var item = cs.slice().reverse().filter(function (c) { return !c.isAdjustment && !c.isCoinAdjustment; })[0];
+    if (!item) return { success: false, sent: false, message: 'Sem movimentação para usar como exemplo real de confirmação.' };
+    var env = notificarAporte_(cs, item);
+    return { success: env && env.length > 0, sent: env && env.length > 0, message: env && env.length ? 'Confirmação real enviada.' : 'Nenhum canal entregou a confirmação.', channels: env || [] };
+  }
+  throw new Error('Tipo de notificação inválido.');
+}
 /** Compatibilidade: o botão do DCA testa o tipo DCA pelos canais configurados. */
 function sendDcaTestAlert() {
   return sendNotificationTest('dca');
