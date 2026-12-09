@@ -947,7 +947,7 @@
     .av-stat span{display:block;font-size:7px;letter-spacing:.6px;text-transform:uppercase;color:var(--soft);font-weight:800}
     .av-stat b{display:block;font-size:13px;font-weight:800;color:var(--text);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .av-stat input{display:block;width:100%;margin-top:1px;border:0;border-bottom:1px dashed var(--border-strong);background:transparent;color:var(--text);font-size:13px;font-weight:800;font-family:inherit;outline:none;padding:0 0 2px;letter-spacing:-.2px}
-    .av-stat input#aaveBorrowed{border-bottom:1px solid transparent}.av-stat input#aaveBorrowed:focus{border-bottom-color:var(--btc)}.av-stat input:focus{border-bottom-color:var(--btc)}
+    .av-stat input#aaveBorrowed,.av-stat input#aaveDebtReal{border-bottom:1px solid transparent}.av-stat input#aaveBorrowed:focus,.av-stat input#aaveDebtReal:focus{border-bottom-color:var(--btc)}.av-stat input:focus{border-bottom-color:var(--btc)}
     .av-stat input::placeholder{color:var(--soft);font-weight:700}
     .av-list{flex:1 1 auto;min-height:0;overflow:auto;margin:0 22px 12px;border:1px solid var(--border);border-radius:14px;background:var(--surface-2);padding:0 10px 8px;scrollbar-width:thin}
     .av-lot-head,.av-lot{display:grid;grid-template-columns:112px 1fr 1fr 1fr 1.2fr 26px;gap:6px;align-items:center}
@@ -1375,7 +1375,6 @@
     </div>
     <div class="av-stats" style="padding-top:0">
       <div class="av-stat"><span>Dívida real atual (US$)</span><input type="number" step="0.01" min="0" id="aaveDebtReal" placeholder="0,00"></div>
-      <div class="av-stat"><span>Conferida em</span><input type="datetime-local" id="aaveDebtCheckedAt"></div>
     </div>
     <div id="aaveLots" class="av-list"></div>
     <div class="av-foot">
@@ -2312,12 +2311,10 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
           '<div class="av-v amber">'+c.ltv.toFixed(2).replace('.',',')+'%</div>'+
           '<div class="av-slot"><div class="av-bar"><i style="width:'+Math.min(100,c.ltv)+'%"></i><span class="mk" style="left:'+c.thr+'%"></span></div>'+
             '<div class="av-sub" style="margin-top:7px">limite <b>'+n(c.loan.ltvMax).toFixed(0)+'%</b> · liq. <b>'+c.thr.toFixed(0)+'%</b></div></div></div>'+
-        '<div class="av-c"><div class="av-lb">Dívida estimada '+q('Dívida real calibrada por você + juros acumulados pela coleta horária da taxa pública USDT da Aave.')+'</div>'+
+        '<div class="av-c"><div class="av-lb">Dívida estimada '+q('Dívida real calibrada por você + juros acumulados pela coleta horária da taxa pública USDT da Aave. Coleta: '+coletaTxt+'. Conferida: '+conferidaTxt+'.')+'</div>'+
           '<div class="av-v">'+aaveQty_(c.debt,2)+'</div>'+
           '<div class="av-slot"><div class="av-sub">USDT · <b>'+money(c.debt,cur)+'</b></div>'+
             '<div class="av-sub" style="margin-top:5px">juros <b>'+money(c.juros,cur)+'</b> · '+taxaTxt+'</div>'+
-            '<div class="av-sub" style="margin-top:5px;white-space:normal">coleta: <b>'+coletaTxt+'</b></div>'+
-            '<div class="av-sub" style="margin-top:1px;white-space:normal">conferida: <b>'+conferidaTxt+'</b></div>'+
             (stale?'<div class="av-sub" style="margin-top:5px;color:var(--red)">estimativa desatualizada'+(horasSem<999?' há '+Math.round(horasSem)+'h':'')+' — aguardando coleta</div>':'')+
             (calibDias>30?'<div class="av-sub" style="margin-top:5px;color:#f59e0b">conferência manual há '+calibDias+' dias — recalibre</div>':'')+
           '</div></div>'+
@@ -2521,7 +2518,6 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     $('aaveBorrowed').value=n(loan.borrowedUsd)>0?n(loan.borrowedUsd).toFixed(2):'';
     const debtCal=n(loan.debtCalibratedUsd)>0?n(loan.debtCalibratedUsd):n(loan.debtUsd);
     $('aaveDebtReal').value=debtCal>0?debtCal.toFixed(2):'';
-    $('aaveDebtCheckedAt').value=aaveLocalInput_(loan.debtCalibratedAt)||aaveLocalInput_(new Date().toISOString());
     aaveRecalcForm();
     openModal('aaveModal');
     fetchAaveRate();
@@ -2541,7 +2537,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     const debtRealRaw=$('aaveDebtReal').value;
     if(borrowedUsd>0&&String(debtRealRaw).trim()===''){toast('Informe a dívida real atual conferida na Aave.','error');return}
     const debtReal=n(debtRealRaw);
-    const payload={lots:lots,rate:rate,borrowedUsd:borrowedUsd,debtUsd:debtReal,debtCheckedAt:$('aaveDebtCheckedAt').value||new Date().toISOString(),
+    const payload={lots:lots,rate:rate,borrowedUsd:borrowedUsd,debtUsd:debtReal,debtCheckedAt:new Date().toISOString(),
       rateSource:rateEl.dataset.source||'',
       rateUpdatedAt:rateEl.dataset.updatedAt||''};
     btn.disabled=true;const old=btn.textContent;btn.textContent='Salvando…';
@@ -4015,6 +4011,11 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   // Só entra aqui o que muda o USO: recurso novo, funcionalidade, regra de
   // cálculo. Ajuste de cor, botão, espaçamento e afins fica no CHANGELOG.
   const NOVIDADES=[
+    {v:'2.83.0',d:'09/12',t:'Aviso de falha em automação e ajustes do Aave',b:[
+      'Configurações → Notificações ganhou “Falha em automação”, com Telegram/e-mail e teste.',
+      'Um monitor a cada 6 h avisa quando um job com scheduler falha ou não roda; job sem gatilho não alarma.',
+      'Aave: removido o campo “Conferida em” e a dívida real não tem mais tracejado.',
+      'Coleta e conferência saíram do card e ficaram dentro do “?” da dívida estimada.']},
     {v:'2.82.2',d:'09/12',t:'Ajustes de Aave e gráfico do DCA',b:[
       'Dívida Aave: coleta e conferência em linhas separadas, sem invadir o card de liquidação.',
       'Removido o botão “Recalibrar dívida”; a conferência continua em “Editar empréstimo”.',
@@ -4377,6 +4378,7 @@ let _settingsPrefetched = false;
         linhaCanais('ntMonthly', 'Relatório mensal', 'Dia 1º · fechamento do mês', ch.monthly) +
         linhaCanais('ntAportes', 'Confirmação de aporte', 'A cada movimentação registrada', ch.aportes) +
         linhaCanais('ntAave', 'Risco de liquidação (Aave)', 'De hora em hora · quando faltar menos de 40% para liquidar', ch.aave) +
+        linhaCanais('ntAutomacao', 'Falha em automação', 'Quando um gatilho com scheduler falha ou não roda', ch.automacao) +
       '</div>';
     const body = $('notifBody');
     if (body && !body.dataset.dirtyBound) {
@@ -4397,12 +4399,14 @@ let _settingsPrefetched = false;
       monthly: ($('ntMonthlyTg').checked || $('ntMonthlyEmail').checked),
       aportes: ($('ntAportesTg').checked || $('ntAportesEmail').checked),
       aave: ($('ntAaveTg').checked || $('ntAaveEmail').checked),
+      automacao: ($('ntAutomacaoTg').checked || $('ntAutomacaoEmail').checked),
       channels: {
         dca: { tg: $('ntDcaTg').checked, email: $('ntDcaEmail').checked },
         weekly: { tg: $('ntWeeklyTg').checked, email: $('ntWeeklyEmail').checked },
         monthly: { tg: $('ntMonthlyTg').checked, email: $('ntMonthlyEmail').checked },
         aportes: { tg: $('ntAportesTg').checked, email: $('ntAportesEmail').checked },
-        aave: { tg: $('ntAaveTg').checked, email: $('ntAaveEmail').checked }
+        aave: { tg: $('ntAaveTg').checked, email: $('ntAaveEmail').checked },
+        automacao: { tg: $('ntAutomacaoTg').checked, email: $('ntAutomacaoEmail').checked }
       },
       updatedAt: (_settingsCache.notif && _settingsCache.notif.updatedAt) || ''
     };

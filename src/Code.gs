@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '2.82.2',
+  VERSION: '2.83.0',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -58,6 +58,7 @@ var APP = Object.freeze({
     NOTIFY_MONTHLY: 'NOTIFY_MONTHLY',
     NOTIFY_APORTES: 'NOTIFY_APORTES',
     NOTIFY_AAVE: 'NOTIFY_AAVE',
+    NOTIFY_AUTOMACAO: 'NOTIFY_AUTOMACAO',
     AAVE_LOAN: 'AAVE_LOAN',
     AAVE_LOAN_SEED_REV: 'AAVE_LOAN_SEED_REV',
     SELL_TARGET_BTC: 'SELL_TARGET_BTC',
@@ -462,6 +463,9 @@ function installTriggers_() {
   ensureTrigger_('accrualAaveDebt', function () {
     ScriptApp.newTrigger('accrualAaveDebt').timeBased().everyHours(1).create();
   });
+  ensureTrigger_('monitorAutomacoes', function () {
+    ScriptApp.newTrigger('monitorAutomacoes').timeBased().everyHours(6).create();
+  });
   // Caixa especial é manual (botões no card) — sem trigger de rebalanceamento.
 
   if (failed.length) {
@@ -673,7 +677,7 @@ function formatSheets_(ss) {
 // também. Padrão: Telegram e email ligados; DCA e mensal ligados; resumo semanal
 // e confirmação de aporte desligados (para não encher a caixa de entrada).
 
-var NOTIF_DEFAULTS = { telegram: true, email: true, dca: true, weekly: false, monthly: true, aportes: false, aave: false };
+var NOTIF_DEFAULTS = { telegram: true, email: true, dca: true, weekly: false, monthly: true, aportes: false, aave: false, automacao: true };
 
 // Aviso do empréstimo: dispara quando a queda até a liquidação fica abaixo
 // desta margem (em %). 40% = avisa quando o BTC está a 40% de distância do
@@ -692,7 +696,8 @@ var AVISO_PADRAO = {
   weekly:  { tg: true,  email: false },
   monthly: { tg: false, email: true  },
   aportes: { tg: true,  email: false },
-  aave:    { tg: true,  email: false }
+  aave:    { tg: true,  email: false },
+  automacao:{ tg: true,  email: false }
 };
 
 function lerCanaisAviso_() {
@@ -729,6 +734,7 @@ function notifLigada_(tipo) {
   if (tipo === 'monthly' && !notifBool_(P.NOTIFY_MONTHLY, d.monthly)) return false;
   if (tipo === 'aportes' && !notifBool_(P.NOTIFY_APORTES, d.aportes)) return false;
   if (tipo === 'aave' && !notifBool_(P.NOTIFY_AAVE, d.aave)) return false;
+  if (tipo === 'automacao' && !notifBool_(P.NOTIFY_AUTOMACAO, d.automacao)) return false;
   if (tipo === 'monthly') return notifBool_(P.NOTIFY_EMAIL, d.email);
   return notifBool_(P.NOTIFY_TELEGRAM, d.telegram);
 }
@@ -753,7 +759,8 @@ function getNotificationSettings() {
       weekly: canaisAvisoBrutos_('weekly'),
       monthly: canaisAvisoBrutos_('monthly'),
       aportes: canaisAvisoBrutos_('aportes'),
-      aave: canaisAvisoBrutos_('aave')
+      aave: canaisAvisoBrutos_('aave'),
+      automacao: canaisAvisoBrutos_('automacao')
     },
     updatedAt: props.getProperty('NOTIFY_UPDATED_AT') || '',
     types: {
@@ -761,7 +768,8 @@ function getNotificationSettings() {
       weekly: notifBool_(P.NOTIFY_WEEKLY, d.weekly),
       monthly: notifBool_(P.NOTIFY_MONTHLY, d.monthly),
       aportes: notifBool_(P.NOTIFY_APORTES, d.aportes),
-      aave: notifBool_(P.NOTIFY_AAVE, d.aave)
+      aave: notifBool_(P.NOTIFY_AAVE, d.aave),
+      automacao: notifBool_(P.NOTIFY_AUTOMACAO, d.automacao)
     }
   };
 }
@@ -784,6 +792,7 @@ function saveNotificationSettings(payload) {
   if (payload.monthly !== undefined) liga(P.NOTIFY_MONTHLY, !!payload.monthly);
   if (payload.aportes !== undefined) liga(P.NOTIFY_APORTES, !!payload.aportes);
   if (payload.aave !== undefined) liga(P.NOTIFY_AAVE, !!payload.aave);
+  if (payload.automacao !== undefined) liga(P.NOTIFY_AUTOMACAO, !!payload.automacao);
 
   // Canais por aviso (Telegram / e-mail / ambos). Guarda a escolha crua —
   // as chaves mestras de canal são aplicadas na hora do envio.
@@ -1434,6 +1443,21 @@ function garantirTriggerAaveDebt_() {
   }
 }
 
+/** Garante o monitor de automações em instalações existentes (a cada 6 h). */
+function garantirTriggerMonitor_() {
+  try {
+    var triggers = ScriptApp.getProjectTriggers();
+    for (var i = 0; i < triggers.length; i++) {
+      if (triggers[i].getHandlerFunction() === 'monitorAutomacoes') return false;
+    }
+    ScriptApp.newTrigger('monitorAutomacoes').timeBased().everyHours(6).create();
+    return true;
+  } catch (e) {
+    console.warn('Não consegui instalar o monitor de automações: ' + e.message);
+    return false;
+  }
+}
+
 /** Recebe segredos pelo painel e os armazena em Script Properties; nunca os devolve ao navegador. */
 function saveIntegrationSettings(settings) {
   exigirDonoWeb_();
@@ -1592,10 +1616,11 @@ function proximaExecucao_(job, now) {
 }
 
 /** Status de todos os jobs + últimas execuções (inclui entregas de alerta). */
-function getAutomationStatus(force) {
-  exigirDonoWeb_();
+function getAutomationStatus(force, internal) {
+  if (!internal) exigirDonoWeb_();
   garantirTriggerHalving_();
   garantirTriggerAaveDebt_();
+  garantirTriggerMonitor_();
   var cache = CacheService.getScriptCache();
   var statusKey = APP.CACHE.AUTO_STATUS;
   if (!force && statusKey) {
@@ -1717,6 +1742,57 @@ function getAutomationStatus(force) {
   return payload;
 }
 
+/**
+ * Aviso de automação com problema.
+ * Só considera jobs com trigger/scheduler instalado; job sem gatilho é tratado
+ * como desativado e não gera alerta. Envia no máximo 1 aviso por job por dia.
+ */
+function monitorAutomacoes() {
+  try {
+    if (!notifLigada_('automacao')) return { ok: true, skipped: true, message: 'Aviso de falha em automação desligado.' };
+    var canais = avisoCanais_('automacao');
+    if (!canais.algum) return { ok: true, skipped: true, message: 'Aviso de falha em automação desligado.' };
+    var status = getAutomationStatus(true, true);
+    var jobs = (status.jobs || []).filter(function (j) {
+      return j.triggerOk === true && j.light === 'red';
+    });
+    if (!jobs.length) return { ok: true, skipped: true, message: 'Nenhuma automação com scheduler com problema.' };
+
+    var props = PropertiesService.getScriptProperties();
+    var hoje = toIsoDate_(new Date());
+    var sent = {};
+    try { sent = JSON.parse(props.getProperty('AUTO_ALERT_SENT') || '{}') || {}; } catch (eSent) { sent = {}; }
+    Object.keys(sent).forEach(function (k) { if (sent[k] !== hoje) delete sent[k]; });
+    var novos = jobs.filter(function (j) { return sent[j.id] !== hoje; });
+    if (!novos.length) return { ok: true, skipped: true, message: 'Aviso de automação já enviado hoje.' };
+
+    var linhas = novos.map(function (j) {
+      var ultima = j.last ? j.last.whenLabel : 'nunca executou';
+      return '• ' + j.nome + ': ' + j.statusText + ' (última: ' + ultima + ')';
+    });
+    var texto = '<b>₿ SATOSHI LEDGER · AUTOMAÇÃO</b>\n\n' + linhas.join('\n') +
+      '\n\nSó jobs com scheduler configurado entram neste aviso.';
+    var opts = {
+      assunto: 'Automação com problema no Satoshi Ledger',
+      kicker: 'Automações',
+      titulo: 'Automação com problema',
+      valor: novos.length + (novos.length === 1 ? ' job' : ' jobs'),
+      sub: 'verifique a aba Automações',
+      linhas: novos.map(function (j) { return [j.nome, j.statusText + ' · ' + (j.last ? j.last.whenLabel : 'nunca executou')]; }),
+      nota: 'Automações sem scheduler instalado ficam fora deste aviso porque estão desativadas na prática.'
+    };
+    var enviados = enviarAviso_(canais, texto, opts, { job: 'automacao', nome: 'Falha em automação', detalhe: linhas.join(' | ') });
+    if (enviados.length) {
+      novos.forEach(function (j) { sent[j.id] = hoje; });
+      try { props.setProperty('AUTO_ALERT_SENT', JSON.stringify(sent)); } catch (eSave) {}
+    }
+    return { success: enviados.length > 0, sent: enviados.length > 0, channels: enviados, jobs: novos.map(function (j) { return j.id; }), message: enviados.length ? 'Aviso de automação enviado.' : 'Nenhum canal entregou o aviso de automação.' };
+  } catch (e) {
+    console.warn('monitorAutomacoes falhou: ' + e.message);
+    return { success: false, message: e.message };
+  }
+}
+
 /** Executa agora um job seguro (snapshot, backup, resumo semanal). */
 function runAutomationNow(jobId) {
   exigirDonoWeb_();
@@ -1755,6 +1831,7 @@ function getDashboardData() {
   exigirDonoWeb_();
   garantirTriggerHalving_();
   garantirTriggerAaveDebt_();
+  garantirTriggerMonitor_();
   var ss = getSpreadsheet_();
   var market = getMarketSnapshot_();
   var contributions = readContributions_(ss);
@@ -2805,6 +2882,7 @@ function recordDailySnapshot() {
 function recordDailySnapshot_() {
   garantirTriggerHalving_();
   garantirTriggerAaveDebt_();
+  garantirTriggerMonitor_();
   var lock = LockService.getScriptLock();
   lock.waitLock(30000);
   try {
@@ -4618,7 +4696,8 @@ function sendNotificationTest(tipo) {
     weekly: 'Resumo semanal',
     monthly: 'Relatório mensal',
     aportes: 'Confirmação de aporte',
-    aave: 'Risco de liquidação Aave'
+    aave: 'Risco de liquidação Aave',
+    automacao: 'Falha em automação'
   };
   var nome = nomes[tipo];
   if (!nome) throw new Error('Tipo de notificação inválido.');

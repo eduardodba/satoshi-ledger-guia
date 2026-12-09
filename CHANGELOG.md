@@ -19,6 +19,14 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 2.83.0 · 09/12/2026 — Aviso de falha em automação e ajustes do Aave
+
+- **Notificações**: novo tipo “Falha em automação”, com canais Telegram/e-mail e teste.
+- **Monitor de automações**: roda a cada 6 h; avisa quando um job **com scheduler** falha ou não roda. Job sem gatilho é desativado e fica fora do aviso.
+- Evita repetir o mesmo aviso no mesmo dia por job.
+- **Aave**: removido o campo “Conferida em”; a dívida real não tem mais tracejado.
+- **Aave**: coleta e conferência saíram do card e ficaram dentro do tooltip “?” da dívida estimada.
+
 ## 2.82.2 · 09/12/2026 — Ajustes de Aave e gráfico do DCA
 
 - **Aave**: “coleta” e “conferida” em linhas separadas; o texto não invade mais o card de liquidação.

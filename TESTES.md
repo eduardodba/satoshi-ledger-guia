@@ -1,6 +1,6 @@
 # Bateria de testes — Satoshi Ledger
 
-**Versão alvo:** 2.82.2  
+**Versão alvo:** 2.83.0  
 **Última atualização:** 09/12/2026  
 **Tipo:** roteiro manual e semi-automatizado, para projeto de teste com dados fictícios.  
 **Estado:** documento de planejamento. Nenhum teste abaixo foi executado na criação deste arquivo.
@@ -359,7 +359,7 @@ Observações:
 | T-8.18 | P2 | R | Aave no restore | Backup com empréstimo; restaurar. | Empréstimo do backup; não mistura com o atual. |
 | T-8.19 | P1 | D | Dívida real | Comparar dívida exibida com a dívida real da Aave; tentar informar dívida/data de abertura. | Documentar a diferença; hoje o modelo é estimativo e a tela não tem campo de dívida real. |
 | T-8.20 | P1 | D | Taxa retroativa | Abrir edição com taxa atual; salvar; comparar o passado. | Documentar se a taxa de hoje é aplicada retroativamente; não tratar como precisão real. |
-| T-8.21 | P0 | D | Dívida real calibrada | Informar dívida real e data/hora da conferência; salvar. | Card mostra dívida estimada, taxa, última coleta e conferência; health/liq usam o valor. |
+| T-8.21 | P0 | D | Dívida real calibrada | Informar dívida real; salvar. | Card mostra dívida estimada e taxa; coleta/conferência ficam no tooltip “?”; health/liq usam o valor. |
 | T-8.22 | P0 | D | Coleta horária | Rodar `accrualAaveDebt` após 2h com taxa conhecida. | Dívida = anterior × (1 + taxa × dias/365); aba Aave Dívida recebe a linha. |
 | T-8.23 | P1 | D | Atraso/falha da coleta | Pular horas ou falhar a taxa; rodar de novo. | Próxima coleta compensa o tempo; tela avisa estimativa desatualizada > 6h. |
 
@@ -413,7 +413,10 @@ Observações:
 | T-10.21 | P1 | U | Status sem tags | Abrir Automações e o último status. | Status em texto/ponto, sem pílulas coloridas; colunas alinhadas; Reinstalar sempre visível. |
 | T-10.22 | P2 | U | Sobre com 10 releases | Abrir Sobre. | Mostra 10 releases e link para o histórico completo no GitHub. |
 | T-10.23 | P1 | U | Operação Compra/Venda | Abrir Nova movimentação. | Select mostra apenas Compra e Venda. |
+| T-10.24 | P0 | U | Falha em automação | Configurações → Notificações. | Novo tipo com Telegram/e-mail/teste; job sem scheduler não alerta; job com scheduler falhando alerta uma vez ao dia. |
 | T-8.24 | P1 | U | Cartão Aave sem invasão | Olhar dívida estimada e liquidação lado a lado. | Textos de coleta/conferência em linhas separadas; sem sobrepor liquidação; sem botão recalibrar. |
+| T-8.25 | P1 | U | Modal Aave sem conferida | Abrir edição do empréstimo. | Não existe campo “Conferida em”; dívida real sem tracejado. |
+| T-8.26 | P1 | U | Tooltip da dívida | Passar/clicar no “?” da dívida estimada. | Tooltip mostra coleta e conferência; card externo não mostra essas linhas. |
 | T-10.17 | P1 | S | Cache com valores | Inspecionar `localStorage` após abrir Automações. | Sem histórico financeiro/valores; expiração de 1h. |
 
 ---
