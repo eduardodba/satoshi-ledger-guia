@@ -1,6 +1,6 @@
 # Bateria de testes — Satoshi Ledger
 
-**Versão alvo:** 3.1.18  
+**Versão alvo:** 3.1.19  
 **Última atualização:** 09/12/2026  
 **Tipo:** roteiro manual e semi-automatizado, para projeto de teste com dados fictícios.  
 **Estado:** documento de planejamento. Nenhum teste abaixo foi executado na criação deste arquivo.
@@ -165,7 +165,7 @@ Observações:
 |---|---|---|---|---|---|
 | T-1.01 | P0 | R | Cópia de teste | Copiar a planilha de produção para “Satoshi Ledger — TESTE”. Confirmar que o script está vinculado à cópia. | Produção intacta; cópia abre com os dados. |
 | T-1.02 | P0 | R | Backup inicial | Menu → Fazer backup agora. Abrir a pasta Backup. | Zip do dia criado; contém `dados.json`, `propriedades.json`, `planilha.xlsx` e código. |
-| T-1.03 | P0 | S | Versão e ambiente | Conferir `APP.VERSION`, web app e commit. | Versão `3.1.18`; link de teste; acesso “Somente eu”. |
+| T-1.03 | P0 | S | Versão e ambiente | Conferir `APP.VERSION`, web app e commit. | Versão `3.1.19`; link de teste; acesso “Somente eu”. |
 | T-1.04 | P0 | F | Abas obrigatórias | Conferir Aportes, Histórico Diário, Histórico Mensal, Moedas, IRPF, Aave Histórico, Execuções. | Todas existem; cabeçalhos legíveis; sem linhas quebradas. |
 | T-1.05 | P0 | F | Gatilhos | Abrir Configurações → Automações. Conferir a lista. | 7 jobs: Snapshot, Backup, DCA, Resumo semanal, Relatório mensal, Aave e Cotação do halving. |
 | T-1.06 | P0 | F | Gatilho do halving | Conferir o card “Cotação do halving”. | Agenda “A cada 15 min”; último status; sem botão “Executar agora”. |
@@ -1193,6 +1193,19 @@ Suspeita (arquivo/função):
 | T-53.03 | P0 | U | Empréstimo | Filtrar Empréstimo Aave. | Entrada + lotes Aave. |
 | T-53.04 | P0 | U | Liquidação | Filtrar Liquidação Aave. | Compras/vendas da liquidação. |
 | T-53.05 | P1 | U | Mobile | Repetir no celular. | Mesmo resultado. |
+
+
+
+---
+
+## 54. Health gauge e alinhamento 3.1.19 — **NOVO**
+
+| ID | Pri. | Tipo | Cenário | Passos | Esperado |
+|---|---|---|---|---|---|
+| T-54.01 | P0 | U | Health | Ver card Health. | Velocímetro; 1 vermelho, 3 verde. |
+| T-54.02 | P0 | U | Dados | Ver rodapé dos cards. | Linhas e valores alinhados. |
+| T-54.03 | P0 | U | Origem | Abrir modal. | “Saldo existente”, não “Tirar das movimentações”. |
+| T-54.04 | P1 | U | Fontes | Ver cards superiores. | Valores maiores. |
 
 
 ---

@@ -19,6 +19,13 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.1.19 · 10/12/2026 — Health gauge e alinhamento
+
+- **Health factor**: barra horizontal substituída por velocímetro; 1 vermelho, 3 verde.
+- **Dados inferiores**: linha única no topo do rodapé e valores alinhados entre os cards.
+- **Saldo existente**: “Tirar das movimentações” renomeado na interface.
+- **Fontes**: valores dos cinco cards superiores maiores.
+
 ## 3.1.18 · 10/12/2026 — Filtro de operações
 
 - **Ajuste de caixa/BTC**: não inclui mais Saída para supply/Empréstimo Aave.
