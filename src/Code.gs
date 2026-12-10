@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '3.1.0',
+  VERSION: '3.1.1',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -1390,9 +1390,16 @@ function settleAaveLoan(payload) {
 
     var register = payload.register !== false && String(payload.register) !== 'false';
     if (!register) {
+      var rebuildSemRegistro = null;
+      (loan.lots || []).forEach(function (l) { if (l.source === 'supply' && l.date && (!rebuildSemRegistro || l.date < rebuildSemRegistro)) rebuildSemRegistro = l.date; });
+      if (rebuildSemRegistro) {
+        removerParesDoEmprestimoAave_(ss, loan);
+        try { rebuildHistoriesFrom_(ss, rebuildSemRegistro); } catch (eRbSem) { console.warn('Rebuild clear sem registro: ' + eRbSem.message); }
+      }
       props.deleteProperty(APP.PROPERTIES.AAVE_LOAN);
       props.deleteProperty('AAVE_SETTLEMENT_PENDING');
-      return { success: true, message: 'Empréstimo removido.', aaveLoan: null };
+      try { CacheService.getScriptCache().remove(APP.CACHE.AUTO_STATUS); } catch (eCacheSem) {}
+      return { success: true, message: rebuildSemRegistro ? 'Empréstimo removido e colateral devolvido às movimentações.' : 'Empréstimo removido.', aaveLoan: null };
     }
 
     var market = getMarketSnapshot_();

@@ -19,6 +19,12 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.1.1 · 10/12/2026 — Correções do colateral Aave
+
+- **Origem/Investidor**: lote novo volta a permitir selecionar “Tirar das movimentações” e o investidor; a trava é só para lotes já salvos.
+- **Liquidar sem registrar**: desfaz o par Saída para supply/Colateral Aave, devolve o BTC às movimentações e reconstrói os históricos.
+- **Mensagem**: confirma quando o colateral foi devolvido.
+
 ## 3.1.0 · 10/12/2026 — Colateral Aave com origem nas movimentações
 
 - **Cadastro**: cada lote do Aave escolhe `Saldo novo` ou `Tirar das movimentações`.
