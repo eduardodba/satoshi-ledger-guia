@@ -19,6 +19,12 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.0.6 · 10/12/2026 — Teste de automação sem alarme falso
+
+- **Testar automação** não fabrica mais uma amostra vermelha quando nenhum job está com problema.
+- Sem job vermelho, o botão retorna “Nenhum job com problema no momento; teste de falha não enviado.” e não manda Telegram/e-mail.
+- O alerta “Snapshot diário atrasado” com `🧪 TESTE` era o teste forçado, não o monitor real.
+
 ## 3.0.5 · 10/12/2026 — Mensal parcial por canal
 
 - **Retry do mensal**: guarda `MONTHLY_REPORT_SENT_CHANNELS` e reenvia só ao canal pendente.

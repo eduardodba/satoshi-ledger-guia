@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '3.0.5',
+  VERSION: '3.0.6',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -2017,11 +2017,9 @@ function monitorAutomacoes_(forcarTeste) {
       if (j.id === 'aaveDebt' && !temDividaAave) return false;
       return !!j.triggerOk && !!j.scheduleText && j.light === 'red';
     });
-    if (forcarTeste && !jobs.length) {
-      var amostra = (status.jobs || [])[0];
-      if (amostra) jobs = [Object.assign({}, amostra, { light: 'red', triggerOk: true, scheduleText: amostra.scheduleText || 'diário' })];
+    if (!jobs.length) {
+      return { ok: true, skipped: true, message: forcarTeste ? 'Nenhum job com problema no momento; teste de falha não enviado.' : 'Nenhuma automação com scheduler com problema.' };
     }
-    if (!jobs.length) return { ok: true, skipped: true, message: 'Nenhuma automação com scheduler com problema.' };
 
     var props = PropertiesService.getScriptProperties();
     var hoje = toIsoDate_(new Date());
@@ -5317,7 +5315,8 @@ function sendNotificationTest(tipo) {
   }
   if (tipo === 'automacao') {
     var rmon = monitorAutomacoes(true);
-    return { success: !!rmon.success, sent: !!rmon.sent, message: rmon.message || 'Aviso de automação testado com o conteúdo real.', result: rmon };
+    var okMon = !!(rmon && (rmon.success || rmon.ok));
+    return { success: okMon, sent: !!(rmon && rmon.sent), message: rmon.message || 'Aviso de automação testado com o conteúdo real.', result: rmon };
   }
   if (tipo === 'aportes') {
     var ss = getSpreadsheet_(), cs = readContributions_(ss);

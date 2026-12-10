@@ -4199,6 +4199,10 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   // Só entra aqui o que muda o USO: recurso novo, funcionalidade, regra de
   // cálculo. Ajuste de cor, botão, espaçamento e afins fica no CHANGELOG.
   const NOVIDADES=[
+    {v:'3.0.6',d:'10/12',t:'Teste de automação sem alarme falso',b:[
+      'O botão Testar não fabrica mais um job vermelho quando não há falha real.',
+      'Sem job vermelho, o teste informa que não há falha e não envia alerta.',
+      'O aviso “Snapshot diário atrasado” com 🧪 TESTE era o teste forçado, não o monitor real.']},
     {v:'3.0.5',d:'10/12',t:'Mensal parcial sem duplicar canal',b:[
       'O retry do relatório mensal envia só para o canal que ainda não entregou.',
       'Canal saudável não recebe o mesmo relatório todos os dias enquanto o outro falha.',
