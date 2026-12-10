@@ -19,6 +19,12 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.1.11 · 10/12/2026 — P&L x valor líquido
+
+- **P&L**: o card agora chama “Resultado se quitar hoje (P&L)”.
+- **Valor líquido**: nova linha “colateral − dívida”, equivalente ao Net worth da Aave.
+- **Confusão**: o P&L negativo não é o patrimônio líquido.
+
 ## 3.1.10 · 10/12/2026 — Dívida Aave sem digitação errada
 
 - **Campos de texto**: Principal e Dívida aceitam formato brasileiro (`2.308,65`), sem virar `2,31`.

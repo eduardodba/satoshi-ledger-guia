@@ -28,11 +28,11 @@ Pronto. O selo no topo do dashboard passa a mostrar a versão nova.
 ## 1. Descubra a sua versão
 
 Abra o dashboard: no topo, ao lado da marca, há um **selo com a versão**
-(ex.: `v3.1.10`).
+(ex.: `v3.1.11`).
 
 | O que você vê | O que significa |
 |---|---|
-| `v3.1.10` (ou a mais recente) | já está atualizado |
+| `v3.1.11` (ou a mais recente) | já está atualizado |
 | `v2.39` até `v2.74` | está nas últimas: pode usar a **atualização cirúrgica** (passo 4) |
 | Versão anterior à `2.39` | **substitua todos os arquivos** (passo 2) |
 | **Nenhum selo** | versão bem antiga: **substitua todos os arquivos** (passo 2) |
@@ -93,6 +93,7 @@ versão, substitua **somente** os arquivos listados:
 
 | Versão | Arquivos | O que entrou |
 |---|---|---|
+| **3.1.11** | `Dashboard.html` | P&L separado do valor líquido (colateral − dívida) |
 | **3.1.10** | `Code.gs` · `Dashboard.html` | dívida Aave com vírgula e busca on-chain da carteira |
 | **3.1.9** | `Dashboard.html` | rótulos de custo x mercado e principal/dívida da Aave |
 | **3.1.8** | `Code.gs` · `Dashboard.html` | entrada Aave como Empréstimo Aave e aviso da dívida manual |
@@ -236,9 +237,9 @@ npx clasp push
 ```bash
 git remote add upstream https://github.com/eduardodba/satoshi-ledger-guia.git   # 1ª vez
 git fetch upstream --tags
-git diff --stat v3.1.9 v3.1.10                       # veja o que mudou
-git checkout v3.1.10 -- src/Code.gs src/Dashboard.html # aplique só o que mudou
-git add -A && git commit -m "chore: atualiza para v3.1.10"
+git diff --stat v3.1.10 v3.1.11                       # veja o que mudou
+git checkout v3.1.11 -- src/Dashboard.html # aplique só o que mudou
+git add -A && git commit -m "chore: atualiza para v3.1.11"
 git push
 ```
 

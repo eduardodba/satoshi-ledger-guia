@@ -2376,13 +2376,13 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     el.innerHTML='<article class="av-card">'+
 
       '<div class="av-kpis">'+
-        '<div class="av-c"><div class="av-lb">Se você quitar hoje '+q('Como sai a conta\n\nBTC hoje: '+money(c.totalUsd,cur)+'\nCusto pago: '+money(c.costUsd,cur)+'\nVariação do BTC: '+money(c.varCol,cur)+'\n\nJuros: dívida de hoje '+money(c.debt,cur)+' menos o total emprestado '+money(c.borrowed,cur)+' = '+money(c.juros,cur)+'\n\nResultado: '+money(c.varCol,cur)+' − '+money(c.juros,cur)+' = '+money(c.resultUsd,cur))+'</div>'+
+        '<div class="av-c"><div class="av-lb">Resultado se quitar hoje (P&L) '+q('Como sai a conta\n\nBTC hoje: '+money(c.totalUsd,cur)+'\nCusto pago: '+money(c.costUsd,cur)+'\nVariação do BTC: '+money(c.varCol,cur)+'\n\nJuros: dívida de hoje '+money(c.debt,cur)+' menos o total emprestado '+money(c.borrowed,cur)+' = '+money(c.juros,cur)+'\n\nResultado: '+money(c.varCol,cur)+' − '+money(c.juros,cur)+' = '+money(c.resultUsd,cur))+'</div>'+
           '<div class="av-v big '+(c.resultUsd>=0?'pos':'neg')+'">'+money(c.resultUsd,cur)+'</div>'+
           '<div class="av-slot"><div class="av-sub">'+(c.costUsd>0?((c.resultUsd/c.costUsd*100)>=0?'+':'')+(c.resultUsd/c.costUsd*100).toFixed(1).replace('.',',')+'% sobre o custo':'—')+'</div>'+
             '<div class="av-split">'+
               '<div class="av-row"><i style="background:var(--blue)"></i><span>custo do supply</span><b>'+money(Math.max(0,c.costUsd-c.borrowed),cur)+'</b></div>'+
               '<div class="av-row"><i style="background:var(--violet)"></i><span>emprestado</span><b>'+money(c.borrowed,cur)+'</b></div>'+
-            '</div></div></div>'+
+            '</div><div class="av-sub" style="margin-top:6px">valor líquido atual (colateral − dívida) <b>'+money(c.colUsd-c.debt,cur)+'</b></div></div></div>'+
         '<div class="av-c"><div class="av-lb">BTC na operação '+q('Tudo o que está na lista é colateral (Supply). O Total emprestado é digitado no cadastro; o BTC comprado com o empréstimo é derivado dele pelo custo médio.')+'</div>'+
           '<div class="av-v">'+aaveQty_(c.totalBtc,7)+'<span class="u">BTC</span></div>'+
           '<div class="av-slot"><div class="av-sub">PM <b>'+aavePrice_(c.totalBtc>0?c.costUsd/c.totalBtc:paid)+'</b></div>'+
@@ -4352,6 +4352,9 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   // Só entra aqui o que muda o USO: recurso novo, funcionalidade, regra de
   // cálculo. Ajuste de cor, botão, espaçamento e afins fica no CHANGELOG.
   const NOVIDADES=[
+    {v:'3.1.11',d:'10/12',t:'P&L x valor líquido no Aave',b:[
+      'O card separa “Resultado se quitar hoje (P&L)” de “valor líquido atual (colateral − dívida)”.',
+      'Assim o P&L negativo não é confundido com o Net worth da Aave.']},
     {v:'3.1.10',d:'10/12',t:'Dívida Aave sem digitação errada',b:[
       'Principal e dívida aceitam “2.308,65” e “2.309,94”; antes o campo numérico virava 2,31.',
       'Novo botão “Buscar dívida na Aave” consulta a carteira on-chain e preenche a dívida atual.',
