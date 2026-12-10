@@ -4199,6 +4199,13 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   // Só entra aqui o que muda o USO: recurso novo, funcionalidade, regra de
   // cálculo. Ajuste de cor, botão, espaçamento e afins fica no CHANGELOG.
   const NOVIDADES=[
+    {v:'3.0.3',d:'10/12',t:'Monitor: primeira execução, persistência e resumo',b:[
+      'Job novo começa “aguardando”, não “nunca executou”; o monitor não alarma sobre a própria primeira rodada.',
+      'Erro repetido vira vermelho; halving degradado escala após 6h.',
+      'Job inclui red/warn/expected, então “atrasado há” mostra o excesso real.',
+      'Pendência mensal é descartada ao desligar o relatório/canais e o monitor não fica vermelho eterno.',
+      'Alarme separa canais, reduz repetição e o teste vem marcado [TESTE]; resumo “demais” exclui os jobs reportados.',
+      'Monitor passa a rodar de hora em hora e lê 5.000 execuções.']},
     {v:'3.0.2',d:'10/12',t:'Monitor de automações mais preciso',b:[
       'Semáforo usa o campo warn: só fica amarelo depois da margem, não na hora prevista.',
       'Erro recente em job frequente fica amarelo e não alarma; falha persistente vira vermelha.',

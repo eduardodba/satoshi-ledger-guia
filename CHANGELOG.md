@@ -19,6 +19,17 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.0.3 · 10/12/2026 — Monitor: primeira execução, persistência e resumo
+
+- **Primeira execução**: cada job ganha `AUTOMATION_JOB_FIRST_SEEN_*`; job novo fica “aguardando”, não “nunca executou”.
+- **Erro persistente**: `falhasSeguidas` escala para vermelho; halving degradado escala após 6h.
+- **Job**: expõe `expected`, `warn` e `red`; o texto de atraso usa o excesso real.
+- **Mensal**: pendência é descartada ao desligar o relatório/canais; sem vermelho eterno.
+- **Canais**: deduplicação por canal, retry do canal falho e backoff de 6h em falha total.
+- **Resumo**: “demais” exclui os jobs reportados; “em atenção” no lugar de “atrasados”.
+- **Teste**: aviso forçado marcado `[TESTE]`; job sem gatilho não entra no alarme.
+- **Frequência**: monitor de hora em hora; leitura de 5.000 execuções; `hours` no próximo horário.
+
 ## 3.0.2 · 10/12/2026 — Monitor de automações
 
 - **Semáforo**: usa `warn` para amarelo; verde até a margem, vermelho só após `red`.

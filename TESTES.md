@@ -1,6 +1,6 @@
 # Bateria de testes — Satoshi Ledger
 
-**Versão alvo:** 3.0.2  
+**Versão alvo:** 3.0.3  
 **Última atualização:** 09/12/2026  
 **Tipo:** roteiro manual e semi-automatizado, para projeto de teste com dados fictícios.  
 **Estado:** documento de planejamento. Nenhum teste abaixo foi executado na criação deste arquivo.
@@ -165,7 +165,7 @@ Observações:
 |---|---|---|---|---|---|
 | T-1.01 | P0 | R | Cópia de teste | Copiar a planilha de produção para “Satoshi Ledger — TESTE”. Confirmar que o script está vinculado à cópia. | Produção intacta; cópia abre com os dados. |
 | T-1.02 | P0 | R | Backup inicial | Menu → Fazer backup agora. Abrir a pasta Backup. | Zip do dia criado; contém `dados.json`, `propriedades.json`, `planilha.xlsx` e código. |
-| T-1.03 | P0 | S | Versão e ambiente | Conferir `APP.VERSION`, web app e commit. | Versão `3.0.2`; link de teste; acesso “Somente eu”. |
+| T-1.03 | P0 | S | Versão e ambiente | Conferir `APP.VERSION`, web app e commit. | Versão `3.0.3`; link de teste; acesso “Somente eu”. |
 | T-1.04 | P0 | F | Abas obrigatórias | Conferir Aportes, Histórico Diário, Histórico Mensal, Moedas, IRPF, Aave Histórico, Execuções. | Todas existem; cabeçalhos legíveis; sem linhas quebradas. |
 | T-1.05 | P0 | F | Gatilhos | Abrir Configurações → Automações. Conferir a lista. | 7 jobs: Snapshot, Backup, DCA, Resumo semanal, Relatório mensal, Aave e Cotação do halving. |
 | T-1.06 | P0 | F | Gatilho do halving | Conferir o card “Cotação do halving”. | Agenda “A cada 15 min”; último status; sem botão “Executar agora”. |
@@ -869,6 +869,25 @@ Suspeita (arquivo/função):
 | T-30.06 | P0 | D | Monitor na lista | Remover/observar gatilho do monitor. | Aparece como job; executa/registra; falha visível. |
 | T-30.07 | P0 | N | Dedupe | Mesmo job às 18:14 e 00:14. | Só um aviso em 24h. |
 | T-30.08 | P1 | N | Texto de atraso | Job vermelho com idade 40h e red 36h. | “atrasado há 4h” (excesso), não 40h. |
+
+
+
+---
+
+## 31. Monitor consolidado 3.0.3 — **NOVO**
+
+| ID | Pri. | Tipo | Cenário | Passos | Esperado |
+|---|---|---|---|---|---|
+| T-31.01 | P0 | D | Primeira execução | Instalar/atualizar e abrir Automações. | Monitor “aguardando”; nenhum alarme sobre ele na primeira rodada. |
+| T-31.02 | P0 | D | Erro repetido | Job horário falha duas vezes. | Vermelho e alarme; não fica amarelo eterno. |
+| T-31.03 | P0 | D | Halving degradado | Fonte indisponível por mais de 6h. | Escala para vermelho; antes, amarelo. |
+| T-31.04 | P0 | N | Texto de atraso | Job 40h com red 36h. | “atrasado há 4h”. |
+| T-31.05 | P0 | D | Mensal desligado | Falhar, desligar relatório/canais. | Pendência descartada; sem alarme eterno. |
+| T-31.06 | P0 | N | Canais | Telegram entrega e e-mail falha. | E-mail tenta de novo; Telegram não repete. |
+| T-31.07 | P0 | N | Teste | Testar falha de automação. | Aviso marcado [TESTE]. |
+| T-31.08 | P1 | U | Resumo | Dois jobs vermelhos de nove. | “demais” exclui os dois; “em atenção” para amarelos. |
+| T-31.09 | P1 | D | Trigger ausente | Remover gatilho de um job. | Job não entra no alarme (desativado), mas aparece no painel. |
+| T-31.10 | P1 | D | Histórico | Muitas execuções de alerta. | Job semanal continua encontrado (5.000 registros). |
 
 
 ---
