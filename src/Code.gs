@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '3.1.2',
+  VERSION: '3.1.3',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -1268,16 +1268,26 @@ function saveAaveLoan_(payload) {
     var ex = existentesPorId[l.id];
     if (ex) {
       idsNovos[l.id] = true;
-      if (ex.source === 'supply') {
-        if (l.source !== 'supply') throw new Error('A origem de um colateral que veio das movimentações não pode ser trocada.');
-        if (Math.abs(cleanNumber_(ex.btc) - cleanNumber_(l.btc)) > 1e-8) throw new Error('Para alterar a quantidade de um colateral vindo das movimentações, remova o lote e adicione novamente.');
+      if (ex.source === 'supply' && l.source === 'supply') {
+        if (Math.abs(cleanNumber_(ex.btc) - cleanNumber_(l.btc)) > 1e-8) throw new Error('Para alterar a quantidade de um colateral vindo das movimentações, mude para Saldo novo, salve, edite a quantidade e volte para Tirar das movimentações.');
         if (String(ex.date || '') !== String(l.date || '') || Math.abs(cleanNumber_(ex.price) - cleanNumber_(l.price)) > 0.01 || String(ex.investor || '') !== String(l.investor || '')) {
-          throw new Error('Altere data, preço ou investidor de um colateral vindo das movimentações removendo e adicionando novamente.');
+          throw new Error('Altere data, preço ou investidor de um colateral vindo das movimentações mudando para Saldo novo e salvando primeiro.');
         }
         l.source = 'supply';
         l.supplyPairId = ex.supplyPairId;
-      } else if (l.source === 'supply') {
-        throw new Error('Um colateral de saldo novo não pode ser convertido em saída das movimentações. Remova e adicione novamente.');
+      } else if (ex.source === 'supply' && l.source !== 'supply') {
+        // Converte supply -> saldo novo: desfaz o par e devolve o BTC às movimentações.
+        removidosSupply.push(ex);
+        if (!rebuildDe || (ex.date && ex.date < rebuildDe)) rebuildDe = ex.date;
+        l.source = 'novo';
+        l.supplyPairId = '';
+      } else if (ex.source !== 'supply' && l.source === 'supply') {
+        // Converte saldo novo -> supply: cria o par com a quantidade já cadastrada.
+        novosSupply.push(l);
+        if (!rebuildDe || (l.date && l.date < rebuildDe)) rebuildDe = l.date;
+      } else {
+        l.source = 'novo';
+        l.supplyPairId = '';
       }
     } else {
       idsNovos[l.id] = true;

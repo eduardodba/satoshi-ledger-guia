@@ -19,6 +19,14 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.1.3 · 10/12/2026 — Editar origem do colateral
+
+- **Origem editável**: lotes salvos podem alternar `Saldo novo` ↔ `Tirar das movimentações`.
+- **Saldo novo → movimentações**: cria o par, valida o saldo e bloqueia se insuficiente.
+- **Movimentações → saldo novo**: desfaz o par, devolve o BTC e libera os campos do lote.
+- **Quantidade**: para mudar a quantidade de um lote de supply, troque para saldo novo, salve, edite e volte.
+- **Campos**: ao trocar para saldo novo, data/BTC/valor/preço/investidor ficam editáveis antes de salvar.
+
 ## 3.1.2 · 10/12/2026 — Restaurar supply órfão
 
 - **Card vazio do Aave**: botão “Restaurar colateral de supply” quando existe par sem empréstimo.
