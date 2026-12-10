@@ -19,6 +19,18 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.1.0 · 10/12/2026 — Colateral Aave com origem nas movimentações
+
+- **Cadastro**: cada lote do Aave escolhe `Saldo novo` ou `Tirar das movimentações`.
+- **Par**: criação atômica de `Saída para supply` (BTC negativo, sem venda) + `Colateral Aave` (entrada de status), ligados por ID no texto da origem.
+- **Sem duplicar**: a saída reduz o saldo; a entrada não soma patrimônio/PM; fiscal, vendas, isenção e DCA ignoram as duas.
+- **Validação**: quantidade disponível por investidor; bloqueio com saldo insuficiente.
+- **Remoção**: excluir o lote ou o empréstimo sem liquidar desfaz o par e devolve o BTC.
+- **Liquidação**: fluxo atual de compra; o par não é venda e não duplica.
+- **Edição**: as duas pontas são bloqueadas no ledger; lote de supply é somente leitura no Aave.
+- **Visual**: badge SUPPLY/Colateral Aave, card com saldo novo × saída para supply.
+- **Correção**: ajuste de BTC no cliente agora preserva custo/PM (também para Ajuste BTC existente).
+
 ## 3.0.6 · 10/12/2026 — Teste de automação sem alarme falso
 
 - **Testar automação** não fabrica mais uma amostra vermelha quando nenhum job está com problema.

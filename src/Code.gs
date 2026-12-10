@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '3.0.6',
+  VERSION: '3.1.0',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -112,12 +112,16 @@ var CONTRIBUTION_ORIGIN = Object.freeze({
   CASH_SPECIAL: 'Especial',
   ADJUSTMENT: 'Ajuste',
   COIN_ADJUSTMENT: 'Ajuste BTC',
-  AAVE_SETTLEMENT: 'Liquidacao Aave'
+  AAVE_SETTLEMENT: 'Liquidacao Aave',
+  SUPPLY_OUT: 'Saida para supply',
+  SUPPLY_IN: 'Colateral Aave'
 });
 
 /** Normaliza o texto da coluna Origem para um dos valores canônicos. Vazio => 'Novo'. */
 function normalizeOrigin_(value) {
   var str = String(value || '').trim().toLowerCase();
+  if (str.indexOf('saida para supply') === 0 || str.indexOf('saída para supply') === 0) return CONTRIBUTION_ORIGIN.SUPPLY_OUT;
+  if (str.indexOf('colateral aave') === 0 || str.indexOf('entrada para supply') === 0) return CONTRIBUTION_ORIGIN.SUPPLY_IN;
   if (str === 'especial' || str === 'special') return CONTRIBUTION_ORIGIN.CASH_SPECIAL;
   if (str === 'caixa' || str === 'cash') return CONTRIBUTION_ORIGIN.CASH;
   // Ajuste de moeda precisa ser testado antes do ajuste de caixa.
@@ -994,7 +998,11 @@ function normalizeAaveLoan_(raw) {
     var date = String((item && item.date) || '').slice(0, 10);
     if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) date = '';
     var investor = String((item && item.investor) || investorPadrao).slice(0, 50).trim() || investorPadrao;
-    lots.push({ date: date, btc: btc, usd: usd, price: price, investor: investor });
+    var source = item && item.source === 'supply' ? 'supply' : 'novo';
+    var id = String((item && item.id) || '').slice(0, 60);
+    if (!id) id = 'lot-' + (lots.length + 1) + '-' + String(date || '') + '-' + btc.toFixed(8);
+    var supplyPairId = source === 'supply' ? pairIdSupply_({ id: id, supplyPairId: item && item.supplyPairId }) : '';
+    lots.push({ id: id, date: date, btc: btc, usd: usd, price: price, investor: investor, source: source, supplyPairId: supplyPairId });
   });
   if (!lots.length) return null;
 
@@ -1065,7 +1073,7 @@ function aaveLoanBase_(loan) {
   return {
     schema: 4,
     lots: (loan.lots || []).map(function (l) {
-      return { date: l.date, btc: l.btc, usd: l.usd, price: l.price, investor: l.investor };
+      return { id: l.id, date: l.date, btc: l.btc, usd: l.usd, price: l.price, investor: l.investor, source: l.source || 'novo', supplyPairId: l.supplyPairId || '' };
     }),
     borrowedUsd: loan.borrowedUsd,
     debtUsd: loan.debtUsd,
@@ -1132,6 +1140,69 @@ function saveAaveLoan(payload) {
   lock.waitLock(30000);
   try { return saveAaveLoan_(payload); } finally { lock.releaseLock(); }
 }
+/** Par de movimentações de um colateral que veio das movimentações. */
+function pairIdSupply_(lot) {
+  var raw = String((lot && (lot.supplyPairId || lot.pairId || lot.id)) || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40);
+  return raw || ('sup-' + Utilities.getUuid().replace(/-/g, '').slice(0, 20));
+}
+
+function criarParSupplyAave_(ss, lot) {
+  var pairId = pairIdSupply_(lot);
+  var todas = readContributions_(ss);
+  var existentes = todas.filter(function (c) { return c.originRaw && c.originRaw.indexOf('#' + pairId) >= 0; });
+  if (existentes.length >= 2) return pairId;
+  if (existentes.length === 1) {
+    // Tentativa anterior incompleta: remove a ponta órfã antes de recriar.
+    var sheetL = ss.getSheetByName(APP.SHEETS.CONTRIBUTIONS);
+    existentes.sort(function (a, b) { return b.row - a.row; }).forEach(function (c) { try { sheetL.deleteRow(c.row); } catch (e) {} });
+    todas = readContributions_(ss);
+  }
+  var investor = String(lot.investor || 'Principal').trim() || 'Principal';
+  var btc = Math.abs(cleanNumber_(lot.btc));
+  if (!(btc > 0)) throw new Error('Quantidade de colateral inválida.');
+  var market = getMarketSnapshot_();
+  var pos = calculatePosition_(todas.filter(function (c) { return c.investor === investor; }), market.btcUsd);
+  if (btc > pos.quantityBtc + 1e-8) {
+    throw new Error('Saldo insuficiente em ' + investor + ': disponível ' + pos.quantityBtc.toFixed(8) + ' BTC, pedido ' + btc.toFixed(8) + ' BTC.');
+  }
+  var date = String(lot.date || '').slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) date = toIsoDate_(new Date());
+  var price = cleanNumber_(lot.price);
+  if (!(price > 0)) price = cleanNumber_(lot.usd) > 0 ? cleanNumber_(lot.usd) / btc : cleanNumber_(market.btcUsd);
+  if (!(price > 0)) throw new Error('Sem cotação para registrar o colateral.');
+  var dolar = cleanNumber_(cotacaoDolarDoDia_(date)) || cleanNumber_(market.usdBrl) || 1;
+  var sheet = ss.getSheetByName(APP.SHEETS.CONTRIBUTIONS);
+  if (!sheet) throw new Error('Aba "Aportes" não encontrada.');
+  var targetRow = sheet.getLastRow() + 1;
+  var outOrigin = CONTRIBUTION_ORIGIN.SUPPLY_OUT + '#' + pairId;
+  var inOrigin = CONTRIBUTION_ORIGIN.SUPPLY_IN + '#' + pairId;
+  sheet.getRange(targetRow, 1, 2, FX_COLUMN).setValues([
+    [fromIsoDate_(date), 'BTC', 0, price, price * dolar, -btc, investor, outOrigin, dolar],
+    [fromIsoDate_(date), 'BTC', 0, price, price * dolar, btc, investor, inOrigin, dolar]
+  ]);
+  formatContributionRow_(sheet, targetRow);
+  formatContributionRow_(sheet, targetRow + 1);
+  return pairId;
+}
+
+function removerParSupplyAave_(ss, pairId) {
+  if (!pairId) return 0;
+  var sheet = ss.getSheetByName(APP.SHEETS.CONTRIBUTIONS);
+  if (!sheet) return 0;
+  var rows = readContributions_(ss).filter(function (c) { return c.originRaw && c.originRaw.indexOf('#' + pairId) >= 0; });
+  rows.sort(function (a, b) { return b.row - a.row; });
+  var falhou = null;
+  rows.forEach(function (c) { try { sheet.deleteRow(c.row); } catch (e) { falhou = e; } });
+  if (falhou) throw new Error('Não consegui remover o par de supply: ' + falhou.message);
+  return rows.length;
+}
+
+function removerParesDoEmprestimoAave_(ss, loan) {
+  (loan && loan.lots ? loan.lots : []).forEach(function (lot) {
+    if (lot && lot.source === 'supply' && lot.supplyPairId) removerParSupplyAave_(ss, lot.supplyPairId);
+  });
+}
+
 function saveAaveLoan_(payload) {
   payload = payload || {};
 
@@ -1149,7 +1220,10 @@ function saveAaveLoan_(payload) {
       var date = String((item && item.date) || '').slice(0, 10);
       if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) date = '';
       var investor = String((item && item.investor) || payload.investor || '').slice(0, 50).trim();
-      lots.push({ date: date, btc: btc, usd: usd, price: price, investor: investor || 'Principal' });
+      var source = item && item.source === 'supply' ? 'supply' : 'novo';
+      var lotId = String((item && item.id) || '').slice(0, 60);
+      var pairId = source === 'supply' ? pairIdSupply_({ id: lotId, supplyPairId: item && item.supplyPairId }) : '';
+      lots.push({ id: lotId || ('lot-' + (lots.length + 1)), date: date, btc: btc, usd: usd, price: price, investor: investor || 'Principal', source: source, supplyPairId: pairId });
     });
   }
   if (!lots.length) throw new Error('Informe pelo menos um aporte de BTC.');
@@ -1180,6 +1254,54 @@ function saveAaveLoan_(payload) {
   var lastAccrualAt = debtMudou ? debtCheckedAt : (existente.lastAccrualAt || existente.debtCalibratedAt || debtCheckedAt);
   var debtSource = debtMudou ? 'calibrated' : (existente.debtSource || 'estimated');
 
+  // ---------------------------------------------------------------------
+  // Colateral vindo das movimentações: par saída/entrada.
+  // Remove pares dos lotes excluídos, cria pares dos novos e salva o empréstimo
+  // só depois. Qualquer falha desfaz as criações e recria as remoções.
+  // ---------------------------------------------------------------------
+  var rebuildDe = null;
+  var existentesPorId = {};
+  (existente && existente.lots || []).forEach(function (l) { if (l && l.id) existentesPorId[l.id] = l; });
+  var idsNovos = {};
+  var removidosSupply = [], novosSupply = [];
+  lots.forEach(function (l) {
+    var ex = existentesPorId[l.id];
+    if (ex) {
+      idsNovos[l.id] = true;
+      if (ex.source === 'supply') {
+        if (l.source !== 'supply') throw new Error('A origem de um colateral que veio das movimentações não pode ser trocada.');
+        if (Math.abs(cleanNumber_(ex.btc) - cleanNumber_(l.btc)) > 1e-8) throw new Error('Para alterar a quantidade de um colateral vindo das movimentações, remova o lote e adicione novamente.');
+        if (String(ex.date || '') !== String(l.date || '') || Math.abs(cleanNumber_(ex.price) - cleanNumber_(l.price)) > 0.01 || String(ex.investor || '') !== String(l.investor || '')) {
+          throw new Error('Altere data, preço ou investidor de um colateral vindo das movimentações removendo e adicionando novamente.');
+        }
+        l.source = 'supply';
+        l.supplyPairId = ex.supplyPairId;
+      } else if (l.source === 'supply') {
+        throw new Error('Um colateral de saldo novo não pode ser convertido em saída das movimentações. Remova e adicione novamente.');
+      }
+    } else {
+      idsNovos[l.id] = true;
+      if (l.source === 'supply') { novosSupply.push(l); if (!rebuildDe || (l.date && l.date < rebuildDe)) rebuildDe = l.date; }
+    }
+  });
+  (existente && existente.lots || []).forEach(function (l) {
+    if (l && l.source === 'supply' && l.supplyPairId && !idsNovos[l.id]) { removidosSupply.push(l); if (!rebuildDe || (l.date && l.date < rebuildDe)) rebuildDe = l.date; }
+  });
+
+  var criados = [];
+  try {
+    removidosSupply.forEach(function (l) { removerParSupplyAave_(ss, l.supplyPairId); });
+    novosSupply.forEach(function (l) {
+      var pid = criarParSupplyAave_(ss, l);
+      l.supplyPairId = pid;
+      criados.push(pid);
+    });
+  } catch (ePair) {
+    criados.forEach(function (pid) { removerParSupplyAave_(ss, pid); });
+    removidosSupply.forEach(function (l) { try { criarParSupplyAave_(ss, l); } catch (eRe) { console.warn('Recreate supply pair: ' + eRe.message); } });
+    throw ePair;
+  }
+
   var loan = {
     schema: 4,
     lots: lots,
@@ -1199,13 +1321,20 @@ function saveAaveLoan_(payload) {
     updatedAt: new Date().toISOString()
   };
 
-  var normalized = normalizeAaveLoan_(loan);
-  if (!normalized) throw new Error('Aportes inválidos.');
-
-  PropertiesService.getScriptProperties().setProperty(APP.PROPERTIES.AAVE_LOAN, JSON.stringify(aaveLoanBase_(normalized)));
+  var normalized = null;
+  try {
+    normalized = normalizeAaveLoan_(loan);
+    if (!normalized) throw new Error('Aportes inválidos.');
+    PropertiesService.getScriptProperties().setProperty(APP.PROPERTIES.AAVE_LOAN, JSON.stringify(aaveLoanBase_(normalized)));
+  } catch (eSaveLoan) {
+    criados.forEach(function (pid) { removerParSupplyAave_(ss, pid); });
+    removidosSupply.forEach(function (l) { try { criarParSupplyAave_(ss, l); } catch (eRe2) { console.warn('Recreate supply pair: ' + eRe2.message); } });
+    throw eSaveLoan;
+  }
   try { PropertiesService.getScriptProperties().deleteProperty('AAVE_SETTLEMENT_PENDING'); } catch (ePendClear) {}
   try { CacheService.getScriptCache().remove(APP.CACHE.AUTO_STATUS); } catch (eCacheA) {}
   registrarAaveDebt_(normalized.rate, normalized.debtUsd, 'conferência manual');
+  if (rebuildDe) { try { rebuildHistoriesFrom_(ss, rebuildDe); } catch (eRbSupply) { console.warn('Rebuild supply: ' + eRbSupply.message); } }
   return { success: true, message: 'Empréstimo salvo.', aaveLoan: normalized };
 }
 
@@ -1215,8 +1344,16 @@ function clearAaveLoan() {
   var lock = LockService.getScriptLock();
   lock.waitLock(30000);
   try {
+    var loanAtual = getAaveLoan_(true);
+    var ssClear = getSpreadsheet_();
+    var rebuildClear = null;
+    if (loanAtual) {
+      (loanAtual.lots || []).forEach(function (l) { if (l.source === 'supply' && l.date && (!rebuildClear || l.date < rebuildClear)) rebuildClear = l.date; });
+      removerParesDoEmprestimoAave_(ssClear, loanAtual);
+    }
     PropertiesService.getScriptProperties().deleteProperty(APP.PROPERTIES.AAVE_LOAN);
     PropertiesService.getScriptProperties().deleteProperty('AAVE_SETTLEMENT_PENDING');
+    if (rebuildClear) { try { rebuildHistoriesFrom_(ssClear, rebuildClear); } catch (eRbClear) { console.warn('Rebuild clear supply: ' + eRbClear.message); } }
     try { CacheService.getScriptCache().remove(APP.CACHE.AUTO_STATUS); } catch (eCacheC) {}
     return { success: true, message: 'Empréstimo removido.', aaveLoan: null };
   } finally { lock.releaseLock(); }
@@ -2234,7 +2371,11 @@ function readContributions_(ss) {
   var rows = [];
   values.forEach(function (row, index) {
     if (!row[0]) return;
-    var origin = normalizeOrigin_(row[7]);
+    var originRaw = String(row[7] || '').trim();
+    var origin = normalizeOrigin_(originRaw);
+    var lowOrigin = originRaw.toLowerCase();
+    var supplyOut = lowOrigin.indexOf('saida para supply') === 0 || lowOrigin.indexOf('saída para supply') === 0;
+    var supplyIn = lowOrigin.indexOf('colateral aave') === 0 || lowOrigin.indexOf('entrada para supply') === 0;
     rows.push({
       row: index + 2,
       date: toIsoDate_(row[0]),
@@ -2245,9 +2386,12 @@ function readContributions_(ss) {
       quantity: cleanNumber_(row[5]),
       investor: String(row[6] || 'Principal').trim(),
       origin: origin,
+      originRaw: originRaw,
       usdBrl: cleanNumber_(row[8]),
-      isAdjustment: origin === CONTRIBUTION_ORIGIN.ADJUSTMENT,
-      isCoinAdjustment: origin === CONTRIBUTION_ORIGIN.COIN_ADJUSTMENT,
+      isSupplyOut: supplyOut,
+      isSupplyIn: supplyIn,
+      isAdjustment: origin === CONTRIBUTION_ORIGIN.ADJUSTMENT || supplyIn,
+      isCoinAdjustment: origin === CONTRIBUTION_ORIGIN.COIN_ADJUSTMENT || supplyOut,
       irpf: marcadas.indexOf(index + 2) >= 0
     });
   });
@@ -4005,6 +4149,7 @@ function saveContribution_(payload, rowNumber) {
     }
     var targetRow = rowNumber || sheet.getLastRow() + 1;
     var oldItem = rowNumber ? ledger.filter(function (item) { return item.row === rowNumber; })[0] : null;
+    if (oldItem && (oldItem.isSupplyOut || oldItem.isSupplyIn)) throw new Error('Movimentação de colateral Aave é gerenciada pelo empréstimo; remova o lote no Aave para desfazer o par.');
     if (retryNovo && origin === CONTRIBUTION_ORIGIN.CASH_SPECIAL && !retrySpecialDone && pendente && pendente.specialBefore !== undefined) {
       var specialAgora = getSpecialCashUsd_();
       if (Math.abs(specialAgora - (cleanNumber_(pendente.specialBefore) - Math.abs(amountUsd))) < 0.01) retrySpecialDone = true;
@@ -4148,6 +4293,10 @@ function deleteContribution(row, expected) {
     var sheet = ss.getSheetByName(APP.SHEETS.CONTRIBUTIONS);
     if (!sheet || row > sheet.getLastRow()) throw new Error('Registro não encontrado.');
     var rowValues = sheet.getRange(row, 1, 1, FX_COLUMN).getValues()[0];
+    var origemDel = String(rowValues[7] || '').toLowerCase();
+    if (origemDel.indexOf('saida para supply') === 0 || origemDel.indexOf('saída para supply') === 0 || origemDel.indexOf('colateral aave') === 0 || origemDel.indexOf('entrada para supply') === 0) {
+      throw new Error('Movimentação de colateral Aave é gerenciada pelo empréstimo; remova o lote no Aave para desfazer o par.');
+    }
 
     // Confere a identidade da linha. Sem isso, um duplo clique (ou retry)
     // apagava a linha seguinte, porque o número da linha já tinha subido.

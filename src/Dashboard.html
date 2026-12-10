@@ -231,7 +231,7 @@
     .auto-badge:before{content:'';width:4px;height:4px;border-radius:50%;background:currentColor;opacity:.75;flex:none}
     .auto-badge.ok,.auto-badge.entregue{color:var(--green)}
     .auto-badge.erro,.auto-badge.falhou{color:var(--red)}
-    .auto-badge.ignorado{color:var(--soft)}.auto-badge.parcial{color:var(--ambar)}
+    .auto-badge.ignorado{color:var(--soft)}.auto-badge.parcial{color:var(--ambar)}.trade-badge.supply{background:rgba(167,139,250,.14);color:#a78bfa}.trade-badge.loan{background:rgba(245,158,11,.14);color:var(--btc)}.row-supply{background:rgba(167,139,250,.035)}
     .auto-channel{display:inline-block;font-size:7.5px;font-weight:700;color:var(--muted);border:1px solid var(--border);border-radius:4px;padding:1px 4px;margin-left:4px;letter-spacing:0;text-transform:none}
     .auto-empty{font-size:10px;color:var(--soft);padding:10px 0}
     .auto-last{display:flex;flex-direction:column}
@@ -947,7 +947,7 @@
     .av-stat input#aaveBorrowed,.av-stat input#aaveDebtReal{border-bottom:1px solid transparent}.av-stat input#aaveBorrowed:focus,.av-stat input#aaveDebtReal:focus{border-bottom-color:var(--btc)}.av-stat input:focus{border-bottom-color:var(--btc)}
     .av-stat input::placeholder{color:var(--soft);font-weight:700}
     .av-list{flex:1 1 auto;min-height:0;overflow:auto;margin:0 22px 12px;border:1px solid var(--border);border-radius:14px;background:var(--surface-2);padding:0 10px 8px;scrollbar-width:thin}
-    .av-lot-head,.av-lot{display:grid;grid-template-columns:112px 1fr 1fr 1fr 1.2fr 26px;gap:6px;align-items:center}
+    .av-lot-head,.av-lot{display:grid;grid-template-columns:112px 1fr 1fr 1fr 1.1fr 1.1fr 26px;gap:6px;align-items:center}
     .av-lot-head{position:sticky;top:0;z-index:1;background:var(--surface-2);padding:9px 0 5px;border-bottom:1px solid var(--border);margin-bottom:1px}
     .av-lot-head span{font-size:7.5px;text-transform:uppercase;letter-spacing:.6px;color:var(--soft);font-weight:800;white-space:nowrap}
     .av-lot{padding:6px 0;border-bottom:1px solid var(--border)}
@@ -1011,7 +1011,8 @@
       .av-lot .av-f:nth-child(2){grid-column:1;grid-row:2}
       .av-lot .av-f:nth-child(3){grid-column:2;grid-row:2}
       .av-lot .av-f:nth-child(4){grid-column:3;grid-row:2}
-      .av-lot .av-f:nth-child(5){grid-column:1/4;grid-row:3}
+      .av-lot .av-f:nth-child(5){grid-column:1/2;grid-row:3}
+      .av-lot .av-f:nth-child(6){grid-column:2/4;grid-row:3}
       .av-lot input,.av-lot select{height:36px;font-size:11.5px}
       .av-stat input{font-size:10.5px}
       .av-foot{padding:8px 16px 14px}
@@ -1231,7 +1232,7 @@
 
       <section id="activity">
         <div class="section-head"><div><div class="section-kicker">Ledger</div><h2 class="section-title">Movimentações</h2></div><div class="section-note">Cadastro, edição e exclusão pelo dashboard</div></div>
-        <article class="card table-card"><div class="table-toolbar"><div><div class="card-title">Histórico de aportes e resgates</div><div class="card-sub" id="tradeCount">0 registros</div></div><div class="table-toolbar-actions"><select id="tradeOpFilter" class="select-compact" aria-label="Filtrar por operação"><option value="all">Todas as operações</option><option value="buy">Compra</option><option value="sell">Venda</option><option value="new">Compra · Saldo novo</option><option value="cash">Compra · Caixa</option><option value="special">Compra · Especial</option><option value="adjust">Ajuste de caixa</option><option value="coin">Ajuste de BTC</option></select><div class="segmented" id="tradeRangeFilter"><button class="seg-btn" data-value="7">7D</button><button class="seg-btn active" data-value="30">30D</button><button class="seg-btn" data-value="180">6M</button><button class="seg-btn" data-value="365">1A</button><button class="seg-btn" data-value="all">Tudo</button></div><button class="primary-btn" onclick="openTradeModal()">+ Nova movimentação</button></div></div><div class="table-scroll" id="tradeTable"></div></article>
+        <article class="card table-card"><div class="table-toolbar"><div><div class="card-title">Histórico de aportes e resgates</div><div class="card-sub" id="tradeCount">0 registros</div></div><div class="table-toolbar-actions"><select id="tradeOpFilter" class="select-compact" aria-label="Filtrar por operação"><option value="all">Todas as operações</option><option value="buy">Compra</option><option value="sell">Venda</option><option value="new">Compra · Saldo novo</option><option value="cash">Compra · Caixa</option><option value="special">Compra · Especial</option><option value="adjust">Ajuste de caixa</option><option value="coin">Ajuste de BTC</option><option value="supply">Saída para supply</option></select><div class="segmented" id="tradeRangeFilter"><button class="seg-btn" data-value="7">7D</button><button class="seg-btn active" data-value="30">30D</button><button class="seg-btn" data-value="180">6M</button><button class="seg-btn" data-value="365">1A</button><button class="seg-btn" data-value="all">Tudo</button></div><button class="primary-btn" onclick="openTradeModal()">+ Nova movimentação</button></div></div><div class="table-scroll" id="tradeTable"></div></article>
       </section>
     </main>
     <footer class="footer">Satoshi Ledger v<span id="appVersion">—</span> · Dados informativos, não constituem recomendação financeira.</footer>
@@ -1498,8 +1499,10 @@
   // Origem do aporte (coluna H): 'Novo' | 'Caixa' | 'Ajuste'. Vazio => 'Novo'.
   function normOrigin(o){const s=String(o||'').trim().toLowerCase();if(s==='especial'||s==='special')return'Especial';if(s==='caixa'||s==='cash')return'Caixa';if(s==='ajuste btc'||s==='ajuste moeda'||s==='ajuste de moedas'||s==='ajuste sats'||s==='coin'||s==='sats')return'Ajuste BTC';if(s==='ajuste'||s==='adjustment')return'Ajuste';if(s==='liquidacao aave'||s==='liquidação aave'||s==='aave settlement')return'Liquidacao Aave';return'Novo'}
   function isNewOrigin(o){return normOrigin(o)==='Novo'}
-  function isAdjustment(t){return normOrigin(t&&t.origin)==='Ajuste'||t&&t.isAdjustment===true}
-  function isCoinAdjustment(t){return normOrigin(t&&t.origin)==='Ajuste BTC'||t&&t.isCoinAdjustment===true}
+  function isAdjustment(t){return normOrigin(t&&t.origin)==='Ajuste'||t&&t.isAdjustment===true||t&&t.isSupplyIn===true}
+  function isCoinAdjustment(t){return normOrigin(t&&t.origin)==='Ajuste BTC'||t&&t.isCoinAdjustment===true||t&&t.isSupplyOut===true}
+  function isSupplyOut(t){return !!(t&&(t.isSupplyOut===true||normOrigin(t.origin)==='Saida para supply'))}
+  function isSupplyIn(t){return !!(t&&(t.isSupplyIn===true||normOrigin(t.origin)==='Colateral Aave'))}
   function money(v,c=state.currency){if(c==='BTC')return (n(v)/state.data.market.btcUsd).toFixed(8)+' BTC';const val=c==='BRL'?n(v)*state.data.market.usdBrl:n(v);return val.toLocaleString(c==='BRL'?'pt-BR':'en-US',{style:'currency',currency:c,minimumFractionDigits:2,maximumFractionDigits:2})}
   function directMoney(v,c){if(c==='BTC')return n(v).toFixed(8)+' BTC';return n(v).toLocaleString(c==='BRL'?'pt-BR':'en-US',{style:'currency',currency:c,minimumFractionDigits:2,maximumFractionDigits:2})}
   function price(v,c=state.currency){if(c==='BTC')return money(v,'USD');return money(v,c)}
@@ -1515,7 +1518,7 @@
   function chartColors(){const light=state.theme==='light';return{grid:light?'rgba(100,116,139,.12)':'rgba(148,163,184,.09)',text:light?'#64748b':'#8c96a8',tooltip:light?'#fff':'#171c27',tooltipText:light?'#111827':'#f8fafc'}}
   function destroyChart(name){if(state.charts[name]){state.charts[name].destroy();delete state.charts[name]}}
 
-  function calculatePosition(transactions,currentPrice){let qty=0,cost=0,costBrl=0,gross=0,withdrawn=0,realized=0,buys=0,firstDate=null,lastDate=null;[...transactions].sort((a,b)=>a.date.localeCompare(b.date)||a.row-b.row).forEach(t=>{if(isAdjustment(t))return;if(isCoinAdjustment(t)){qty=Math.max(0,qty+n(t.quantity));if(t.date){if(!firstDate)firstDate=t.date;lastDate=t.date}return}let q=n(t.quantity),amount=n(t.amountUsd),fx=(n(t.priceBrl)&&n(t.priceUsd))?n(t.priceBrl)/n(t.priceUsd):0;if(t.date){if(!firstDate)firstDate=t.date;lastDate=t.date}if(q>0&&amount>0){qty+=q;cost+=amount;costBrl+=fx?amount*fx:0;gross+=amount;buys++}else if(q<0||amount<0){let sold=Math.min(Math.abs(q),Math.max(0,qty)),proceeds=Math.abs(amount),avg=qty>0?cost/qty:0,avgBrl=qty>0?costBrl/qty:0,removed=avg*sold,removedBrl=avgBrl*sold;realized+=proceeds-removed;withdrawn+=proceeds;qty=Math.max(0,qty-sold);cost=Math.max(0,cost-removed);costBrl=Math.max(0,costBrl-removedBrl)}});let value=qty*currentPrice,unreal=value-cost;return{qty,cost,costBrl,gross,withdrawn,realized,value,unreal,totalPnl:realized+unreal,avg:qty?cost/qty:0,avgBrl:qty?costBrl/qty:0,unrealPct:cost?unreal/cost*100:0,net:gross-withdrawn,buys,firstDate,lastDate}}
+  function calculatePosition(transactions,currentPrice){let qty=0,cost=0,costBrl=0,gross=0,withdrawn=0,realized=0,buys=0,firstDate=null,lastDate=null;[...transactions].sort((a,b)=>a.date.localeCompare(b.date)||a.row-b.row).forEach(t=>{if(isAdjustment(t))return;if(isCoinAdjustment(t)){const pm=qty>0?cost/qty:0,pmBrl=qty>0?costBrl/qty:0;qty=Math.max(0,qty+n(t.quantity));cost=pm*qty;costBrl=pmBrl*qty;if(t.date){if(!firstDate)firstDate=t.date;lastDate=t.date}return}let q=n(t.quantity),amount=n(t.amountUsd),fx=(n(t.priceBrl)&&n(t.priceUsd))?n(t.priceBrl)/n(t.priceUsd):0;if(t.date){if(!firstDate)firstDate=t.date;lastDate=t.date}if(q>0&&amount>0){qty+=q;cost+=amount;costBrl+=fx?amount*fx:0;gross+=amount;buys++}else if(q<0||amount<0){let sold=Math.min(Math.abs(q),Math.max(0,qty)),proceeds=Math.abs(amount),avg=qty>0?cost/qty:0,avgBrl=qty>0?costBrl/qty:0,removed=avg*sold,removedBrl=avgBrl*sold;realized+=proceeds-removed;withdrawn+=proceeds;qty=Math.max(0,qty-sold);cost=Math.max(0,cost-removed);costBrl=Math.max(0,costBrl-removedBrl)}});let value=qty*currentPrice,unreal=value-cost;return{qty,cost,costBrl,gross,withdrawn,realized,value,unreal,totalPnl:realized+unreal,avg:qty?cost/qty:0,avgBrl:qty?costBrl/qty:0,unrealPct:cost?unreal/cost*100:0,net:gross-withdrawn,buys,firstDate,lastDate}}
 
   function buildInvestorHistory(daily,transactions){return daily.map(d=>{const tx=transactions.filter(t=>t.date<=d.date),pos=calculatePosition(tx,n(d.btcPrice)),fx=n(d.balanceUsd)>0?n(d.balanceBrl)/n(d.balanceUsd):state.data.market.usdBrl;return{...d,balanceUsd:pos.value,balanceBrl:pos.value*fx,quantityBtc:pos.qty,averagePrice:pos.avg,costBasis:pos.cost}})}
   function filterPeriod(rows){if(state.period==='custom'){if(!state.rangeStart||!state.rangeEnd)return rows;const from=parseDate(state.rangeStart),to=parseDate(state.rangeEnd);return rows.filter(r=>{const d=parseDate(r.date);return d>=from&&d<=to})}if(state.period==='all')return rows;const cutoff=new Date();cutoff.setDate(cutoff.getDate()-Number(state.period));return rows.filter(r=>parseDate(r.date)>=cutoff)}
@@ -2248,8 +2251,8 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     return (loan&&loan.lots?loan.lots:[]).map(function(l){
       const btc=n(l.btc), usd=n(l.usd)>0?n(l.usd):btc*n(l.price);
       const price=n(l.price)>0?n(l.price):(btc>0?usd/btc:0);
-      return {date:l.date||'',btc:btc,usd:usd,price:price,
-        investor:(l.investor||(loan&&loan.investor)||'Principal')};
+      return {id:l.id||'',date:l.date||'',btc:btc,usd:usd,price:price,
+        investor:(l.investor||(loan&&loan.investor)||'Principal'),source:l.source||'novo',supplyPairId:l.supplyPairId||''};
     }).filter(function(l){return l.btc>0&&l.usd>0});
   }
   function aaveInvestorOptions_(current){
@@ -2288,6 +2291,8 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     const m=state.data.market||{},price=n(m.btcUsd),fx=n(m.usdBrl)||1;
     const lots=aaveLots_(loan);
     const totalBtc=lots.reduce((a,l)=>a+l.btc,0);
+    const supplyFromMov=lots.filter(l=>l.source==='supply').reduce((a,l)=>a+l.btc,0);
+    const supplyNovo=Math.max(0,totalBtc-supplyFromMov);
     const costUsd=lots.reduce((a,l)=>a+l.usd,0);
     const borrowed=n(loan.borrowedUsd);
     const debt=n(loan.debtUsd), rate=n(loan.rate);
@@ -2301,7 +2306,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     const drop=(price>0&&liqPrice>0)?Math.max(0,(1-liqPrice/price)*100):0;
     const buyPrice=bought>0&&borrowed>0?borrowed/bought:paid;
     const juros=Math.max(0,debt-borrowed), varCol=colUsd-costUsd;
-    return {loan,price,fx,lots,col:totalBtc,off:0,totalBtc,totalUsd:colUsd,supplyBtc,loanBtc,debt,rate,paid,thr,bought,colUsd,boughtUsd:colUsd,borrowed,costUsd,juros,varCol,buyPrice,
+    return {loan,price,fx,lots,col:totalBtc,off:0,totalBtc,totalUsd:colUsd,supplyBtc,supplyFromMov,supplyNovo,loanBtc,debt,rate,paid,thr,bought,colUsd,boughtUsd:colUsd,borrowed,costUsd,juros,varCol,buyPrice,
       debtCalibratedUsd:n(loan.debtCalibratedUsd),debtCalibratedAt:loan.debtCalibratedAt||'',lastAccrualAt:loan.lastAccrualAt||'',debtSource:loan.debtSource||'',
       resultUsd:varCol-juros,ltv:colUsd>0?(debt/colUsd)*100:0,liqPrice,drop,jurosMes:debt*rate/100/12};
   }
@@ -2323,7 +2328,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
         return;
       }
       if(sec)sec.classList.remove('hidden');
-      el.innerHTML='<article class="card av-empty"><div class="av-empty-tx"><strong>Empréstimo Aave <button type="button" class="aave-help-btn" onclick="openAaveHelp()" title="Como funciona o empréstimo" aria-label="Como funciona o empréstimo">?</button></strong><span>Tudo o que está na Aave é colateral: informe cada aporte com data, BTC, valor em US$ e a origem (supply ou empréstimo). O resto é calculado.</span></div><button class="soft-btn" onclick="openAaveModal()">Cadastrar empréstimo</button></article>';
+      el.innerHTML='<article class="card av-empty"><div class="av-empty-tx"><strong>Empréstimo Aave <button type="button" class="aave-help-btn" onclick="openAaveHelp()" title="Como funciona o empréstimo" aria-label="Como funciona o empréstimo">?</button></strong><span>Tudo o que está na Aave é colateral. Informe cada aporte com data, BTC, valor em US$ e escolha a origem: Saldo novo ou Tirar das movimentações. O resto é calculado.</span></div><button class="soft-btn" onclick="openAaveModal()">Cadastrar empréstimo</button></article>';
       return;
     }
     const q=t=>'<span class="av-q" data-tip="'+t+'" onclick="aaveTip(event,this)">?</span>';
@@ -2359,7 +2364,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
             '<div class="av-split">'+
               '<div class="av-row"><i style="background:var(--blue)"></i><span>supply (seu)</span><b>'+aaveQty_(c.supplyBtc,7)+'</b></div>'+
               '<div class="av-row"><i style="background:var(--violet)"></i><span>empréstimo</span><b>'+aaveQty_(c.bought,7)+'</b></div>'+
-            '</div></div></div>'+
+            '</div><div class="av-sub" style="margin-top:6px">do saldo novo '+aaveQty_(c.supplyNovo,7)+' · saída para supply '+aaveQty_(c.supplyFromMov,7)+'</div></div></div>'+
         '<div class="av-c"><div class="av-lb">Health factor '+q('Colateral vezes o limiar de liquidação dividido pela dívida. Abaixo de 1,00 a Aave pode liquidar.')+'</div>'+
           '<div class="av-v '+(hf>=1.5?'pos':(hf>=1?'amber':'neg'))+'">'+hfTxt+'</div>'+
           '<div class="av-slot"><div class="av-hf"><span class="liq"></span><span class="now" style="left:'+hfPct+'%"></span></div>'+
@@ -2399,11 +2404,11 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   function aaveColateralRows(){
     const loan=state.data&&state.data.aaveLoan; if(!loan||!loan.lots)return [];
     return loan.lots.map(function(l,i){return {l:l,i:i}})
-      .filter(function(x){return n(x.l.btc)>0&&(n(x.l.usd)>0||n(x.l.price)>0)})
+      .filter(function(x){return n(x.l.btc)>0&&(n(x.l.usd)>0||n(x.l.price)>0)&&x.l.source!=='supply'})
       .filter(function(x){return state.investor==='all'||(x.l.investor||loan.investor)===state.investor})
       .map(function(x){
         const btc=n(x.l.btc), usd=n(x.l.usd)>0?n(x.l.usd):btc*n(x.l.price);
-        return {virtual:true,colateral:true,row:0,lotIndex:x.i,date:x.l.date||'',
+        return {virtual:true,colateral:true,row:0,lotIndex:x.i,date:x.l.date||'',source:x.l.source||'novo',
           investor:x.l.investor||loan.investor||(state.investor!=='all'?state.investor:'—'),
           priceUsd:btc>0?usd/btc:n(x.l.price),quantity:btc,amountUsd:usd};
       });
@@ -2428,7 +2433,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     if(!loan||!loan.lots||!loan.lots[i])return;
     const l=loan.lots[i];
     $('confirmTitle').textContent='Remover aporte?';
-    $('confirmText').textContent='Sai do empréstimo: '+aaveQty_(l.btc,7)+' BTC a '+aavePrice_(n(l.price)>0?l.price:(n(l.usd)/n(l.btc)))+'. O ledger não é afetado.';
+    $('confirmText').textContent=(l.source==='supply'?'Sai do empréstimo: '+aaveQty_(l.btc,7)+' BTC. O par Saída para supply/Colateral Aave será desfeito e o BTC volta às movimentações, sem virar compra.':'Sai do empréstimo: '+aaveQty_(l.btc,7)+' BTC a '+aavePrice_(n(l.price)>0?l.price:(n(l.usd)/n(l.btc)))+'. O ledger não é afetado.');
     $('confirmDeleteBtn').textContent='Remover';
     openModal('confirmModal');
     $('confirmDeleteBtn').onclick=async()=>{
@@ -2446,7 +2451,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
         let res;
         if(!restantes.length) res=await gas('clearAaveLoan');
         else res=await gas('saveAaveLoan',{
-          lots:restantes.map(function(x){return {date:x.date,btc:x.btc,usd:x.usd,price:x.price,investor:x.investor}}),
+          lots:restantes.map(function(x){return {id:x.id,date:x.date,btc:x.btc,usd:x.usd,price:x.price,investor:x.investor,source:x.source||'novo',supplyPairId:x.supplyPairId||''}}),
           rate:loan.rate,borrowedUsd:loan.borrowedUsd,
           rateSource:loan.rateSource,rateUpdatedAt:loan.rateUpdatedAt,openedAt:loan.openedAt});
         if(res&&res.aaveLoan) state.data.aaveLoan=res.aaveLoan;
@@ -2461,7 +2466,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   }
 
   function aaveLotsHtml_(){
-    return '<div class="av-lot-head"><span>Data</span><span>BTC</span><span>Valor US$</span><span>Cotação US$</span><span>Investidor</span><span></span></div>'+
+    return '<div class="av-lot-head"><span>Data</span><span>BTC</span><span>Valor US$</span><span>Cotação US$</span><span>Investidor</span><span>Origem</span><span></span></div>'+
       '<div id="aaveLotsRows"></div>'+
       '<button type="button" class="av-add-row" onclick="addAaveLot()">+ Adicionar aporte</button>';
   }
@@ -2470,12 +2475,18 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     const investors=aaveInvestorOptions_(l.investor);
     const atual=l.investor&&investors.indexOf(l.investor)>=0?l.investor:investors[0];
     const opts=investors.map(function(x){return '<option value="'+esc(x)+'"'+(x===atual?' selected':'')+'>'+esc(x)+'</option>'}).join('');
-    return '<div class="av-lot">'+
-      '<label class="av-f"><span>Data</span><input type="date" data-f="date" value="'+esc(l.date||'')+'"></label>'+
-      '<label class="av-f"><span>BTC</span><input type="number" step="0.0000001" min="0" inputmode="decimal" data-f="btc" placeholder="0,0000000" data-full="'+aaveFullBtc_(l.btc)+'" value="'+aaveFmtBtc_(l.btc)+'" oninput="aaveLotCalc(this,\'btc\')"></label>'+
-      '<label class="av-f"><span>Valor US$</span><input type="number" step="0.01" min="0" inputmode="decimal" data-f="usd" placeholder="0,00" value="'+aaveFmtUsd_(l.usd)+'" oninput="aaveLotCalc(this,\'usd\')"></label>'+
-      '<label class="av-f"><span>Cotação US$</span><input type="number" step="0.01" min="0" inputmode="decimal" data-f="price" placeholder="automática" value="'+aaveFmtUsd_(l.price)+'" oninput="aaveLotCalc(this,\'price\')"></label>'+
-      '<label class="av-f"><span>Investidor</span><select data-f="investor" onchange="aaveRecalcForm()">'+opts+'</select></label>'+
+    const source=l.source==='supply'?'supply':'novo';
+    const sourceOpts='<option value="novo"'+(source==='novo'?' selected':'')+'>Saldo novo</option><option value="supply"'+(source==='supply'?' selected':'')+'>Tirar das movimentações</option>';
+    const existing=!!l.id;
+    const locked=(existing&&source==='supply')?' readonly':'';
+    const srcLocked=existing?' disabled':'';
+    return '<div class="av-lot" data-id="'+esc(l.id||'')+'" data-pair="'+esc(l.supplyPairId||'')+'" data-source="'+source+'">'+
+      '<label class="av-f"><span>Data</span><input type="date" data-f="date" value="'+esc(l.date||'')+'"'+locked+'></label>'+
+      '<label class="av-f"><span>BTC</span><input type="number" step="0.0000001" min="0" inputmode="decimal" data-f="btc" placeholder="0,0000000" data-full="'+aaveFullBtc_(l.btc)+'" value="'+aaveFmtBtc_(l.btc)+'"'+locked+' oninput="aaveLotCalc(this,\'btc\')"></label>'+
+      '<label class="av-f"><span>Valor US$</span><input type="number" step="0.01" min="0" inputmode="decimal" data-f="usd" placeholder="0,00" value="'+aaveFmtUsd_(l.usd)+'"'+locked+' oninput="aaveLotCalc(this,\'usd\')"></label>'+
+      '<label class="av-f"><span>Cotação US$</span><input type="number" step="0.01" min="0" inputmode="decimal" data-f="price" placeholder="automática" value="'+aaveFmtUsd_(l.price)+'"'+locked+' oninput="aaveLotCalc(this,\'price\')"></label>'+
+      '<label class="av-f"><span>Investidor</span><select data-f="investor" onchange="aaveRecalcForm()"'+srcLocked+'>'+opts+'</select></label>'+
+      '<label class="av-f"><span>Origem</span><select data-f="source" onchange="aaveRecalcForm()"'+srcLocked+'>'+sourceOpts+'</select></label>'+
       '<button type="button" class="av-lot-x" title="Remover aporte" aria-label="Remover aporte" onclick="removeAaveLotRow(this)">×</button>'+
     '</div>';
   }
@@ -2485,6 +2496,8 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
       const rows=box.querySelectorAll('.av-lot'), last=rows[rows.length-1];
       l={investor:last?last.querySelector('[data-f="investor"]').value:(state.investor!=='all'?state.investor:'')};
     }
+    l.id=l.id||novoRequestId_();
+    l.source=l.source||'novo';
     box.insertAdjacentHTML('beforeend',aaveLotRow_(l));
     aaveRecalcForm();
   }
@@ -2501,9 +2514,11 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
       const get=f=>row.querySelector('[data-f="'+f+'"]');
       const btcEl=get('btc');
       const btc=btcEl.dataset.full?n(btcEl.dataset.full):n(btcEl.value), usd=n(get('usd').value);
-      return {date:get('date').value,btc:btc,usd:usd,
+      const rowId=row.dataset.id||'', pairId=row.dataset.pair||'';
+      return {id:rowId,date:get('date').value,btc:btc,usd:usd,
         price:btc>0&&usd>0?usd/btc:n(get('price').value),
-        investor:(get('investor').value||'').trim()};
+        investor:(get('investor').value||'').trim(),
+        source:(get('source')&&get('source').value)||'novo',supplyPairId:pairId};
     });
   }
   function aaveRecalcForm(){
@@ -2583,7 +2598,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   async function saveAave(){
     const btn=$('aaveSaveBtn');
     const lots=aaveFormLots_().filter(function(l){return l.btc>0&&l.usd>0}).map(function(l){
-      return {date:l.date,btc:l.btc,usd:l.usd,price:l.btc>0?Math.round((l.usd/l.btc)*100)/100:0,investor:l.investor};
+      return {id:l.id,date:l.date,btc:l.btc,usd:l.usd,price:l.btc>0?Math.round((l.usd/l.btc)*100)/100:0,investor:l.investor,source:l.source||'novo',supplyPairId:l.supplyPairId||''};
     });
     if(!lots.length){toast('Informe pelo menos um aporte com BTC e valor em US$.','error');return}
     const rateEl=$('aaveRate'), rate=n(rateEl.value);
@@ -3928,7 +3943,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   // Filtro de range exclusivo da seção de aportes (7/30/180/365 dias ou tudo).
   function filterTradeRange(rows){if(state.tradeRange==='all')return rows;const cutoff=new Date();cutoff.setHours(0,0,0,0);cutoff.setDate(cutoff.getDate()-Number(state.tradeRange));return rows.filter(t=>parseDate(t.date)>=cutoff)}
   // Filtro por tipo de operação da tabela de movimentações.
-  function filterTradeOp(rows){const op=state.tradeOp;if(!op||op==='all')return rows;return rows.filter(t=>{const adj=isAdjustment(t),coin=isCoinAdjustment(t);if(op==='adjust')return adj;if(op==='coin')return coin;if(adj||coin)return false;const buy=n(t.amountUsd)>=0;const origin=normOrigin(t.origin);if(op==='buy')return buy;if(op==='sell')return!buy;if(op==='new')return buy&&origin==='Novo';if(op==='cash')return buy&&origin==='Caixa';if(op==='special')return buy&&origin==='Especial';return true})}
+  function filterTradeOp(rows){const op=state.tradeOp;if(!op||op==='all')return rows;return rows.filter(t=>{const adj=isAdjustment(t),coin=isCoinAdjustment(t);if(op==='supply')return isSupplyOut(t)||isSupplyIn(t);if(op==='adjust')return adj;if(op==='coin')return coin;if(adj||coin)return false;const buy=n(t.amountUsd)>=0;const origin=normOrigin(t.origin);if(op==='buy')return buy;if(op==='sell')return!buy;if(op==='new')return buy&&origin==='Novo';if(op==='cash')return buy&&origin==='Caixa';if(op==='special')return buy&&origin==='Especial';return true})}
   const TRADE_RANGE_LABEL={'7':'últimos 7 dias','30':'últimos 30 dias','180':'últimos 6 meses','365':'último ano','all':'todo o histórico'};
   // Variação do preço atual do BTC sobre o preço pago naquela movimentação.
   function variacaoVsHoje(price){
@@ -3954,6 +3969,10 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
 
     const linhasDesk=visivel.map(t=>{
       const adj=isAdjustment(t), coin=isCoinAdjustment(t), buy=n(t.amountUsd)>=0;
+      if(t.isSupplyOut||t.isSupplyIn){
+        const out=!!t.isSupplyOut, delta=n(t.quantity);
+        return`<tr class="row-supply"><td>${fmtDate(t.date)}</td><td class="private">${esc(t.investor)}</td><td><span class="trade-badge ${out?'supply':'loan'}">${out?'Saída para supply':'Colateral Aave'}</span></td><td class="align-right">—</td><td class="align-right">—</td><td class="align-right private ${delta>=0?'positive':'negative'}">${delta>=0?'+':''}${delta.toFixed(8)}</td><td class="align-right">—</td><td><span class="soft">par Aave</span></td></tr>`;
+      }
       if(coin){
         const delta=n(t.quantity),pos=delta>=0;
         return`<tr><td>${fmtDate(t.date)}</td><td class="private">${esc(t.investor)}</td><td><span class="trade-badge adjust">Ajuste BTC</span></td><td class="align-right">—</td><td class="align-right">—</td><td class="align-right private ${pos?'positive':'negative'}">${pos?'+':''}${delta.toFixed(8)}</td><td class="align-right">—</td><td>${acoes(t,true)}</td></tr>`;
@@ -3975,6 +3994,10 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
 
     const linhasMob=visivel.map(t=>{
       const adj=isAdjustment(t), coin=isCoinAdjustment(t), buy=n(t.amountUsd)>=0;
+      if(t.isSupplyOut||t.isSupplyIn){
+        const out=!!t.isSupplyOut, delta=n(t.quantity);
+        return`<div class="mv-row row-supply"><div class="mv-top"><span class="mv-date">${fmtDate(t.date)}</span><span class="trade-badge ${out?'supply':'loan'}">${out?'Saída para supply':'Colateral Aave'}</span><span class="mv-var ${delta>=0?'positive':'negative'}">${delta>=0?'+':'−'}${qtdCurta(delta)} BTC</span></div></div>`;
+      }
       if(coin){
         const delta=n(t.quantity),pos=delta>=0;
         return`<div class="mv-row"><div class="mv-top"><span class="mv-date">${fmtDate(t.date)}</span><span class="trade-badge adjust">Ajuste BTC</span><span class="mv-var ${pos?'positive':'negative'}">${pos?'+':'−'}${qtdCurta(delta)} BTC</span></div></div>`;
@@ -4199,6 +4222,12 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   // Só entra aqui o que muda o USO: recurso novo, funcionalidade, regra de
   // cálculo. Ajuste de cor, botão, espaçamento e afins fica no CHANGELOG.
   const NOVIDADES=[
+    {v:'3.1.0',d:'10/12',t:'Colateral Aave com origem nas movimentações',b:[
+      'Ao adicionar colateral, escolha “Saldo novo” ou “Tirar das movimentações”.',
+      'O fluxo cria o par Saída para supply + Colateral Aave, sem venda, sem fiscal e sem alterar o PM.',
+      'O saldo disponível é validado; o par é atômico, ligado por ID e não pode ser editado/excluído isolado.',
+      'Remover o lote ou o empréstimo sem liquidar desfaz o par e devolve o BTC às movimentações.',
+      'O card do Aave mostra quanto veio do saldo novo e quanto saiu das movimentações.']},
     {v:'3.0.6',d:'10/12',t:'Teste de automação sem alarme falso',b:[
       'O botão Testar não fabrica mais um job vermelho quando não há falha real.',
       'Sem job vermelho, o teste informa que não há falha e não envia alerta.',
