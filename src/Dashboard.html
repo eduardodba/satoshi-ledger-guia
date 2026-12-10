@@ -4199,6 +4199,12 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   // Só entra aqui o que muda o USO: recurso novo, funcionalidade, regra de
   // cálculo. Ajuste de cor, botão, espaçamento e afins fica no CHANGELOG.
   const NOVIDADES=[
+    {v:'3.0.2',d:'10/12',t:'Monitor de automações mais preciso',b:[
+      'Semáforo usa o campo warn: só fica amarelo depois da margem, não na hora prevista.',
+      'Erro recente em job frequente fica amarelo e não alarma; falha persistente vira vermelha.',
+      'Halving com fonte externa indisponível fica degradado, sem alarme falso.',
+      'Falha do relatório mensal fica pendente e é tentada de novo, sem sumir no dia seguinte.',
+      'Monitor entra na própria lista, e o aviso não repete antes de 24h por job.']},
     {v:'3.0.1',d:'09/12',t:'Correções de envio das notificações',b:[
       'E-mails curtos voltaram a ser enviados de verdade; o status “entregue” só aparece depois do envio.',
       'Botão Testar dispara o conteúdo real de cada aviso, não uma mensagem genérica.',

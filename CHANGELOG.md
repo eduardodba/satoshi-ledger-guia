@@ -19,6 +19,15 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.0.2 · 10/12/2026 — Monitor de automações
+
+- **Semáforo**: usa `warn` para amarelo; verde até a margem, vermelho só após `red`.
+- **Erro recente**: fica amarelo por uma janela; falha persistente vira vermelha.
+- **Halving**: fonte externa indisponível registra `degradado`, sem alarme falso.
+- **Mensal**: falha fica em `MONTHLY_REPORT_PENDING`, é retentada diariamente e mantém o job vermelho.
+- **Monitor**: entra na própria lista de jobs e registra a própria execução.
+- **Alarme**: deduplicação por 24h por job; texto de atraso usa o excesso além do prazo vermelho.
+
 ## 3.0.1 · 09/12/2026 — Correções de envio das notificações
 
 - **E-mails curtos**: `montarEmailCurto_` volta a devolver `{assunto, html}` e o envio/registro de entrega passa a refletir o resultado real.
