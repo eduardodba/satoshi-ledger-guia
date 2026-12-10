@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '3.1.16',
+  VERSION: '3.1.17',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -1004,7 +1004,12 @@ function normalizeAaveLoan_(raw) {
     var id = String((item && item.id) || '').slice(0, 60);
     if (!id) id = 'lot-' + (lots.length + 1) + '-' + String(date || '') + '-' + btc.toFixed(8);
     var supplyPairId = source === 'supply' ? pairIdSupply_({ id: id, supplyPairId: item && item.supplyPairId }) : '';
-    lots.push({ id: id, date: date, btc: btc, usd: usd, price: price, investor: investor, source: source, supplyPairId: supplyPairId });
+    var createdAt = String((item && item.createdAt) || '');
+    if (!createdAt) {
+      var base = date ? Date.parse(date + 'T12:00:00') : Date.now();
+      createdAt = new Date(base + lots.length * 1000).toISOString();
+    }
+    lots.push({ id: id, date: date, btc: btc, usd: usd, price: price, investor: investor, source: source, supplyPairId: supplyPairId, createdAt: createdAt });
   });
   if (!lots.length) return null;
 
@@ -1075,7 +1080,7 @@ function aaveLoanBase_(loan) {
   return {
     schema: 4,
     lots: (loan.lots || []).map(function (l) {
-      return { id: l.id, date: l.date, btc: l.btc, usd: l.usd, price: l.price, investor: l.investor, source: l.source || 'novo', supplyPairId: l.supplyPairId || '' };
+      return { id: l.id, date: l.date, btc: l.btc, usd: l.usd, price: l.price, investor: l.investor, source: l.source || 'novo', supplyPairId: l.supplyPairId || '', createdAt: l.createdAt || '' };
     }),
     borrowedUsd: loan.borrowedUsd,
     debtUsd: loan.debtUsd,
@@ -1235,7 +1240,12 @@ function saveAaveLoan_(payload) {
       var source = item && item.source === 'supply' ? 'supply' : 'novo';
       var lotId = String((item && item.id) || '').slice(0, 60);
       var pairId = source === 'supply' ? pairIdSupply_({ id: lotId, supplyPairId: item && item.supplyPairId }) : '';
-      lots.push({ id: lotId || ('lot-' + (lots.length + 1)), date: date, btc: btc, usd: usd, price: price, investor: investor || 'Principal', source: source, supplyPairId: pairId });
+      var createdAt = String((item && item.createdAt) || '');
+      if (!createdAt) {
+        var baseC = date ? Date.parse(date + 'T12:00:00') : Date.now();
+        createdAt = new Date(baseC + lots.length * 1000).toISOString();
+      }
+      lots.push({ id: lotId || ('lot-' + (lots.length + 1)), date: date, btc: btc, usd: usd, price: price, investor: investor || 'Principal', source: source, supplyPairId: pairId, createdAt: createdAt });
     });
   }
   if (!lots.length) throw new Error('Informe pelo menos um aporte de BTC.');

@@ -1,6 +1,6 @@
 # Bateria de testes — Satoshi Ledger
 
-**Versão alvo:** 3.1.16  
+**Versão alvo:** 3.1.17  
 **Última atualização:** 09/12/2026  
 **Tipo:** roteiro manual e semi-automatizado, para projeto de teste com dados fictícios.  
 **Estado:** documento de planejamento. Nenhum teste abaixo foi executado na criação deste arquivo.
@@ -165,7 +165,7 @@ Observações:
 |---|---|---|---|---|---|
 | T-1.01 | P0 | R | Cópia de teste | Copiar a planilha de produção para “Satoshi Ledger — TESTE”. Confirmar que o script está vinculado à cópia. | Produção intacta; cópia abre com os dados. |
 | T-1.02 | P0 | R | Backup inicial | Menu → Fazer backup agora. Abrir a pasta Backup. | Zip do dia criado; contém `dados.json`, `propriedades.json`, `planilha.xlsx` e código. |
-| T-1.03 | P0 | S | Versão e ambiente | Conferir `APP.VERSION`, web app e commit. | Versão `3.1.16`; link de teste; acesso “Somente eu”. |
+| T-1.03 | P0 | S | Versão e ambiente | Conferir `APP.VERSION`, web app e commit. | Versão `3.1.17`; link de teste; acesso “Somente eu”. |
 | T-1.04 | P0 | F | Abas obrigatórias | Conferir Aportes, Histórico Diário, Histórico Mensal, Moedas, IRPF, Aave Histórico, Execuções. | Todas existem; cabeçalhos legíveis; sem linhas quebradas. |
 | T-1.05 | P0 | F | Gatilhos | Abrir Configurações → Automações. Conferir a lista. | 7 jobs: Snapshot, Backup, DCA, Resumo semanal, Relatório mensal, Aave e Cotação do halving. |
 | T-1.06 | P0 | F | Gatilho do halving | Conferir o card “Cotação do halving”. | Agenda “A cada 15 min”; último status; sem botão “Executar agora”. |
@@ -1165,6 +1165,20 @@ Suspeita (arquivo/função):
 | T-51.04 | P0 | U | Ordem | Abrir modal. | Lotes mais recentes primeiro. |
 | T-51.05 | P0 | U | Grid | Ver par. | % apenas; sem “hoje”; sem cor. |
 | T-51.06 | P1 | U | Mobile | Abrir no celular. | Cards 2 colunas; lotes legíveis. |
+
+
+
+---
+
+## 52. Ordem/alinhamento Aave 3.1.17 — **NOVO**
+
+| ID | Pri. | Tipo | Cenário | Passos | Esperado |
+|---|---|---|---|---|---|
+| T-52.01 | P0 | U | Novo aporte | + Adicionar aporte. | Nova linha no topo. |
+| T-52.02 | P0 | U | Ordem | Lotes 400, 1000, supply. | Mais recente primeiro no modal e no grid. |
+| T-52.03 | P0 | U | Cards | Ver topo. | 5 cards alinhados; taxa sem pontilhado. |
+| T-52.04 | P0 | U | Cores | Ver grid/card. | Valores brancos; números alinhados. |
+| T-52.05 | P1 | U | Mobile | Abrir no celular. | 2 colunas; sem estouro. |
 
 
 ---

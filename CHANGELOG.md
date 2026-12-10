@@ -19,6 +19,14 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.1.17 · 10/12/2026 — Ordem por cadastro e acabamento
+
+- **Ordem**: cada lote ganha `createdAt`; modal e grid ordenam por cadastro, mais recente primeiro.
+- **Novo aporte**: entra no topo do modal.
+- **Cards**: cinco cards alinhados; taxa sem linha pontilhada.
+- **Cores**: valores do grid em branco; textos/valores do card em branco; números tabulares.
+- **Mobile**: cards em 2 colunas, lotes com lápis/excluir.
+
 ## 3.1.16 · 10/12/2026 — Ajustes do card, grid e modal Aave
 
 - **Card**: “saldo alocado”, “empréstimo”, “vale hoje”; P&L grande; removidos net worth, custo total/mercado e nota da dívida.
