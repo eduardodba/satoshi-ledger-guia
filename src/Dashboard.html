@@ -2378,7 +2378,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
             '<div class="av-split">'+
               '<div class="av-row"><i style="background:var(--blue)"></i><span>custo do colateral próprio</span><b>'+money(Math.max(0,c.costUsd-c.borrowed),cur)+'</b></div>'+
               '<div class="av-row"><i style="background:var(--violet)"></i><span>parte financiada</span><b>'+money(c.borrowed,cur)+'</b></div>'+
-            '</div><div class="av-sub" style="margin-top:6px;white-space:normal;overflow-wrap:anywhere">valor líquido atual (colateral − dívida) <b>'+money(c.colUsd-c.debt,cur)+'</b></div></div></div>'+
+            '</div><div class="av-sub" style="margin-top:6px;white-space:normal;overflow-wrap:anywhere">valor líquido atual (colateral − dívida) <b>'+money(c.colUsd-c.debt,cur)+'</b></div><div class="av-sub" style="margin-top:4px;white-space:normal;overflow-wrap:anywhere">custo total '+money(c.costUsd,cur)+' · mercado '+money(c.colUsd,cur)+' · variação '+money(c.varCol,cur)+'</div></div></div>'+
         '<div class="av-c"><div class="av-lb">BTC na operação '+q('Tudo o que está na lista é colateral (Supply). O Total emprestado é digitado no cadastro; o BTC comprado com o empréstimo é derivado dele pelo custo médio.')+'</div>'+
           '<div class="av-v">'+aaveQty_(c.totalBtc,7)+'<span class="u">BTC</span></div>'+
           '<div class="av-slot"><div class="av-sub">PM <b>'+aavePrice_(c.totalBtc>0?c.costUsd/c.totalBtc:paid)+'</b></div>'+
@@ -4352,6 +4352,10 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   // Só entra aqui o que muda o USO: recurso novo, funcionalidade, regra de
   // cálculo. Ajuste de cor, botão, espaçamento e afins fica no CHANGELOG.
   const NOVIDADES=[
+    {v:'3.1.15',d:'10/12',t:'Custo total x valor de mercado no card',b:[
+      'O card do Aave mostra a conta: custo total dos lotes − valor de mercado = variação.',
+      'O “custo do colateral próprio” é custo, não valor atual; a “parte financiada” é dívida.',
+      'O valor líquido (colateral − dívida) é o número equivalente ao net worth da Aave.']},
     {v:'3.1.14',d:'10/12',t:'Preço da Aave no card',b:[
       'O card do Aave usa o preço do oráculo da Aave, igual ao app da Aave.',
       'O valor de mercado do colateral, o P&L, o net worth e a liquidação passam a bater com a Aave.',

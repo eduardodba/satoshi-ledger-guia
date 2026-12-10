@@ -19,6 +19,13 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.1.15 · 10/12/2026 — Custo total x valor de mercado
+
+- **Conta visível**: custo total dos lotes − valor de mercado = variação.
+- **Custo do colateral próprio**: é custo, não valor atual.
+- **Parte financiada**: é dívida/principal, não uma parcela do valor de mercado.
+- **Valor líquido**: colateral de mercado − dívida; equivale ao net worth da Aave.
+
 ## 3.1.14 · 10/12/2026 — Preço da Aave no card
 
 - **Oráculo Aave**: o card usa o preço do WBTC do oráculo Aave V3, o mesmo do app da Aave.

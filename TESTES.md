@@ -1,6 +1,6 @@
 # Bateria de testes — Satoshi Ledger
 
-**Versão alvo:** 3.1.14  
+**Versão alvo:** 3.1.15  
 **Última atualização:** 09/12/2026  
 **Tipo:** roteiro manual e semi-automatizado, para projeto de teste com dados fictícios.  
 **Estado:** documento de planejamento. Nenhum teste abaixo foi executado na criação deste arquivo.
@@ -165,7 +165,7 @@ Observações:
 |---|---|---|---|---|---|
 | T-1.01 | P0 | R | Cópia de teste | Copiar a planilha de produção para “Satoshi Ledger — TESTE”. Confirmar que o script está vinculado à cópia. | Produção intacta; cópia abre com os dados. |
 | T-1.02 | P0 | R | Backup inicial | Menu → Fazer backup agora. Abrir a pasta Backup. | Zip do dia criado; contém `dados.json`, `propriedades.json`, `planilha.xlsx` e código. |
-| T-1.03 | P0 | S | Versão e ambiente | Conferir `APP.VERSION`, web app e commit. | Versão `3.1.14`; link de teste; acesso “Somente eu”. |
+| T-1.03 | P0 | S | Versão e ambiente | Conferir `APP.VERSION`, web app e commit. | Versão `3.1.15`; link de teste; acesso “Somente eu”. |
 | T-1.04 | P0 | F | Abas obrigatórias | Conferir Aportes, Histórico Diário, Histórico Mensal, Moedas, IRPF, Aave Histórico, Execuções. | Todas existem; cabeçalhos legíveis; sem linhas quebradas. |
 | T-1.05 | P0 | F | Gatilhos | Abrir Configurações → Automações. Conferir a lista. | 7 jobs: Snapshot, Backup, DCA, Resumo semanal, Relatório mensal, Aave e Cotação do halving. |
 | T-1.06 | P0 | F | Gatilho do halving | Conferir o card “Cotação do halving”. | Agenda “A cada 15 min”; último status; sem botão “Executar agora”. |
@@ -1137,6 +1137,19 @@ Suspeita (arquivo/função):
 | T-49.02 | P0 | D | Net worth | Colateral − dívida. | Bate com a Aave. |
 | T-49.03 | P0 | U | LTV | Ver LTV e uso do poder. | LTV ~33,3%; uso ~41,1% (Borrow power used). |
 | T-49.04 | P1 | U | Rótulos | Ver card. | “colateral próprio” e “parte financiada”. |
+
+
+
+---
+
+## 50. Custo total x mercado 3.1.15 — **NOVO**
+
+| ID | Pri. | Tipo | Cenário | Passos | Esperado |
+|---|---|---|---|---|---|
+| T-50.01 | P0 | U | Card | Ver conta. | Custo total − mercado = variação. |
+| T-50.02 | P0 | U | Custo próprio | Ver 5.555,95. | É custo, não valor atual. |
+| T-50.03 | P0 | U | Parte financiada | Ver 2.308,65. | É dívida/principal. |
+| T-50.04 | P0 | U | Net worth | Ver valor líquido. | Colateral − dívida; bate com a Aave. |
 
 
 ---
