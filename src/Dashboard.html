@@ -2497,9 +2497,9 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     const source=l.source==='supply'?'supply':'novo';
     const sourceOpts='<option value="novo"'+(source==='novo'?' selected':'')+'>Saldo novo</option><option value="supply"'+(source==='supply'?' selected':'')+'>Tirar das movimentações</option>';
     const saved=!!l.saved;
-    const locked=(saved&&source==='supply')?' readonly':'';
+    const locked='';
     const priceLocked=(source==='supply')?' readonly':'';
-    const investorLocked=(saved&&source==='supply')?' disabled':'';
+    const investorLocked='';
     const edit1=(saved&&source==='novo')?'btc':'';
     const edit2=(saved&&source==='novo')?'price':'';
     return '<div class="av-lot" data-id="'+esc(l.id||'')+'" data-pair="'+esc(l.supplyPairId||'')+'" data-source="'+source+'" data-saved="'+(saved?'1':'0')+'" data-edit1="'+edit1+'" data-edit2="'+edit2+'">'+
@@ -2529,10 +2529,8 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   }
   function aaveSourceChanged(sel){
     const row=sel&&sel.closest?sel.closest('.av-lot'):null; if(!row)return;
-    const saved=row.dataset.saved==='1', supply=sel.value==='supply';
+    const supply=sel.value==='supply';
     row.dataset.source=sel.value;
-    row.querySelectorAll('[data-f="date"],[data-f="btc"],[data-f="usd"]').forEach(function(el){el.readOnly=saved&&supply});
-    const inv=row.querySelector('[data-f="investor"]'); if(inv)inv.disabled=saved&&supply;
     const btcEl=row.querySelector('[data-f="btc"]'), usdEl=row.querySelector('[data-f="usd"]');
     if(supply){
       row.dataset.edit1='price'; row.dataset.edit2='price';
@@ -2584,7 +2582,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
       const btc=btcEl.dataset.full?n(btcEl.dataset.full):n(btcEl.value), usd=n(get('usd').value);
       const rowId=row.dataset.id||'', pairId=row.dataset.pair||'';
       return {id:rowId,date:get('date').value,btc:btc,usd:usd,
-        price:btc>0&&usd>0?usd/btc:n(get('price').value),
+        price:n(get('price').value)||(btc>0&&usd>0?usd/btc:0),
         investor:(get('investor').value||'').trim(),
         source:(get('source')&&get('source').value)||row.dataset.source||'novo',supplyPairId:pairId};
     });
@@ -2679,7 +2677,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   async function saveAave(){
     const btn=$('aaveSaveBtn');
     const lots=aaveFormLots_().filter(function(l){return l.btc>0&&l.usd>0}).map(function(l){
-      return {id:l.id,date:l.date,btc:l.btc,usd:l.usd,price:l.btc>0?Math.round((l.usd/l.btc)*100)/100:0,investor:l.investor,source:l.source||'novo',supplyPairId:l.supplyPairId||''};
+      return {id:l.id,date:l.date,btc:l.btc,usd:l.usd,price:n(l.price)>0?l.price:(l.btc>0?Math.round((l.usd/l.btc)*100)/100:0),investor:l.investor,source:l.source||'novo',supplyPairId:l.supplyPairId||''};
     });
     if(!lots.length){toast('Informe pelo menos um aporte com BTC e valor em US$.','error');return}
     // Pré-checagem de saldo para o supply: evita esperar o servidor e mostra
@@ -2691,7 +2689,15 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     lots.forEach(function(l){
       if(l.source!=='supply')return;
       const ex=existentesAave[l.id];
-      if(ex&&ex.source==='supply'&&Math.abs(n(ex.btc)-n(l.btc))<1e-8)return;
+      if(ex&&ex.source==='supply'){
+        if(String(ex.investor||'')===String(l.investor||'')){
+          const diff=n(l.btc)-n(ex.btc);
+          if(diff>1e-8)supplyPorInvestidor[l.investor]=(supplyPorInvestidor[l.investor]||0)+diff;
+        }else{
+          supplyPorInvestidor[l.investor]=(supplyPorInvestidor[l.investor]||0)+n(l.btc);
+        }
+        return;
+      }
       supplyPorInvestidor[l.investor]=(supplyPorInvestidor[l.investor]||0)+n(l.btc);
     });
     let faltaSaldo='';
@@ -4325,6 +4331,11 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   // Só entra aqui o que muda o USO: recurso novo, funcionalidade, regra de
   // cálculo. Ajuste de cor, botão, espaçamento e afins fica no CHANGELOG.
   const NOVIDADES=[
+    {v:'3.1.7',d:'10/12',t:'Editar empréstimo existente',b:[
+      'Lotes de supply salvos voltam a aceitar edição de data, BTC, valor e investidor.',
+      'A cotação do supply continua travada; o par é recriado com os novos dados.',
+      'Salvar um lote existente sem mudanças preserva a cotação gravada, sem erro de preço.',
+      'A conversão para Saldo novo não depende mais de “salvar primeiro”.']},
     {v:'3.1.6',d:'10/12',t:'Correções do formulário e do grid Aave',b:[
       'Cotação + US$ → BTC não é mais recalculado a cada dígito; o terceiro campo fica estável.',
       'O par Saída para supply/Colateral Aave aparece no grid logo após salvar, sem esperar liquidação.',

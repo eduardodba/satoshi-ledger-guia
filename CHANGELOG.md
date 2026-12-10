@@ -19,6 +19,14 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.1.7 · 10/12/2026 — Editar empréstimo existente
+
+- **Supply editável**: data, BTC, valor e investidor de lotes salvos podem ser alterados; a cotação continua travada.
+- **Par recriado**: ao mudar um lote de supply, o par antigo é removido e o novo criado com os participantes/quantidades atuais.
+- **Erro de preço**: a cotação gravada é preservada no envio; não é mais recalculada como US$/BTC.
+- **Salvar sem mudar**: lote existente é mantido, sem recriar par nem acusar alteração falsa.
+- **Conversão**: supply → saldo novo funciona sem “salvar primeiro”.
+
 ## 3.1.6 · 10/12/2026 — Correções do formulário e do grid Aave
 
 - **Cálculo**: rastreia os dois campos editados; cotação + US$ não recalcula o BTC a cada dígito. Resolvido o fator 100.

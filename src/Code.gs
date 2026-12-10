@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '3.1.6',
+  VERSION: '3.1.7',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -1221,7 +1221,9 @@ function saveAaveLoan_(payload) {
       var usdBruto = cleanNumber_(item && item.usd);
       var price = cleanNumber_(item && item.price);
       if (!(usdBruto > 0) && btcBruto > 0 && price > 0) usdBruto = btcBruto * price;
-      if (btcBruto > 0 && usdBruto > 0) price = Math.round((usdBruto / btcBruto) * 100) / 100;
+      // Preserva a cotação enviada (o supply manda o PM travado). Só deriva
+      // USD/BTC quando o cliente não mandou uma cotação válida.
+      if (!(price > 0) && btcBruto > 0 && usdBruto > 0) price = usdBruto / btcBruto;
       var btc = Math.round(btcBruto * 1e8) / 1e8;
       var usd = Math.round(usdBruto * 100) / 100;
       if (!(btc > 0) || !(usd > 0) || btc > AAVE_LIMITS.MAX_BTC || usd > AAVE_LIMITS.MAX_USD) return;
@@ -1277,12 +1279,22 @@ function saveAaveLoan_(payload) {
     if (ex) {
       idsNovos[l.id] = true;
       if (ex.source === 'supply' && l.source === 'supply') {
-        if (Math.abs(cleanNumber_(ex.btc) - cleanNumber_(l.btc)) > 1e-8) throw new Error('Para alterar a quantidade de um colateral vindo das movimentações, mude para Saldo novo, salve, edite a quantidade e volte para Tirar das movimentações.');
-        if (String(ex.date || '') !== String(l.date || '') || Math.abs(cleanNumber_(ex.price) - cleanNumber_(l.price)) > 0.01 || String(ex.investor || '') !== String(l.investor || '')) {
-          throw new Error('Altere data, preço ou investidor de um colateral vindo das movimentações mudando para Saldo novo e salvando primeiro.');
+        var mudouSupply = Math.abs(cleanNumber_(ex.btc) - cleanNumber_(l.btc)) > 1e-8 ||
+          String(ex.date || '') !== String(l.date || '') ||
+          String(ex.investor || '') !== String(l.investor || '') ||
+          Math.abs(cleanNumber_(ex.price) - cleanNumber_(l.price)) > 0.01;
+        if (mudouSupply) {
+          // Editar um lote de supply recria o par com os novos dados, em vez
+          // de obrigar a remover/readicionar o empréstimo.
+          removidosSupply.push(ex);
+          novosSupply.push(l);
+          if (!rebuildDe || (l.date && l.date < rebuildDe)) rebuildDe = l.date;
+          l.source = 'supply';
+          l.supplyPairId = '';
+        } else {
+          l.source = 'supply';
+          l.supplyPairId = ex.supplyPairId;
         }
-        l.source = 'supply';
-        l.supplyPairId = ex.supplyPairId;
       } else if (ex.source === 'supply' && l.source !== 'supply') {
         // Converte supply -> saldo novo: desfaz o par e devolve o BTC às movimentações.
         removidosSupply.push(ex);
