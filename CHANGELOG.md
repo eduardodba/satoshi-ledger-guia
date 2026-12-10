@@ -19,6 +19,13 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.1.10 · 10/12/2026 — Dívida Aave sem digitação errada
+
+- **Campos de texto**: Principal e Dívida aceitam formato brasileiro (`2.308,65`), sem virar `2,31`.
+- **Buscar dívida na Aave**: consulta `getUserAccountData` na Aave V3 Ethereum e preenche a dívida atual e o principal.
+- **Carteira**: campo `0x...` salvo no empréstimo; consulta pública, sem chave.
+- **Retorno**: colateral, dívida, disponível, LTV, limiar e health factor da Aave.
+
 ## 3.1.9 · 10/12/2026 — Custo do Aave x valor de mercado
 
 - **Rótulos**: “Custo total dos lotes” no modal e “custo do supply” no card.

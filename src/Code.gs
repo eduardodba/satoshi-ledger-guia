@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '3.1.9',
+  VERSION: '3.1.10',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -987,6 +987,8 @@ function normalizeAaveLoan_(raw) {
   if (!raw) return null;
   var base = (raw.schema === 4 || raw.schema === 3) ? raw : migrateAaveLoan_(raw);
   var investorPadrao = String(base.investor || 'Principal').slice(0, 50).trim() || 'Principal';
+  var wallet = String(base.wallet || '').slice(0, 42);
+  if (!/^0x[0-9a-fA-F]{40}$/.test(wallet)) wallet = '';
   var lots = [];
   (base.lots || []).slice(0, AAVE_LIMITS.MAX_LOTS).forEach(function (item) {
     var btc = cleanNumber_(item && item.btc);
@@ -1064,6 +1066,7 @@ function normalizeAaveLoan_(raw) {
     liqThreshold: cleanNumber_(base.liqThreshold) || 85,
     openedAt: start,
     investor: investorPadrao,
+    wallet: wallet,
     updatedAt: base.updatedAt || new Date().toISOString()
   };
 }
@@ -1248,6 +1251,8 @@ function saveAaveLoan_(payload) {
   if (openedAt && !/^\d{4}-\d{2}-\d{2}$/.test(openedAt)) openedAt = '';
   var rateSource = payload.rateSource === 'aave' ? 'aave' : (rate > 0 ? 'manual' : '');
   var rateUpdatedAt = String(payload.rateUpdatedAt || '').slice(0, 40);
+  var wallet = String(payload.wallet || '').slice(0, 42);
+  if (!/^0x[0-9a-fA-F]{40}$/.test(wallet)) wallet = '';
 
   var existente = getAaveLoan_(true);
   var temDebtPayload = payload.debtUsd !== undefined && payload.debtUsd !== null && String(payload.debtUsd).trim() !== '';
@@ -1357,6 +1362,7 @@ function saveAaveLoan_(payload) {
     ltvMax: 81,
     liqThreshold: 85,
     investor: investor,
+    wallet: wallet,
     openedAt: openedAt,
     updatedAt: new Date().toISOString()
   };
@@ -1665,6 +1671,50 @@ function settleAaveLoan(payload) {
 function getAaveUsdtRate() {
   exigirDonoWeb_();
   return getAaveUsdtRate_();
+}
+
+/**
+ * Lê a posição atual na Aave V3 Ethereum para uma carteira.
+ * getUserAccountData devolve valores em USD com 8 casas e health em 18.
+ */
+function getAaveWalletData(address) {
+  exigirDonoWeb_();
+  address = String(address || '').trim();
+  if (!/^0x[0-9a-fA-F]{40}$/.test(address)) throw new Error('Carteira Ethereum inválida.');
+  var data = '0xbf92857c' + address.slice(2).toLowerCase().padStart(64, '0');
+  var body = JSON.stringify({
+    jsonrpc: '2.0', id: 1, method: 'eth_call',
+    params: [{ to: AAVE_MARKET.POOL, data: data }, 'latest']
+  });
+  var lastError = '';
+  for (var i = 0; i < AAVE_MARKET.RPCS.length; i++) {
+    try {
+      var resp = UrlFetchApp.fetch(AAVE_MARKET.RPCS[i], {
+        method: 'post', contentType: 'application/json', payload: body, muteHttpExceptions: true
+      });
+      if (resp.getResponseCode() !== 200) { lastError = 'HTTP ' + resp.getResponseCode(); continue; }
+      var json = JSON.parse(resp.getContentText());
+      if (!json || !json.result || json.result.length < 2 + 64 * 6) { lastError = 'Resposta vazia'; continue; }
+      var raw = json.result.slice(2);
+      var words = [];
+      for (var w = 0; w < 6; w++) words.push(raw.substr(w * 64, 64));
+      var collateral = parseInt(words[0], 16) / 1e8;
+      var debt = parseInt(words[1], 16) / 1e8;
+      var available = parseInt(words[2], 16) / 1e8;
+      var liqThreshold = parseInt(words[3], 16) / 100;
+      var ltv = parseInt(words[4], 16) / 100;
+      var health = parseInt(words[5], 16) / 1e18;
+      return {
+        ok: true, address: address,
+        collateralUsd: Math.round(collateral * 100) / 100,
+        debtUsd: Math.round(debt * 100) / 100,
+        availableBorrowsUsd: Math.round(available * 100) / 100,
+        ltv: ltv, liqThreshold: liqThreshold, healthFactor: health,
+        source: 'Aave V3 Ethereum · ' + AAVE_MARKET.RPCS[i]
+      };
+    } catch (e) { lastError = e.message; }
+  }
+  throw new Error('Não consegui consultar a Aave: ' + lastError);
 }
 
 /** Versão sem sessão, para a trigger horária. */

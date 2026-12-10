@@ -1399,12 +1399,16 @@
     <div class="av-stats">
       <div class="av-stat"><span>BTC na operação</span><b id="aaveStatBtc">—</b></div>
       <div class="av-stat"><span>Custo total dos lotes (US$)</span><b id="aaveStatUsd">—</b></div>
-      <div class="av-stat"><span>Principal emprestado (US$)</span><input type="number" step="0.01" min="0" id="aaveBorrowed" placeholder="0,00"></div>
+      <div class="av-stat"><span>Principal emprestado (US$)</span><input type="text" inputmode="decimal" id="aaveBorrowed" placeholder="0,00"></div>
     </div>
     <div class="av-stats" style="padding-top:0">
-      <div class="av-stat"><span>Dívida atual na Aave (US$)</span><input type="number" step="0.01" min="0" id="aaveDebtReal" placeholder="0,00"></div>
+      <div class="av-stat"><span>Dívida atual na Aave (US$)</span><input type="text" inputmode="decimal" id="aaveDebtReal" placeholder="0,00"></div>
     </div>
     <div class="form-help" style="margin:0 0 8px;font-size:9px">Digite a dívida atual que aparece na Aave. O custo total dos lotes não é o valor de mercado; novos empréstimos não são somados sozinhos ao principal.</div>
+    <div class="av-stats" style="padding-top:0">
+      <div class="av-stat" style="flex:2"><span>Carteira Ethereum (Aave)</span><input type="text" id="aaveWallet" placeholder="0x..."></div>
+      <div class="av-stat" style="flex:0 0 auto;justify-content:flex-end"><button type="button" class="soft-btn" onclick="buscarAaveCarteira()" style="margin-top:6px">Buscar dívida na Aave</button></div>
+    </div>
     <div id="aaveLots" class="av-list"></div>
     <div class="av-foot">
       <div class="av-rate-row"><label>Taxa da dívida APY</label><input type="number" step="0.01" min="0" id="aaveRate" placeholder="4,17" oninput="aaveRateEdited()"></div>
@@ -2235,6 +2239,8 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   function aaveFmtBtc_(v){const x=n(v);return x>0?x.toFixed(7).replace(/0+$/,'').replace(/\.$/,''):''}
   function aaveFullBtc_(v){const x=n(v);return x>0?String(x):''}
   function aaveFmtUsd_(v){const x=n(v);return x>0?x.toFixed(2):''}
+  function brNum_(v){if(typeof v==='number')return v;var s=String(v==null?'':v).trim();if(!s)return 0;s=s.replace(/[^0-9,.-]/g,'');if(s.indexOf(',')>=0)s=s.replace(/\./g,'').replace(',','.');return Number(s)||0}
+  function brFmt_(v){var x=n(v);return x>0?x.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}):''}
   function aaveMoney2_(v){return 'US$ '+n(v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})}
   function aavePct_(v){return n(v).toFixed(2).replace('.',',')+'%'}
   function aavePriceUsd_(v){return 'US$ '+Math.round(n(v)).toLocaleString('pt-BR')}
@@ -2654,6 +2660,18 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     const p=x=>String(x).padStart(2,'0');
     return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'T'+p(d.getHours())+':'+p(d.getMinutes());
   }
+  async function buscarAaveCarteira(){
+    const address=String($('aaveWallet')&&$('aaveWallet').value||'').trim();
+    if(!/^0x[0-9a-fA-F]{40}$/.test(address)){toast('Informe a carteira Ethereum (0x...).','error');return}
+    try{
+      const r=await gas('getAaveWalletData',address);
+      if(!r||!r.ok)throw new Error((r&&r.message)||'Aave indisponível.');
+      $('aaveBorrowed').value=brFmt_(r.debtUsd);
+      $('aaveDebtReal').value=brFmt_(r.debtUsd);
+      const hf=n(r.healthFactor);
+      toast('Aave: colateral '+aaveMoney2_(r.collateralUsd)+' · dívida '+aaveMoney2_(r.debtUsd)+' · health '+hf.toFixed(2).replace('.',',')+'. Confira e salve.');
+    }catch(e){toast(e.message,'error')}
+  }
   function recalibrarAave(){openAaveModal();setTimeout(function(){const el=$('aaveDebtReal');if(el){el.focus();el.select()}},120)}
   function openAaveModal(){
     const loan=(state.data&&state.data.aaveLoan)||{};
@@ -2668,9 +2686,10 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     $('aaveRate').dataset.source='';
     $('aaveRate').dataset.updatedAt='';
     $('aaveRate').dataset.edited='0';
-    $('aaveBorrowed').value=n(loan.borrowedUsd)>0?n(loan.borrowedUsd).toFixed(2):'';
+    $('aaveBorrowed').value=brFmt_(loan.borrowedUsd);
     const debtCal=n(loan.debtUsd)>0?n(loan.debtUsd):n(loan.debtCalibratedUsd);
-    $('aaveDebtReal').value=debtCal>0?debtCal.toFixed(2):'';
+    $('aaveDebtReal').value=brFmt_(debtCal);
+    $('aaveWallet').value=String(loan.wallet||'');
     aaveRecalcForm();
     openModal('aaveModal');
     fetchAaveRate();
@@ -2712,14 +2731,14 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     });
     if(faltaSaldo){toast(faltaSaldo,'error');return}
     const rateEl=$('aaveRate'), rate=n(rateEl.value);
-    const borrowedUsd=n($('aaveBorrowed').value);
+    const borrowedUsd=brNum_($('aaveBorrowed').value);
     if(borrowedUsd>0&&!(rate>0)){
       toast('Informe a taxa da dívida para calcular os juros.','error');return;
     }
     const debtRealRaw=$('aaveDebtReal').value;
     if(borrowedUsd>0&&String(debtRealRaw).trim()===''){toast('Informe a dívida real atual conferida na Aave.','error');return}
-    const debtReal=n(debtRealRaw);
-    const payload={lots:lots,rate:rate,borrowedUsd:borrowedUsd,debtUsd:debtReal,debtCheckedAt:new Date().toISOString(),
+    const debtReal=brNum_(debtRealRaw);
+    const payload={lots:lots,rate:rate,borrowedUsd:borrowedUsd,debtUsd:debtReal,wallet:String($('aaveWallet').value||'').trim(),debtCheckedAt:new Date().toISOString(),
       rateSource:rateEl.dataset.source||'',
       rateUpdatedAt:rateEl.dataset.updatedAt||''};
     btn.disabled=true;const old=btn.textContent;btn.textContent='Salvando…';
@@ -4333,6 +4352,10 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   // Só entra aqui o que muda o USO: recurso novo, funcionalidade, regra de
   // cálculo. Ajuste de cor, botão, espaçamento e afins fica no CHANGELOG.
   const NOVIDADES=[
+    {v:'3.1.10',d:'10/12',t:'Dívida Aave sem digitação errada',b:[
+      'Principal e dívida aceitam “2.308,65” e “2.309,94”; antes o campo numérico virava 2,31.',
+      'Novo botão “Buscar dívida na Aave” consulta a carteira on-chain e preenche a dívida atual.',
+      'Campo de carteira Ethereum fica salvo no empréstimo; nada é enviado a terceiros além da consulta pública da Aave.']},
     {v:'3.1.9',d:'10/12',t:'Custo do Aave x valor de mercado',b:[
       'O modal agora chama “Custo total dos lotes” e “custo do supply”, não “valor total”.',
       'Os campos de dívida deixam claro: Principal emprestado e Dívida atual na Aave.',
@@ -5117,7 +5140,7 @@ let _settingsPrefetched = false;
   async function init(){state.theme=localStorage.getItem('satoshi-theme')||'dark';state.privacy=localStorage.getItem('satoshi-privacy')==='true';document.body.dataset.theme=state.theme;bindControls();bindExplainers();bindSpecialModal();await refreshData()}
 
   // Expõe no escopo global os handlers usados por onclick inline (necessário no iframe do Apps Script).
-  Object.assign(window,{goToSection,openTradeModal,editTrade,askDelete,saveTrade,openCoinModal,updateCoinDelta,saveCoin,openBanditMode,newIrpfItem,editIrpfItem,updateIrpfHint,saveIrpfItem,removeIrpfItem,removeFiscalItem,hideIrpfItem,restoreIrpfHidden,editIrpfPm,saveIrpfPm,cancelIrpfPm,openModal,closeModal,modalBackdrop,toggleTheme,togglePrivacy,refreshData,updateEstimate,openRangeModal,applyCustomRange,openChartFull,closeChartFull,openCashModal,saveCash,setTradeOrigin,openDcaHelp,closeDcaHelp,openNotif,openSettings,prefetchSettings,setSettingsTab,loadNotifSettings,loadAutomations,renderAutomations,runAutomation,runAutomationConfirmed,reinstalarGatilhos,reinstalarGatilhosConfirmed,clearAutoNotice,saveNotif,onTradeCurrencyChange,sendTypeTest,sendDcaTest,openSpecialModal,openSpecialHelp,pickSpecialPreset,setSpecialType,updateSpecialPreview,saveSpecial});
+  Object.assign(window,{goToSection,buscarAaveCarteira,openTradeModal,editTrade,askDelete,saveTrade,openCoinModal,updateCoinDelta,saveCoin,openBanditMode,newIrpfItem,editIrpfItem,updateIrpfHint,saveIrpfItem,removeIrpfItem,removeFiscalItem,hideIrpfItem,restoreIrpfHidden,editIrpfPm,saveIrpfPm,cancelIrpfPm,openModal,closeModal,modalBackdrop,toggleTheme,togglePrivacy,refreshData,updateEstimate,openRangeModal,applyCustomRange,openChartFull,closeChartFull,openCashModal,saveCash,setTradeOrigin,openDcaHelp,closeDcaHelp,openNotif,openSettings,prefetchSettings,setSettingsTab,loadNotifSettings,loadAutomations,renderAutomations,runAutomation,runAutomationConfirmed,reinstalarGatilhos,reinstalarGatilhosConfirmed,clearAutoNotice,saveNotif,onTradeCurrencyChange,sendTypeTest,sendDcaTest,openSpecialModal,openSpecialHelp,pickSpecialPreset,setSpecialType,updateSpecialPreview,saveSpecial});
 
   document.addEventListener('DOMContentLoaded',init);
 </script>
