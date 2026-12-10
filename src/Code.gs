@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '3.0.4',
+  VERSION: '3.0.5',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -1880,7 +1880,7 @@ function buildAutomationStatus_(force, internalToken) {
     var monthlyPendente = j.id === 'monthly' && !!props.getProperty('MONTHLY_REPORT_PENDING');
     var monthlyPausado = false;
     if (monthlyPendente && !notifLigada_('monthly')) {
-      try { props.deleteProperty('MONTHLY_REPORT_PENDING'); } catch (ePendClear) {}
+      try { props.deleteProperty('MONTHLY_REPORT_PENDING'); props.deleteProperty('MONTHLY_REPORT_SENT_CHANNELS'); } catch (ePendClear) {}
       monthlyPendente = false;
     } else if (monthlyPendente && !avisoCanais_('monthly').algum) {
       monthlyPausado = true;
@@ -5345,6 +5345,7 @@ function sendMonthlyReportIfNeeded_() {
   var props = PropertiesService.getScriptProperties();
   if (!notifLigada_('monthly')) {
     props.deleteProperty('MONTHLY_REPORT_PENDING');
+    props.deleteProperty('MONTHLY_REPORT_SENT_CHANNELS');
     return { success: true, skipped: true, message: 'Relatório mensal desativado; pendência descartada.' };
   }
   if (!avisoCanais_('monthly').algum) {
@@ -5361,11 +5362,33 @@ function sendMonthlyReportIfNeeded_() {
   if (!pendente && jaEnviado === alvo) return { success: true, skipped: true, message: 'Relatório já enviado.' };
   // Marca a pendência ANTES do envio: se o processo morrer no meio, o próximo
   // ciclo diário tenta de novo e o monitor continua vermelho.
+  var entregues = {};
+  try { entregues = JSON.parse(props.getProperty('MONTHLY_REPORT_SENT_CHANNELS') || '{}') || {}; } catch (eEntregues) { entregues = {}; }
+  if (entregues.month !== alvo) entregues = { month: alvo };
+  var canaisAtuais = avisoCanais_('monthly');
+  var pendentes = {
+    tg: !!(canaisAtuais.tg && !entregues.telegram),
+    email: !!(canaisAtuais.email && !entregues.email)
+  };
+  pendentes.algum = !!(pendentes.tg || pendentes.email);
+  if (!pendentes.algum) {
+    props.deleteProperty('MONTHLY_REPORT_PENDING');
+    props.deleteProperty('MONTHLY_REPORT_SENT_CHANNELS');
+    props.setProperty(APP.PROPERTIES.LAST_MONTHLY_REPORT, alvo);
+    return { success: true, skipped: true, message: 'Relatório já entregue nos canais ativos.' };
+  }
   props.setProperty('MONTHLY_REPORT_PENDING', alvo);
   try {
-    var result = sendMonthlyReport(alvo);
-    if (result && result.partial) return result;
+    var result = sendMonthlyReport(alvo, pendentes);
+    if (result && result.partial) {
+      entregues.month = alvo;
+      if (result.delivered && result.delivered.telegram) entregues.telegram = true;
+      if (result.delivered && result.delivered.email) entregues.email = true;
+      props.setProperty('MONTHLY_REPORT_SENT_CHANNELS', JSON.stringify(entregues));
+      return result;
+    }
     props.deleteProperty('MONTHLY_REPORT_PENDING');
+    props.deleteProperty('MONTHLY_REPORT_SENT_CHANNELS');
     props.setProperty(APP.PROPERTIES.LAST_MONTHLY_REPORT, alvo);
     return result;
   } catch (e) {
@@ -5379,10 +5402,10 @@ function sendMonthlyReportIfNeeded_() {
  * Substitui o antigo envio pelo Telegram (texto + gráficos via QuickChart).
  * Mantém o mesmo nome para não quebrar o gatilho e o menu existentes.
  */
-function sendMonthlyReport(mes) {
+function sendMonthlyReport(mes, canaisOverride) {
   var alvo = mes || Utilities.formatDate(new Date(), getTimeZone_(), 'yyyy-MM');
   try {
-    var envio = enviarEmailRelatorioMensal(alvo);
+    var envio = enviarEmailRelatorioMensal(alvo, false, canaisOverride);
     if (!envio || envio.ok === false || envio.pulado) {
       throw new Error('Nenhum canal entregou o relatório mensal. ' + JSON.stringify((envio && envio.erros) || {}));
     }
@@ -5396,6 +5419,7 @@ function sendMonthlyReport(mes) {
     return {
       success: true,
       partial: parcial,
+      delivered: { email: !!(envio.canais && envio.canais.email), telegram: !!(envio.canais && envio.canais.telegram) },
       message: parcial ? 'Relatório de ' + alvo + ' enviado parcialmente (' + canaisOk.join('/') + ').' : 'Relatório de ' + alvo + ' enviado.',
       email: envio
     };

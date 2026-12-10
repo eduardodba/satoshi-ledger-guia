@@ -19,6 +19,13 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.0.5 · 10/12/2026 — Mensal parcial por canal
+
+- **Retry do mensal**: guarda `MONTHLY_REPORT_SENT_CHANNELS` e reenvia só ao canal pendente.
+- **Sem duplicação**: o canal que já entregou não recebe o relatório de novo enquanto o outro falha.
+- **Pendência**: parcial mantém o job vermelho e o retry diário; ao completar, limpa pendência e marca o mês.
+- **Badge**: `parcial` no painel e no histórico.
+
 ## 3.0.4 · 10/12/2026 — Monitor: primeira execução e canais
 
 - **Heartbeat**: o monitor registra o início antes de montar o status; não alarma sobre a própria rodada.

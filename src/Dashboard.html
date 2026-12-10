@@ -4199,6 +4199,10 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   // Só entra aqui o que muda o USO: recurso novo, funcionalidade, regra de
   // cálculo. Ajuste de cor, botão, espaçamento e afins fica no CHANGELOG.
   const NOVIDADES=[
+    {v:'3.0.5',d:'10/12',t:'Mensal parcial sem duplicar canal',b:[
+      'O retry do relatório mensal envia só para o canal que ainda não entregou.',
+      'Canal saudável não recebe o mesmo relatório todos os dias enquanto o outro falha.',
+      'O painel mantém “parcial”, a pendência e o badge de falha por canal.']},
     {v:'3.0.4',d:'10/12',t:'Monitor: primeira execução e canais',b:[
       'Heartbeat do monitor evita auto-alarme na primeira rodada e na migração do gatilho de 6h.',
       'Status “Aguardando” por job novo; jobs antigos sem histórico não ganham carência falsa.',

@@ -28,11 +28,11 @@ Pronto. O selo no topo do dashboard passa a mostrar a versão nova.
 ## 1. Descubra a sua versão
 
 Abra o dashboard: no topo, ao lado da marca, há um **selo com a versão**
-(ex.: `v3.0.4`).
+(ex.: `v3.0.5`).
 
 | O que você vê | O que significa |
 |---|---|
-| `v3.0.4` (ou a mais recente) | já está atualizado |
+| `v3.0.5` (ou a mais recente) | já está atualizado |
 | `v2.39` até `v2.74` | está nas últimas: pode usar a **atualização cirúrgica** (passo 4) |
 | Versão anterior à `2.39` | **substitua todos os arquivos** (passo 2) |
 | **Nenhum selo** | versão bem antiga: **substitua todos os arquivos** (passo 2) |
@@ -93,6 +93,7 @@ versão, substitua **somente** os arquivos listados:
 
 | Versão | Arquivos | O que entrou |
 |---|---|---|
+| **3.0.5** | `Code.gs` · `Email.js` | mensal parcial com retry só no canal que falhou, sem duplicar o saudável |
 | **3.0.4** | `Code.gs` · `Email.js` · `Dashboard.html` | monitor: heartbeat, erros intermitentes, mensal só-Telegram, canais e parcial |
 | **3.0.3** | `Code.gs` · `Dashboard.html` | monitor: primeira execução, erros persistentes, pendência mensal, canais e resumo |
 | **3.0.2** | `Code.gs` · `Dashboard.html` | monitor: warn, recuperação de erro, halving degradado, mensal pendente e dedupe de 24h |
@@ -223,9 +224,9 @@ npx clasp push
 ```bash
 git remote add upstream https://github.com/eduardodba/satoshi-ledger-guia.git   # 1ª vez
 git fetch upstream --tags
-git diff --stat v3.0.3 v3.0.4                       # veja o que mudou
-git checkout v3.0.4 -- src/Code.gs src/Email.js src/Dashboard.html # aplique só o que mudou
-git add -A && git commit -m "chore: atualiza para v3.0.4"
+git diff --stat v3.0.4 v3.0.5                       # veja o que mudou
+git checkout v3.0.5 -- src/Code.gs src/Email.js # aplique só o que mudou
+git add -A && git commit -m "chore: atualiza para v3.0.5"
 git push
 ```
 

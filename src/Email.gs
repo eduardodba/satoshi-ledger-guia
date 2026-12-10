@@ -360,11 +360,12 @@ function assertDestinoPermitido_(destino) { if (!destino) throw new Error('E-mai
 function mesFechadoAnterior_() { var d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 1); return Utilities.formatDate(d, getTimeZone_(), 'yyyy-MM'); }
 
 /** Relatório mensal: e-mail + Telegram. */
-function enviarEmailRelatorioMensal(mes, forcarTeste) {
+function enviarEmailRelatorioMensal(mes, forcarTeste, canaisOverride) {
   var alvo = mes || mesFechadoAnterior_();
   var dados = dadosDoMes_(alvo);
   if (!dados.ok) throw new Error(dados.erro);
-  var canais = avisoCanais_('monthly');
+  var canais = canaisOverride || avisoCanais_('monthly');
+  canais.algum = !!(canais.tg || canais.email);
   if (!canais.algum) return { ok: true, pulado: true, motivo: 'relatório mensal desligado nas notificações', mes: alvo };
   var feito = { email: false, telegram: false }, assunto = '', erros = {};
   if (canais.email) {
