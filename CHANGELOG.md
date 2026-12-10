@@ -19,6 +19,13 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.1.21 · 10/12/2026 — Espaçamento dos rodapés do Aave
+
+- **LTV**: limite/uso do poder mais próximos.
+- **Dívida**: USDT/juros mais próximos.
+- **Liquidação**: BTC pode cair com o mesmo espaçamento.
+- **P&L/BTC**: mesma linha e mesmo ritmo vertical.
+
 ## 3.1.20 · 10/12/2026 — Gauge com valor dentro e LTV
 
 - **Health**: valor atual dentro do arco, no estilo da meta.

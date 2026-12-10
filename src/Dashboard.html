@@ -899,10 +899,10 @@
     .av-v .u{font-size:10px;color:var(--soft);font-weight:700;letter-spacing:0}
     .av-v.pos{color:var(--green)}.av-v.neg{color:var(--red)}.av-v.amber{color:var(--btc)}
     .av-slot{margin-top:7px}
-    .av-sub{font-size:9px;color:var(--soft);white-space:nowrap}
+    .av-sub{font-size:9px;color:var(--soft);white-space:nowrap;line-height:1.3}
     .av-sub b{color:var(--text);font-weight:700}.av-row b,.av-sub b,.av-v{font-variant-numeric:tabular-nums}.av-row b{text-align:right}
-    .av-pre{height:14px;display:flex;align-items:center;min-width:0}.av-split{display:grid;gap:4px;margin-top:6px;padding-top:6px;border-top:1px solid var(--border)}
-    .av-row{display:flex;align-items:center;gap:7px;font-size:9px;color:var(--muted);white-space:nowrap}
+    .av-pre{height:14px;display:flex;align-items:center;min-width:0}.av-split{display:grid;gap:2px;margin-top:5px;padding-top:5px;border-top:1px solid var(--border)}
+    .av-row{display:flex;align-items:center;gap:7px;font-size:9px;color:var(--muted);white-space:nowrap;line-height:1.3}
     .av-row i{width:6px;height:6px;border-radius:2px;flex:none}
     .av-row b{color:var(--text);font-weight:750;font-size:9.5px;margin-left:auto}
     .av-bar{height:5px;border-radius:99px;background:var(--surface-3);position:relative}
@@ -4393,6 +4393,9 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   // Só entra aqui o que muda o USO: recurso novo, funcionalidade, regra de
   // cálculo. Ajuste de cor, botão, espaçamento e afins fica no CHANGELOG.
   const NOVIDADES=[
+    {v:'3.1.21',d:'10/12',t:'Espaçamento dos dados do Aave',b:[
+      'Linhas de limite/uso, USDT/juros e BTC pode cair mais próximas.',
+      'Mesmo espaçamento em todos os rodapés: P&L, BTC, LTV, Dívida e Liquidação.']},
     {v:'3.1.20',d:'10/12',t:'Gauge com valor dentro e LTV',b:[
       'Health factor agora mostra 2,28 dentro do arco, como a meta.',
       'LTV também virou um gauge semicircular com o valor dentro.',
