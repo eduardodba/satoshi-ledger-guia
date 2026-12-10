@@ -19,6 +19,18 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.0.4 · 10/12/2026 — Monitor: primeira execução e canais
+
+- **Heartbeat**: o monitor registra o início antes de montar o status; não alarma sobre a própria rodada.
+- **Primeira execução**: monitor usa `warn` como carência; jobs antigos sem histórico usam o log original.
+- **Erro intermitente**: taxa de erros nos últimos 5 registros escala para vermelho.
+- **Halving**: registra execuções em Execuções e preserva `HALVING_DEGRADED_SINCE` antigo.
+- **Mensal**: só-Telegram não perde pendência; canais desligados pausam sem apagar; parcial mantém retry.
+- **Canais**: envio separado por canal, sem duplicar o que já entregou; `parcial` no painel.
+- **Resumo**: “demais” exclui jobs reportados e informa os já avisados em 24h.
+- **Monitor desligado**: amarelo enquanto executa, vermelho se parar além do red.
+- **Dedupe**: limpeza usa o maior timestamp entre canais/attempt.
+
 ## 3.0.3 · 10/12/2026 — Monitor: primeira execução, persistência e resumo
 
 - **Primeira execução**: cada job ganha `AUTOMATION_JOB_FIRST_SEEN_*`; job novo fica “aguardando”, não “nunca executou”.

@@ -231,7 +231,7 @@
     .auto-badge:before{content:'';width:4px;height:4px;border-radius:50%;background:currentColor;opacity:.75;flex:none}
     .auto-badge.ok,.auto-badge.entregue{color:var(--green)}
     .auto-badge.erro,.auto-badge.falhou{color:var(--red)}
-    .auto-badge.ignorado{color:var(--soft)}
+    .auto-badge.ignorado{color:var(--soft)}.auto-badge.parcial{color:var(--ambar)}
     .auto-channel{display:inline-block;font-size:7.5px;font-weight:700;color:var(--muted);border:1px solid var(--border);border-radius:4px;padding:1px 4px;margin-left:4px;letter-spacing:0;text-transform:none}
     .auto-empty{font-size:10px;color:var(--soft);padding:10px 0}
     .auto-last{display:flex;flex-direction:column}
@@ -4199,6 +4199,13 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   // Só entra aqui o que muda o USO: recurso novo, funcionalidade, regra de
   // cálculo. Ajuste de cor, botão, espaçamento e afins fica no CHANGELOG.
   const NOVIDADES=[
+    {v:'3.0.4',d:'10/12',t:'Monitor: primeira execução e canais',b:[
+      'Heartbeat do monitor evita auto-alarme na primeira rodada e na migração do gatilho de 6h.',
+      'Status “Aguardando” por job novo; jobs antigos sem histórico não ganham carência falsa.',
+      'Erro intermitente e halving em erro escalam; execuções do halving entram em Execuções.',
+      'Mensal só-Telegram não perde pendência; canais desligados pausam sem apagar.',
+      'Alarme separa envio por canal, marcando “parcial” e sem duplicar o canal que já entregou.',
+      'Teste com [TESTE], resumo “demais” correto e monitor desligado escala por idade.']},
     {v:'3.0.3',d:'10/12',t:'Monitor: primeira execução, persistência e resumo',b:[
       'Job novo começa “aguardando”, não “nunca executou”; o monitor não alarma sobre a própria primeira rodada.',
       'Erro repetido vira vermelho; halving degradado escala após 6h.',
@@ -4772,8 +4779,8 @@ let _settingsPrefetched = false;
     const lastRows = jobs.length ? jobs.map(function(j){
       const evt = j.lastAlert || j.last || null;
       const stt = evt ? evt.status : '';
-      const cls = (stt === 'ok' || stt === 'entregue') ? 'ok' : ((stt === 'erro' || stt === 'falhou') ? 'erro' : 'ignorado');
-      const label = evt ? (stt === 'entregue' ? 'entregue' : (stt === 'falhou' ? 'falhou' : (stt === 'erro' ? 'erro' : (stt === 'ok' ? 'ok' : 'ignorado')))) : 'sem execução';
+      const cls = (stt === 'ok' || stt === 'entregue') ? 'ok' : ((stt === 'erro' || stt === 'falhou') ? 'erro' : (stt === 'parcial' ? 'parcial' : 'ignorado'));
+      const label = evt ? (stt === 'entregue' ? 'entregue' : (stt === 'falhou' ? 'falhou' : (stt === 'erro' ? 'erro' : (stt === 'parcial' ? 'parcial' : (stt === 'ok' ? 'ok' : 'ignorado'))))) : 'sem execução';
       const when = evt ? (evt.whenLabel || '') : '';
       const detail = evt ? (evt.detalhe || '') : (j.note || j.statusText || '');
       const canal = evt && evt.canal ? ' · ' + evt.canal : '';

@@ -1,6 +1,6 @@
 # Bateria de testes — Satoshi Ledger
 
-**Versão alvo:** 3.0.3  
+**Versão alvo:** 3.0.4  
 **Última atualização:** 09/12/2026  
 **Tipo:** roteiro manual e semi-automatizado, para projeto de teste com dados fictícios.  
 **Estado:** documento de planejamento. Nenhum teste abaixo foi executado na criação deste arquivo.
@@ -165,7 +165,7 @@ Observações:
 |---|---|---|---|---|---|
 | T-1.01 | P0 | R | Cópia de teste | Copiar a planilha de produção para “Satoshi Ledger — TESTE”. Confirmar que o script está vinculado à cópia. | Produção intacta; cópia abre com os dados. |
 | T-1.02 | P0 | R | Backup inicial | Menu → Fazer backup agora. Abrir a pasta Backup. | Zip do dia criado; contém `dados.json`, `propriedades.json`, `planilha.xlsx` e código. |
-| T-1.03 | P0 | S | Versão e ambiente | Conferir `APP.VERSION`, web app e commit. | Versão `3.0.3`; link de teste; acesso “Somente eu”. |
+| T-1.03 | P0 | S | Versão e ambiente | Conferir `APP.VERSION`, web app e commit. | Versão `3.0.4`; link de teste; acesso “Somente eu”. |
 | T-1.04 | P0 | F | Abas obrigatórias | Conferir Aportes, Histórico Diário, Histórico Mensal, Moedas, IRPF, Aave Histórico, Execuções. | Todas existem; cabeçalhos legíveis; sem linhas quebradas. |
 | T-1.05 | P0 | F | Gatilhos | Abrir Configurações → Automações. Conferir a lista. | 7 jobs: Snapshot, Backup, DCA, Resumo semanal, Relatório mensal, Aave e Cotação do halving. |
 | T-1.06 | P0 | F | Gatilho do halving | Conferir o card “Cotação do halving”. | Agenda “A cada 15 min”; último status; sem botão “Executar agora”. |
@@ -888,6 +888,23 @@ Suspeita (arquivo/função):
 | T-31.08 | P1 | U | Resumo | Dois jobs vermelhos de nove. | “demais” exclui os dois; “em atenção” para amarelos. |
 | T-31.09 | P1 | D | Trigger ausente | Remover gatilho de um job. | Job não entra no alarme (desativado), mas aparece no painel. |
 | T-31.10 | P1 | D | Histórico | Muitas execuções de alerta. | Job semanal continua encontrado (5.000 registros). |
+
+
+
+---
+
+## 32. Monitor 3.0.4 — primeira execução e canais — **NOVO**
+
+| ID | Pri. | Tipo | Cenário | Passos | Esperado |
+|---|---|---|---|---|---|
+| T-32.01 | P0 | D | Primeira execução | Abrir dashboard e esperar gatilho horário. | Monitor não alarma sobre si; “Ativo” com heartbeat. |
+| T-32.02 | P0 | D | Migração 6h | Atualizar com gatilho antigo e aviso desligado. | Gatilho vira horário; sem auto-alarme. |
+| T-32.03 | P0 | D | Erro intermitente | Job alterna erro/ok em 50%. | Escala para vermelho. |
+| T-32.04 | P0 | D | Halving erro | Falhas reais repetidas. | Sequência conta e escala. |
+| T-32.05 | P0 | D | Mensal só Telegram | E-mail mestre desligado, Telegram ligado. | Pendência não é apagada; relatório sai. |
+| T-32.06 | P0 | N | Canais | Telegram entrega, e-mail falha. | E-mail retenta; Telegram não recebe de novo. |
+| T-32.07 | P0 | N | Parcial | Um canal entrega. | Badge “parcial”, pendência e retry. |
+| T-32.08 | P1 | U | Monitor desligado | Parar execuções por >red. | Vira vermelho; não fica amarelo eterno. |
 
 
 ---

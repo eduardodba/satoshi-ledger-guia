@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '3.0.3',
+  VERSION: '3.0.4',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -742,7 +742,7 @@ function notifLigada_(tipo) {
   if (tipo === 'aportes' && !notifBool_(P.NOTIFY_APORTES, d.aportes)) return false;
   if (tipo === 'aave' && !notifBool_(P.NOTIFY_AAVE, d.aave)) return false;
   if (tipo === 'automacao' && !notifBool_(P.NOTIFY_AUTOMACAO, d.automacao)) return false;
-  if (tipo === 'monthly') return notifBool_(P.NOTIFY_EMAIL, d.email);
+  if (tipo === 'monthly') return true;
   return notifBool_(P.NOTIFY_TELEGRAM, d.telegram);
 }
 
@@ -1577,16 +1577,16 @@ function garantirTriggerMonitor_() {
   try {
     var props = PropertiesService.getScriptProperties();
     var triggers = ScriptApp.getProjectTriggers();
-    var existe = false;
+    var encontrados = [];
     for (var i = 0; i < triggers.length; i++) {
-      if (triggers[i].getHandlerFunction() === 'monitorAutomacoes') { existe = true; break; }
+      if (triggers[i].getHandlerFunction() === 'monitorAutomacoes') encontrados.push(triggers[i]);
     }
-    if (existe && props.getProperty('MONITOR_TRIGGER_HOURLY') === '1') return false;
-    for (var j = 0; j < triggers.length; j++) {
-      if (triggers[j].getHandlerFunction() === 'monitorAutomacoes') {
-        try { ScriptApp.deleteTrigger(triggers[j]); } catch (eDel) {}
-      }
+    if (encontrados.length === 1 && props.getProperty('MONITOR_TRIGGER_HOURLY') === '1') return false;
+    var falhaDelete = false;
+    for (var j = 0; j < encontrados.length; j++) {
+      try { ScriptApp.deleteTrigger(encontrados[j]); } catch (eDel) { falhaDelete = true; }
     }
+    if (falhaDelete) { console.warn('Não consegui remover gatilho antigo do monitor; tentarei de novo.'); return false; }
     ScriptApp.newTrigger('monitorAutomacoes').timeBased().everyHours(1).create();
     props.setProperty('MONITOR_TRIGGER_HOURLY', '1');
     return true;
@@ -1722,6 +1722,7 @@ function executarJob_(jobId, jobName, fn) {
     var detail = (result && (result.message || result.mensagem)) || (jobName + ' executado.');
     var status = 'ok';
     if (result && (result.success === false || result.sent === false || result.ok === false)) status = 'erro';
+    if (result && result.partial) status = 'parcial';
     if (result && result.skipped) { status = 'ignorado'; detail = 'Ignorado: ' + detail; }
     var log = registrarExecucao_('job', jobId, status, detail, '', Date.now() - started);
     if (log && log.ok === false) {
@@ -1831,10 +1832,28 @@ function buildAutomationStatus_(force, internalToken) {
       if (rr.status === 'erro') falhasSeguidas++;
       else break;
     }
+    var execRecentes = 0, errosRecentes = 0;
+    for (var rk = runs.length - 1; rk >= 0 && execRecentes < 5; rk--) {
+      var rrk = runs[rk];
+      if (rrk.job !== j.id || rrk.tipo !== 'job') continue;
+      execRecentes++;
+      if (rrk.status === 'erro') errosRecentes++;
+    }
+    var falhaIntermitente = execRecentes >= 3 && (errosRecentes / execRecentes) >= 0.5;
     var firstSeenKey = 'AUTOMATION_JOB_FIRST_SEEN_' + j.id;
     var firstSeen = props.getProperty(firstSeenKey);
     if (!firstSeen) { firstSeen = now.toISOString(); try { props.setProperty(firstSeenKey, firstSeen); } catch (eFirst) {} }
     var jobAgeH = Math.max(0, (now.getTime() - new Date(firstSeen).getTime()) / 3600000);
+    if (j.id === 'monitor') {
+      var heartbeat = props.getProperty('MONITOR_LAST_STARTED_AT');
+      if (heartbeat && (!last || new Date(heartbeat).getTime() > new Date(last.when).getTime())) {
+        last = {
+          when: heartbeat,
+          whenLabel: Utilities.formatDate(new Date(heartbeat), getTimeZone_(), 'dd/MM HH:mm'),
+          tipo: 'job', job: 'monitor', status: 'ok', detalhe: 'Execução em andamento.', duracaoMs: 0
+        };
+      }
+    }
     if (j.fn === 'aquecerHalving' && !last) {
       try {
         var warm = JSON.parse(props.getProperty(APP.PROPERTIES.HALVING_WARM) || 'null');
@@ -1859,26 +1878,40 @@ function buildAutomationStatus_(force, internalToken) {
       try { var lA = getAaveLoan_(); semDividaAave = !(lA && cleanNumber_(lA.debtUsd) > 0); } catch (eLA) { semDividaAave = false; }
     }
     var monthlyPendente = j.id === 'monthly' && !!props.getProperty('MONTHLY_REPORT_PENDING');
-    if (monthlyPendente && (!notifLigada_('monthly') || !avisoCanais_('monthly').algum)) {
+    var monthlyPausado = false;
+    if (monthlyPendente && !notifLigada_('monthly')) {
       try { props.deleteProperty('MONTHLY_REPORT_PENDING'); } catch (ePendClear) {}
       monthlyPendente = false;
+    } else if (monthlyPendente && !avisoCanais_('monthly').algum) {
+      monthlyPausado = true;
     }
     if (semDividaAave) {
       light = 'green'; statusText = 'Sem dívida';
     } else if (!triggerOk) {
       light = 'red'; statusText = 'Sem gatilho';
+    } else if (j.id === 'monitor' && !notifBool_(APP.PROPERTIES.NOTIFY_AUTOMACAO, NOTIF_DEFAULTS.automacao)) {
+      if (last && ageH > j.red) { light = 'red'; statusText = 'Monitor parado (aviso desligado)'; }
+      else { light = 'yellow'; statusText = 'Aviso de automação desligado'; }
     } else if (j.id === 'monitor' && last && last.status === 'ignorado') {
       light = 'yellow'; statusText = 'Aviso de automação desligado';
+    } else if (monthlyPausado) {
+      light = 'yellow'; statusText = 'Relatório pendente (canais desligados)';
     } else if (monthlyPendente) {
       light = 'red'; statusText = 'Relatório mensal pendente';
     } else if (!last) {
-      if (jobAgeH < j.expected) {
+      var primeiraIdade = j.id === 'monitor' ? jobAgeH : logAgeH;
+      var primeiraLimite = j.id === 'monitor' ? j.warn : j.expected;
+      if (primeiraIdade < primeiraLimite) {
         light = 'yellow'; statusText = 'Aguardando 1ª execução';
       } else {
         light = 'red'; statusText = 'Nunca executou';
       }
     } else if (last.status === 'degradado' && j.id === 'halving') {
       var degradadoDesde = props.getProperty('HALVING_DEGRADED_SINCE') || '';
+      if (!degradadoDesde && last && last.when) {
+        degradadoDesde = last.when;
+        try { props.setProperty('HALVING_DEGRADED_SINCE', degradadoDesde); } catch (eDegSet) {}
+      }
       var degradadoH = degradadoDesde ? Math.max(0, (now.getTime() - new Date(degradadoDesde).getTime()) / 3600000) : 0;
       if (degradadoH > 6 || ageH > j.red) { light = 'red'; statusText = 'Fonte externa indisponível há muito tempo'; }
       else { light = 'yellow'; statusText = 'Fonte externa indisponível'; }
@@ -1886,6 +1919,8 @@ function buildAutomationStatus_(force, internalToken) {
       light = 'yellow'; statusText = 'Execução degradada';
     } else if (last.status === 'degradado') {
       light = 'red'; statusText = 'Execução degradada e parada';
+    } else if (falhaIntermitente) {
+      light = 'red'; statusText = 'Falhas intermitentes';
     } else if (last.status === 'erro' && (falhasSeguidas >= 2 || ageH > j.warn)) {
       light = 'red'; statusText = 'Falhou e não se recuperou';
     } else if (last.status === 'erro') {
@@ -1956,6 +1991,8 @@ function buildAutomationStatus_(force, internalToken) {
  */
 function monitorAutomacoes(forcarTeste) {
   var started = Date.now();
+  try { garantirTriggerMonitor_(); } catch (eTrigMon) {}
+  try { PropertiesService.getScriptProperties().setProperty('MONITOR_LAST_STARTED_AT', new Date().toISOString()); } catch (eHeart) {}
   try {
     var r = monitorAutomacoes_(forcarTeste);
     var st = (r && r.success === false) ? 'erro' : ((r && r.disabled) ? 'ignorado' : 'ok');
@@ -2002,9 +2039,10 @@ function monitorAutomacoes_(forcarTeste) {
     };
     Object.keys(sent).forEach(function (k) {
       var rec = sent[k];
-      var ref = rec && typeof rec === 'object' ? (rec.telegram || rec.email || rec.attemptAt || '') : rec;
-      var t = Date.parse(ref);
-      if (isNaN(t) || (agora - t) > 7 * 86400000) delete sent[k];
+      var refs = rec && typeof rec === 'object' ? [rec.telegram, rec.email, rec.attemptAt].filter(Boolean) : [rec];
+      var maxTs = 0;
+      refs.forEach(function (x) { var t = Date.parse(x); if (!isNaN(t) && t > maxTs) maxTs = t; });
+      if (!maxTs || (agora - maxTs) > 7 * 86400000) delete sent[k];
     });
     var novos = forcarTeste ? jobs : jobs.filter(function (j) {
       var rec = sent[j.id];
@@ -2028,6 +2066,8 @@ function monitorAutomacoes_(forcarTeste) {
     };
     var atrasoTxt = function (j) {
       if (j.id === 'monthly' && props.getProperty('MONTHLY_REPORT_PENDING')) return 'relatório mensal pendente';
+      if (j.statusText === 'Falhas intermitentes') return 'falhas intermitentes';
+      if (j.statusText === 'Fonte externa indisponível há muito tempo') return 'fonte externa indisponível';
       if (!j.triggerOk) return 'sem gatilho';
       if (!j.last) return 'nunca executou';
       if (j.last.status === 'erro') return 'falhou na última execução';
@@ -2036,40 +2076,65 @@ function monitorAutomacoes_(forcarTeste) {
       return h >= 24 ? 'atrasado há ' + Math.floor(h / 24) + ' dia' + (Math.floor(h / 24) === 1 ? '' : 's') : 'atrasado há ' + Math.round(h) + 'h';
     };
     var resumo = status.summary || {};
-    var demaisTotal = Math.max(0, (Number(resumo.total) || 0) - novos.length);
-    var demais = (Number(resumo.green) || 0) + ' de ' + demaisTotal + ' ok ✓' + (Number(resumo.yellow) > 0 ? ' · ' + resumo.yellow + ' em atenção' : '');
-    var semRunNow = novos.some(function (j) { return !j.runNow; });
-    var acao = semRunNow ? 'Use <b>Reinstalar gatilhos</b> em Configurações → Automações.' : 'Use <b>Executar agora</b> ou <b>Reinstalar gatilhos</b> em Configurações → Automações.';
+    var demaisTotal = Math.max(0, (Number(resumo.total) || 0) - jobs.length);
+    var dedupCount = Math.max(0, jobs.length - novos.length);
+    var demais = (Number(resumo.green) || 0) + ' de ' + demaisTotal + ' ok ✓' + (Number(resumo.yellow) > 0 ? ' · ' + resumo.yellow + ' em atenção' : '') + (dedupCount > 0 ? ' · ' + dedupCount + ' já avisado' + (dedupCount === 1 ? '' : 's') + ' nas últimas 24h' : '');
     var tagTeste = forcarTeste ? '🧪 <b>TESTE</b> · ' : '';
-    var blocos = novos.map(function (j) {
-      return '<b>' + esc_(j.nome) + '</b> · <b>' + esc_(atrasoTxt(j)) + '</b>\n' +
-        'Última execução: <b>' + esc_(ultimaTxt(j)) + '</b>\n' +
-        'Impacto: <b>' + esc_(impactoMap[j.id] || 'automação parada') + '</b>';
-    }).join('\n\n');
-    var texto = tagTeste + '🛠️ <b>FALHA EM AUTOMAÇÃO</b>\n\n<b>' + novos.length + ' job' + (novos.length === 1 ? '' : 's') + '</b> com problema\n\n' +
-      blocos + '\n\nDemais automações: <b>' + demais + '</b>\n\n👉 ' + acao + ' Aviso no máximo 1×/dia por job.';
-    var secoes = novos.map(function (j) {
-      return emailCard_(j.nome, emailLinhas_([['Última execução', ultimaTxt(j)], ['Impacto', impactoMap[j.id] || 'automação parada'], ['Situação', atrasoTxt(j)]]));
-    }).join('') + '<div style="margin-top:14px;">' + emailCard_('Demais automações', '<div style="font-size:18px;font-weight:800;color:' + EMAIL_MENSAL.COR.verde + ';">' + demais + '</div>') + '</div>';
-    var opts = {
-      assunto: (forcarTeste ? '[TESTE] ' : '') + (novos.length === 1 ? 'Automação com problema: ' + novos[0].nome + ' ' + atrasoTxt(novos[0]) : 'Automações com problema: ' + novos.length + ' jobs'),
-      kicker: (forcarTeste ? 'TESTE · ' : '') + 'AUTOMAÇÕES', corKicker: '#fb6476', titulo: forcarTeste ? 'Teste de falha em automação' : 'Automação com problema',
-      valor: novos.length + (novos.length === 1 ? ' job' : ' jobs'),
-      sub: novos.map(function (j) { return j.nome + ' ' + atrasoTxt(j); }).join(' · '),
-      secoes: secoes,
-      acao: acao + ' Aviso no máximo 1×/dia por job.',
-      cta: 'Abrir Automações', ctaUrl: urlAutomacoes_(), botao: 'Abrir Automações'
+    var montarMensagem = function (lista) {
+      var semRunNow = lista.some(function (j) { return !j.runNow; });
+      var temRunNow = lista.some(function (j) { return !!j.runNow; });
+      var acao = temRunNow ? 'Use <b>Executar agora</b> para os jobs disponíveis e <b>Reinstalar gatilhos</b> para os demais.' : 'Use <b>Reinstalar gatilhos</b> em Configurações → Automações.';
+      if (semRunNow && temRunNow) acao = 'Use <b>Executar agora</b> para os jobs disponíveis e <b>Reinstalar gatilhos</b> para os demais.';
+      var blocos = lista.map(function (j) {
+        return '<b>' + esc_(j.nome) + '</b> · <b>' + esc_(atrasoTxt(j)) + '</b>\n' +
+          'Última execução: <b>' + esc_(ultimaTxt(j)) + '</b>\n' +
+          'Impacto: <b>' + esc_(impactoMap[j.id] || 'automação parada') + '</b>';
+      }).join('\n\n');
+      var texto = tagTeste + '🛠️ <b>FALHA EM AUTOMAÇÃO</b>\n\n<b>' + lista.length + ' job' + (lista.length === 1 ? '' : 's') + '</b> com problema\n\n' +
+        blocos + '\n\nDemais automações: <b>' + demais + '</b>\n\n👉 ' + acao + ' Aviso no máximo 1×/dia por job.';
+      var secoes = lista.map(function (j) {
+        return emailCard_(j.nome, emailLinhas_([['Última execução', ultimaTxt(j)], ['Impacto', impactoMap[j.id] || 'automação parada'], ['Situação', atrasoTxt(j)]]));
+      }).join('') + '<div style="margin-top:14px;">' + emailCard_('Demais automações', '<div style="font-size:18px;font-weight:800;color:' + EMAIL_MENSAL.COR.verde + ';">' + demais + '</div>') + '</div>';
+      var opts = {
+        assunto: (forcarTeste ? '[TESTE] ' : '') + (lista.length === 1 ? 'Automação com problema: ' + lista[0].nome + ' ' + atrasoTxt(lista[0]) : 'Automações com problema: ' + lista.length + ' jobs'),
+        kicker: (forcarTeste ? 'TESTE · ' : '') + 'AUTOMAÇÕES', corKicker: '#fb6476', titulo: forcarTeste ? 'Teste de falha em automação' : 'Automação com problema',
+        valor: lista.length + (lista.length === 1 ? ' job' : ' jobs'),
+        sub: lista.map(function (j) { return j.nome + ' ' + atrasoTxt(j); }).join(' · '),
+        secoes: secoes,
+        acao: acao + ' Aviso no máximo 1×/dia por job.',
+        cta: 'Abrir Automações', ctaUrl: urlAutomacoes_(), botao: 'Abrir Automações'
+      };
+      return { texto: texto, opts: opts };
     };
-    var enviados = enviarAviso_(canais, texto, opts, { job: 'automacao', nome: 'Falha em automação', detalhe: novos.map(function (j) { return j.id + ': ' + atrasoTxt(j); }).join(' | ') });
+    var paraTg = [], paraEmail = [];
+    novos.forEach(function (j) {
+      var rec = sent[j.id];
+      if (forcarTeste || (canais.tg && !recCanal(rec, 'telegram'))) paraTg.push(j);
+      if (forcarTeste || (canais.email && !recCanal(rec, 'email'))) paraEmail.push(j);
+    });
+    if (!paraTg.length && !paraEmail.length) return { ok: true, skipped: true, message: 'Aviso de automação já enviado nas últimas 24h.' };
+    var enviados = [], enviadosTg = [], enviadosEmail = [];
+    if (paraTg.length) {
+      var msgTg = montarMensagem(paraTg);
+      enviadosTg = enviarAviso_({ tg: true, email: false }, msgTg.texto, msgTg.opts, { job: 'automacao', nome: 'Falha em automação', detalhe: (forcarTeste ? 'TESTE · ' : '') + paraTg.map(function (j) { return j.id + ': ' + atrasoTxt(j); }).join(' | ') });
+      enviadosTg.forEach(function (c) { if (enviados.indexOf(c) < 0) enviados.push(c); });
+    }
+    if (paraEmail.length) {
+      var msgEmail = montarMensagem(paraEmail);
+      enviadosEmail = enviarAviso_({ tg: false, email: true }, msgEmail.texto, msgEmail.opts, { job: 'automacao', nome: 'Falha em automação', detalhe: (forcarTeste ? 'TESTE · ' : '') + paraEmail.map(function (j) { return j.id + ': ' + atrasoTxt(j); }).join(' | ') });
+      enviadosEmail.forEach(function (c) { if (enviados.indexOf(c) < 0) enviados.push(c); });
+    }
     if (!forcarTeste) {
       var agoraIso = new Date().toISOString();
-      novos.forEach(function (j) {
-        var atual = sent[j.id] && typeof sent[j.id] === 'object' ? sent[j.id] : {};
-        if (enviados.indexOf('telegram') >= 0) atual.telegram = agoraIso;
-        if (enviados.indexOf('email') >= 0) atual.email = agoraIso;
-        if (!enviados.length) atual.attemptAt = agoraIso;
-        sent[j.id] = atual;
-      });
+      var marcar = function (lista, canal, ok) {
+        lista.forEach(function (j) {
+          var atual = sent[j.id] && typeof sent[j.id] === 'object' ? sent[j.id] : {};
+          if (ok) atual[canal] = agoraIso; else atual.attemptAt = agoraIso;
+          sent[j.id] = atual;
+        });
+      };
+      if (paraTg.length) marcar(paraTg, 'telegram', enviadosTg.indexOf('telegram') >= 0);
+      if (paraEmail.length) marcar(paraEmail, 'email', enviadosEmail.indexOf('email') >= 0);
       try { props.setProperty('AUTO_ALERT_SENT', JSON.stringify(sent)); } catch (eSave) {}
     }
     return { success: enviados.length > 0, sent: enviados.length > 0, channels: enviados, jobs: novos.map(function (j) { return j.id; }), message: enviados.length ? 'Aviso de automação enviado.' : 'Nenhum canal entregou o aviso de automação.' };
@@ -2344,14 +2409,20 @@ function aquecerHalving() {
   }
   try {
     var propsH = PropertiesService.getScriptProperties();
+    var anteriorWarm = null;
+    try { anteriorWarm = JSON.parse(propsH.getProperty(APP.PROPERTIES.HALVING_WARM) || 'null'); } catch (eWarmOld) {}
     if (status === 'degradado') {
-      if (!propsH.getProperty('HALVING_DEGRADED_SINCE')) propsH.setProperty('HALVING_DEGRADED_SINCE', new Date().toISOString());
+      if (!propsH.getProperty('HALVING_DEGRADED_SINCE')) {
+        var inicioDegradado = anteriorWarm && anteriorWarm.status === 'degradado' && anteriorWarm.when ? anteriorWarm.when : new Date().toISOString();
+        propsH.setProperty('HALVING_DEGRADED_SINCE', inicioDegradado);
+      }
     } else if (status === 'ok') {
       propsH.deleteProperty('HALVING_DEGRADED_SINCE');
     }
     propsH.setProperty(APP.PROPERTIES.HALVING_WARM, JSON.stringify({
       when: new Date().toISOString(), status: status, detalhe: detalhe, duracaoMs: Date.now() - started
     }));
+    try { registrarExecucao_('job', 'halving', status, detalhe, '', Date.now() - started); } catch (eLogHalving) {}
   } catch (eProp) {}
   return { success: status !== 'erro', status: status, detalhe: detalhe };
 }
@@ -5277,8 +5348,7 @@ function sendMonthlyReportIfNeeded_() {
     return { success: true, skipped: true, message: 'Relatório mensal desativado; pendência descartada.' };
   }
   if (!avisoCanais_('monthly').algum) {
-    props.deleteProperty('MONTHLY_REPORT_PENDING');
-    return { success: true, skipped: true, message: 'Sem canal de relatório mensal; pendência descartada.' };
+    return { success: true, skipped: true, message: 'Sem canal de relatório mensal; pendência mantida até religar.' };
   }
   var now = new Date();
   var tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
@@ -5294,6 +5364,7 @@ function sendMonthlyReportIfNeeded_() {
   props.setProperty('MONTHLY_REPORT_PENDING', alvo);
   try {
     var result = sendMonthlyReport(alvo);
+    if (result && result.partial) return result;
     props.deleteProperty('MONTHLY_REPORT_PENDING');
     props.setProperty(APP.PROPERTIES.LAST_MONTHLY_REPORT, alvo);
     return result;
@@ -5324,6 +5395,7 @@ function sendMonthlyReport(mes) {
     registrarExecucao_('alerta', 'monthly', parcial ? 'parcial' : 'entregue', detalheEnvio, canaisOk.join('/'));
     return {
       success: true,
+      partial: parcial,
       message: parcial ? 'Relatório de ' + alvo + ' enviado parcialmente (' + canaisOk.join('/') + ').' : 'Relatório de ' + alvo + ' enviado.',
       email: envio
     };
