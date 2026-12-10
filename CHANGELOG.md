@@ -19,6 +19,14 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.1.12 · 10/12/2026 — Grid do supply e valor de mercado
+
+- **Grid do par**: Saída para supply e Empréstimo Aave mostram valor pago, preço/BTC, dólar, quantidade e variação.
+- **Ações**: botões normais de editar/excluir pelo empréstimo; sem “par Aave”.
+- **Valor de mercado**: o modal troca “Custo total dos lotes” por “Valor de mercado dos lotes”, usando o preço atual.
+- **Carteira**: removidos o campo e a busca on-chain; a dívida continua manual.
+- **Layout**: a nota da dívida quebra dentro do card e não invade Liquidação.
+
 ## 3.1.11 · 10/12/2026 — P&L x valor líquido
 
 - **P&L**: o card agora chama “Resultado se quitar hoje (P&L)”.

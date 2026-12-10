@@ -1,6 +1,6 @@
 # Bateria de testes — Satoshi Ledger
 
-**Versão alvo:** 3.1.11  
+**Versão alvo:** 3.1.12  
 **Última atualização:** 09/12/2026  
 **Tipo:** roteiro manual e semi-automatizado, para projeto de teste com dados fictícios.  
 **Estado:** documento de planejamento. Nenhum teste abaixo foi executado na criação deste arquivo.
@@ -165,7 +165,7 @@ Observações:
 |---|---|---|---|---|---|
 | T-1.01 | P0 | R | Cópia de teste | Copiar a planilha de produção para “Satoshi Ledger — TESTE”. Confirmar que o script está vinculado à cópia. | Produção intacta; cópia abre com os dados. |
 | T-1.02 | P0 | R | Backup inicial | Menu → Fazer backup agora. Abrir a pasta Backup. | Zip do dia criado; contém `dados.json`, `propriedades.json`, `planilha.xlsx` e código. |
-| T-1.03 | P0 | S | Versão e ambiente | Conferir `APP.VERSION`, web app e commit. | Versão `3.1.11`; link de teste; acesso “Somente eu”. |
+| T-1.03 | P0 | S | Versão e ambiente | Conferir `APP.VERSION`, web app e commit. | Versão `3.1.12`; link de teste; acesso “Somente eu”. |
 | T-1.04 | P0 | F | Abas obrigatórias | Conferir Aportes, Histórico Diário, Histórico Mensal, Moedas, IRPF, Aave Histórico, Execuções. | Todas existem; cabeçalhos legíveis; sem linhas quebradas. |
 | T-1.05 | P0 | F | Gatilhos | Abrir Configurações → Automações. Conferir a lista. | 7 jobs: Snapshot, Backup, DCA, Resumo semanal, Relatório mensal, Aave e Cotação do halving. |
 | T-1.06 | P0 | F | Gatilho do halving | Conferir o card “Cotação do halving”. | Agenda “A cada 15 min”; último status; sem botão “Executar agora”. |
@@ -1098,6 +1098,20 @@ Suspeita (arquivo/função):
 | T-46.01 | P1 | U | P&L | Ver card. | “Resultado se quitar hoje (P&L)”. |
 | T-46.02 | P1 | U | Valor líquido | Ver card. | Linha colateral − dívida. |
 | T-46.03 | P0 | D | Comparar Aave | Dívida 2.308,65 e colateral 6.938,99. | Líquido ~4.630; P&L separado. |
+
+
+
+---
+
+## 47. Grid do supply/valor de mercado 3.1.12 — **NOVO**
+
+| ID | Pri. | Tipo | Cenário | Passos | Esperado |
+|---|---|---|---|---|---|
+| T-47.01 | P0 | U | Linhas do par | Ver Saída para supply e Empréstimo Aave. | Valor, preço, dólar, quantidade e variação preenchidos. |
+| T-47.02 | P0 | U | Ações | Ver última coluna. | Botões de editar/excluir; sem “par Aave”. |
+| T-47.03 | P0 | U | Modal | Abrir edição. | “Valor de mercado dos lotes”, não custo 7.864,60. |
+| T-47.04 | P0 | U | Carteira | Abrir edição. | Sem campo/botão de carteira on-chain. |
+| T-47.05 | P2 | U | Layout | Ver card Dívida/Liquidação. | Nota da dívida contida no card. |
 
 
 ---
