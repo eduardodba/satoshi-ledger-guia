@@ -19,6 +19,13 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.1.6 · 10/12/2026 — Correções do formulário e do grid Aave
+
+- **Cálculo**: rastreia os dois campos editados; cotação + US$ não recalcula o BTC a cada dígito. Resolvido o fator 100.
+- **Grid**: `saveAave` recarrega os dados; o par de supply aparece sem esperar liquidação.
+- **Saldo**: pré-checagem no cliente mostra disponível/pedido antes do servidor.
+- **Origem**: `row.dataset.source` e fallback no formulário preservam a escolha na conversão.
+
 ## 3.1.5 · 10/12/2026 — Cálculo automático e PM do colateral
 
 - **Três campos**: BTC + cotação → US$; BTC + US$ → cotação; cotação + US$ → BTC.

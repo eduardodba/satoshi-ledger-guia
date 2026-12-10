@@ -1,6 +1,6 @@
 # Bateria de testes — Satoshi Ledger
 
-**Versão alvo:** 3.1.5  
+**Versão alvo:** 3.1.6  
 **Última atualização:** 09/12/2026  
 **Tipo:** roteiro manual e semi-automatizado, para projeto de teste com dados fictícios.  
 **Estado:** documento de planejamento. Nenhum teste abaixo foi executado na criação deste arquivo.
@@ -165,7 +165,7 @@ Observações:
 |---|---|---|---|---|---|
 | T-1.01 | P0 | R | Cópia de teste | Copiar a planilha de produção para “Satoshi Ledger — TESTE”. Confirmar que o script está vinculado à cópia. | Produção intacta; cópia abre com os dados. |
 | T-1.02 | P0 | R | Backup inicial | Menu → Fazer backup agora. Abrir a pasta Backup. | Zip do dia criado; contém `dados.json`, `propriedades.json`, `planilha.xlsx` e código. |
-| T-1.03 | P0 | S | Versão e ambiente | Conferir `APP.VERSION`, web app e commit. | Versão `3.1.5`; link de teste; acesso “Somente eu”. |
+| T-1.03 | P0 | S | Versão e ambiente | Conferir `APP.VERSION`, web app e commit. | Versão `3.1.6`; link de teste; acesso “Somente eu”. |
 | T-1.04 | P0 | F | Abas obrigatórias | Conferir Aportes, Histórico Diário, Histórico Mensal, Moedas, IRPF, Aave Histórico, Execuções. | Todas existem; cabeçalhos legíveis; sem linhas quebradas. |
 | T-1.05 | P0 | F | Gatilhos | Abrir Configurações → Automações. Conferir a lista. | 7 jobs: Snapshot, Backup, DCA, Resumo semanal, Relatório mensal, Aave e Cotação do halving. |
 | T-1.06 | P0 | F | Gatilho do halving | Conferir o card “Cotação do halving”. | Agenda “A cada 15 min”; último status; sem botão “Executar agora”. |
@@ -1020,6 +1020,20 @@ Suspeita (arquivo/função):
 | T-40.05 | P0 | D | Trocar investidor supply | Trocar A por B. | Cotação/US$ recalculados pelo PM de B. |
 | T-40.06 | P0 | D | Saldo novo | Escolher Saldo novo. | Cotação livre e editável. |
 | T-40.07 | P0 | D | Servidor | Enviar cotação diferente no supply. | Servidor grava o PM. |
+
+
+
+---
+
+## 41. Correções do formulário/grid Aave 3.1.6 — **NOVO**
+
+| ID | Pri. | Tipo | Cenário | Passos | Esperado |
+|---|---|---|---|---|---|
+| T-41.01 | P0 | D | Cotação + US$ | Digitar 50.000 e 500 devagar. | 0,01 BTC; cotação continua 50.000. |
+| T-41.02 | P0 | D | Par no grid | Salvar supply com empréstimo ativo. | Grid recarrega e mostra Saída/Colateral. |
+| T-41.03 | P0 | D | Filtro supply | Filtrar “Saída para supply”. | Mostra a saída. |
+| T-41.04 | P0 | D | Acima do saldo | 0,05 com 0,0365. | Aviso imediato com disponível/pedido; modal aberto. |
+| T-41.05 | P0 | D | Origem convertida | Supply → saldo novo. | Envia novo e remove o par. |
 
 
 ---

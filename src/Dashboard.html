@@ -2500,7 +2500,9 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     const locked=(saved&&source==='supply')?' readonly':'';
     const priceLocked=(source==='supply')?' readonly':'';
     const investorLocked=(saved&&source==='supply')?' disabled':'';
-    return '<div class="av-lot" data-id="'+esc(l.id||'')+'" data-pair="'+esc(l.supplyPairId||'')+'" data-source="'+source+'" data-saved="'+(saved?'1':'0')+'">'+
+    const edit1=(saved&&source==='novo')?'btc':'';
+    const edit2=(saved&&source==='novo')?'price':'';
+    return '<div class="av-lot" data-id="'+esc(l.id||'')+'" data-pair="'+esc(l.supplyPairId||'')+'" data-source="'+source+'" data-saved="'+(saved?'1':'0')+'" data-edit1="'+edit1+'" data-edit2="'+edit2+'">'+
       '<label class="av-f"><span>Data</span><input type="date" data-f="date" value="'+esc(l.date||'')+'"'+locked+'></label>'+
       '<label class="av-f"><span>BTC</span><input type="number" step="0.0000001" min="0" inputmode="decimal" data-f="btc" placeholder="0,0000000" data-full="'+aaveFullBtc_(l.btc)+'" value="'+aaveFmtBtc_(l.btc)+'"'+locked+' oninput="aaveLotCalc(this,\'btc\')"></label>'+
       '<label class="av-f"><span>Valor US$</span><input type="number" step="0.01" min="0" inputmode="decimal" data-f="usd" placeholder="0,00" value="'+aaveFmtUsd_(l.usd)+'"'+locked+' oninput="aaveLotCalc(this,\'usd\')"></label>'+
@@ -2528,14 +2530,18 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   function aaveSourceChanged(sel){
     const row=sel&&sel.closest?sel.closest('.av-lot'):null; if(!row)return;
     const saved=row.dataset.saved==='1', supply=sel.value==='supply';
+    row.dataset.source=sel.value;
     row.querySelectorAll('[data-f="date"],[data-f="btc"],[data-f="usd"]').forEach(function(el){el.readOnly=saved&&supply});
     const inv=row.querySelector('[data-f="investor"]'); if(inv)inv.disabled=saved&&supply;
     const btcEl=row.querySelector('[data-f="btc"]'), usdEl=row.querySelector('[data-f="usd"]');
     if(supply){
+      row.dataset.edit1='price'; row.dataset.edit2='price';
       const pm=aaveAtualizarPrecoSupply_(row);
-      const btc=n(btcEl.value);
+      let btc=n(btcEl.value), usd=n(usdEl.value);
       if(btc>0&&pm>0)usdEl.value=(btc*pm).toFixed(2);
+      else if(usd>0&&pm>0){btc=usd/pm;btcEl.value=btc.toFixed(7);btcEl.dataset.full=String(btc);}
     }else{
+      row.dataset.edit1='btc'; row.dataset.edit2='price';
       const priceEl=row.querySelector('[data-f="price"]'); if(priceEl)priceEl.readOnly=false;
     }
     aaveRecalcForm();
@@ -2545,8 +2551,10 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     const source=row.querySelector('[data-f="source"]');
     if(source&&source.value==='supply'){
       const pm=aaveAtualizarPrecoSupply_(row);
-      const btc=n(row.querySelector('[data-f="btc"]').value);
-      if(btc>0&&pm>0)row.querySelector('[data-f="usd"]').value=(btc*pm).toFixed(2);
+      const btcEl=row.querySelector('[data-f="btc"]'), usdEl=row.querySelector('[data-f="usd"]');
+      let btc=n(btcEl.value), usd=n(usdEl.value);
+      if(btc>0&&pm>0)usdEl.value=(btc*pm).toFixed(2);
+      else if(usd>0&&pm>0){btc=usd/pm;btcEl.value=btc.toFixed(7);btcEl.dataset.full=String(btc);}
     }
     aaveRecalcForm();
   }
@@ -2578,7 +2586,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
       return {id:rowId,date:get('date').value,btc:btc,usd:usd,
         price:btc>0&&usd>0?usd/btc:n(get('price').value),
         investor:(get('investor').value||'').trim(),
-        source:(get('source')&&get('source').value)||'novo',supplyPairId:pairId};
+        source:(get('source')&&get('source').value)||row.dataset.source||'novo',supplyPairId:pairId};
     });
   }
   function aaveRecalcForm(){
@@ -2607,15 +2615,13 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
       }else if(which==='usd'){
         if(usd>0&&price>0)setBtc(usd/price);
       }
-    }else if(which==='btc'){
-      if(btc>0&&price>0)usdEl.value=(btc*price).toFixed(2);
-      else if(btc>0&&usd>0)priceEl.value=(usd/btc).toFixed(2);
-    }else if(which==='usd'){
-      if(usd>0&&btc>0)priceEl.value=(usd/btc).toFixed(2);
-      else if(usd>0&&price>0)setBtc(usd/price);
-    }else if(which==='price'){
-      if(price>0&&btc>0)usdEl.value=(btc*price).toFixed(2);
-      else if(price>0&&usd>0)setBtc(usd/price);
+    }else{
+      let e1=row.dataset.edit1||'', e2=row.dataset.edit2||'';
+      if(which!==e2){ e1=e2; e2=which; row.dataset.edit1=e1; row.dataset.edit2=e2; }
+      const temBtc=e1==='btc'||e2==='btc', temUsd=e1==='usd'||e2==='usd', temPrice=e1==='price'||e2==='price';
+      if(temBtc&&temPrice&&!temUsd){ if(btc>0&&price>0)usdEl.value=(btc*price).toFixed(2); }
+      else if(temBtc&&temUsd&&!temPrice){ if(btc>0&&usd>0)priceEl.value=(usd/btc).toFixed(2); }
+      else if(temPrice&&temUsd&&!temBtc){ if(price>0&&usd>0)setBtc(usd/price); }
     }
     aaveRecalcForm();
   }
@@ -2676,6 +2682,27 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
       return {id:l.id,date:l.date,btc:l.btc,usd:l.usd,price:l.btc>0?Math.round((l.usd/l.btc)*100)/100:0,investor:l.investor,source:l.source||'novo',supplyPairId:l.supplyPairId||''};
     });
     if(!lots.length){toast('Informe pelo menos um aporte com BTC e valor em US$.','error');return}
+    // Pré-checagem de saldo para o supply: evita esperar o servidor e mostra
+    // imediatamente o disponível/pedido. Lotes de supply já existentes não
+    // entram de novo (o saldo deles já saiu do ledger).
+    const existentesAave={};
+    ((state.data.aaveLoan&&state.data.aaveLoan.lots)||[]).forEach(function(l){if(l&&l.id)existentesAave[l.id]=l});
+    const supplyPorInvestidor={};
+    lots.forEach(function(l){
+      if(l.source!=='supply')return;
+      const ex=existentesAave[l.id];
+      if(ex&&ex.source==='supply'&&Math.abs(n(ex.btc)-n(l.btc))<1e-8)return;
+      supplyPorInvestidor[l.investor]=(supplyPorInvestidor[l.investor]||0)+n(l.btc);
+    });
+    let faltaSaldo='';
+    Object.keys(supplyPorInvestidor).forEach(function(inv){
+      const tx=(state.data.contributions||[]).filter(function(t){return t.investor===inv});
+      const disponivel=calculatePosition(tx,n(state.data.market&&state.data.market.btcUsd)).qty;
+      if(supplyPorInvestidor[inv]>disponivel+1e-8){
+        faltaSaldo='Saldo insuficiente em '+inv+': disponível '+disponivel.toFixed(8)+' BTC, pedido '+supplyPorInvestidor[inv].toFixed(8)+' BTC.';
+      }
+    });
+    if(faltaSaldo){toast(faltaSaldo,'error');return}
     const rateEl=$('aaveRate'), rate=n(rateEl.value);
     const borrowedUsd=n($('aaveBorrowed').value);
     if(borrowedUsd>0&&!(rate>0)){
@@ -2694,6 +2721,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
       if(res&&res.aaveLoan)state.data.aaveLoan=res.aaveLoan;
       closeModal('aaveModal');
       renderAave();renderTrades();
+      await refreshData(false);
     }
     catch(e){toast(e.message,'error')}finally{btn.disabled=false;btn.textContent=old}
   }
@@ -4297,6 +4325,11 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   // Só entra aqui o que muda o USO: recurso novo, funcionalidade, regra de
   // cálculo. Ajuste de cor, botão, espaçamento e afins fica no CHANGELOG.
   const NOVIDADES=[
+    {v:'3.1.6',d:'10/12',t:'Correções do formulário e do grid Aave',b:[
+      'Cotação + US$ → BTC não é mais recalculado a cada dígito; o terceiro campo fica estável.',
+      'O par Saída para supply/Colateral Aave aparece no grid logo após salvar, sem esperar liquidação.',
+      'Saldo insuficiente é avisado na hora, com disponível e pedido, antes de chamar o servidor.',
+      'A origem escolhida é preservada no envio; conversão para saldo novo não volta com a origem antiga.']},
     {v:'3.1.5',d:'10/12',t:'Cálculo automático e PM no colateral',b:[
       'BTC, cotação e valor em US$ completam o terceiro campo automaticamente.',
       'Tirar das movimentações trava a cotação no preço médio atual e calcula o US$ por BTC × PM.',
