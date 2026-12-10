@@ -19,6 +19,15 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.1.16 · 10/12/2026 — Ajustes do card, grid e modal Aave
+
+- **Card**: “saldo alocado”, “empréstimo”, “vale hoje”; P&L grande; removidos net worth, custo total/mercado e nota da dívida.
+- **BTC card**: removidos “do saldo novo/saída para supply” e “valor de mercado do colateral”.
+- **Grid**: par com valor, preço, dólar, quantidade e % apenas; sem linha colorida; ações normais.
+- **Modal**: 5 cards na mesma linha (BTC, mercado, principal, dívida, taxa), adicionar aporte no topo, sem texto de ajuda.
+- **Lotes**: salvos travados; lápis ao lado do X libera edição; mais recentes primeiro.
+- **Mobile**: cards em 2 colunas, lotes reorganizados, botões de editar/excluir.
+
 ## 3.1.15 · 10/12/2026 — Custo total x valor de mercado
 
 - **Conta visível**: custo total dos lotes − valor de mercado = variação.
