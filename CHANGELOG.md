@@ -19,6 +19,13 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.1.9 · 10/12/2026 — Custo do Aave x valor de mercado
+
+- **Rótulos**: “Custo total dos lotes” no modal e “custo do supply” no card.
+- **Dívida**: “Principal emprestado” e “Dívida atual na Aave”.
+- **Aviso**: o custo dos lotes não é o valor de mercado da Aave.
+- **Dados**: a diferença de dívida continua sendo informada manualmente; novos empréstimos não são somados sozinhos.
+
 ## 3.1.8 · 10/12/2026 — Empréstimo Aave na movimentação
 
 - **Tag**: a entrada do par passa de `Colateral Aave` para `Empréstimo Aave`; linhas antigas são reconhecidas e exibidas com o novo nome.

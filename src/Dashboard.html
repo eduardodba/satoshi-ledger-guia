@@ -1398,13 +1398,13 @@
     <div class="av-modal-head"><h3 id="aaveModalTitle">Empréstimo Aave</h3><button class="close-btn" onclick="closeModal('aaveModal')">×</button></div>
     <div class="av-stats">
       <div class="av-stat"><span>BTC na operação</span><b id="aaveStatBtc">—</b></div>
-      <div class="av-stat"><span>Valor total</span><b id="aaveStatUsd">—</b></div>
-      <div class="av-stat"><span>Total emprestado / principal (US$)</span><input type="number" step="0.01" min="0" id="aaveBorrowed" placeholder="0,00"></div>
+      <div class="av-stat"><span>Custo total dos lotes (US$)</span><b id="aaveStatUsd">—</b></div>
+      <div class="av-stat"><span>Principal emprestado (US$)</span><input type="number" step="0.01" min="0" id="aaveBorrowed" placeholder="0,00"></div>
     </div>
     <div class="av-stats" style="padding-top:0">
-      <div class="av-stat"><span>Dívida real atual (US$)</span><input type="number" step="0.01" min="0" id="aaveDebtReal" placeholder="0,00"></div>
+      <div class="av-stat"><span>Dívida atual na Aave (US$)</span><input type="number" step="0.01" min="0" id="aaveDebtReal" placeholder="0,00"></div>
     </div>
-    <div class="form-help" style="margin:0 0 8px;font-size:9px">Digite o valor que aparece na Aave. Novos empréstimos não são somados automaticamente ao Total emprestado.</div>
+    <div class="form-help" style="margin:0 0 8px;font-size:9px">Digite a dívida atual que aparece na Aave. O custo total dos lotes não é o valor de mercado; novos empréstimos não são somados sozinhos ao principal.</div>
     <div id="aaveLots" class="av-list"></div>
     <div class="av-foot">
       <div class="av-rate-row"><label>Taxa da dívida APY</label><input type="number" step="0.01" min="0" id="aaveRate" placeholder="4,17" oninput="aaveRateEdited()"></div>
@@ -2374,7 +2374,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
           '<div class="av-v big '+(c.resultUsd>=0?'pos':'neg')+'">'+money(c.resultUsd,cur)+'</div>'+
           '<div class="av-slot"><div class="av-sub">'+(c.costUsd>0?((c.resultUsd/c.costUsd*100)>=0?'+':'')+(c.resultUsd/c.costUsd*100).toFixed(1).replace('.',',')+'% sobre o custo':'—')+'</div>'+
             '<div class="av-split">'+
-              '<div class="av-row"><i style="background:var(--blue)"></i><span>colocado (supply)</span><b>'+money(Math.max(0,c.costUsd-c.borrowed),cur)+'</b></div>'+
+              '<div class="av-row"><i style="background:var(--blue)"></i><span>custo do supply</span><b>'+money(Math.max(0,c.costUsd-c.borrowed),cur)+'</b></div>'+
               '<div class="av-row"><i style="background:var(--violet)"></i><span>emprestado</span><b>'+money(c.borrowed,cur)+'</b></div>'+
             '</div></div></div>'+
         '<div class="av-c"><div class="av-lb">BTC na operação '+q('Tudo o que está na lista é colateral (Supply). O Total emprestado é digitado no cadastro; o BTC comprado com o empréstimo é derivado dele pelo custo médio.')+'</div>'+
@@ -4333,6 +4333,10 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   // Só entra aqui o que muda o USO: recurso novo, funcionalidade, regra de
   // cálculo. Ajuste de cor, botão, espaçamento e afins fica no CHANGELOG.
   const NOVIDADES=[
+    {v:'3.1.9',d:'10/12',t:'Custo do Aave x valor de mercado',b:[
+      'O modal agora chama “Custo total dos lotes” e “custo do supply”, não “valor total”.',
+      'Os campos de dívida deixam claro: Principal emprestado e Dívida atual na Aave.',
+      'A Aave mostra o valor de mercado atual; o app mostra o custo dos lotes e a dívida informada.']},
     {v:'3.1.8',d:'10/12',t:'Empréstimo Aave na movimentação',b:[
       'A entrada do par agora aparece como Empréstimo Aave, não mais Colateral Aave.',
       'Lotes de saldo novo aparecem no histórico como Empréstimo Aave; seguem fora do saldo até a liquidação.',
