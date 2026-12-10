@@ -1,6 +1,6 @@
 # Bateria de testes — Satoshi Ledger
 
-**Versão alvo:** 3.1.12  
+**Versão alvo:** 3.1.13  
 **Última atualização:** 09/12/2026  
 **Tipo:** roteiro manual e semi-automatizado, para projeto de teste com dados fictícios.  
 **Estado:** documento de planejamento. Nenhum teste abaixo foi executado na criação deste arquivo.
@@ -165,7 +165,7 @@ Observações:
 |---|---|---|---|---|---|
 | T-1.01 | P0 | R | Cópia de teste | Copiar a planilha de produção para “Satoshi Ledger — TESTE”. Confirmar que o script está vinculado à cópia. | Produção intacta; cópia abre com os dados. |
 | T-1.02 | P0 | R | Backup inicial | Menu → Fazer backup agora. Abrir a pasta Backup. | Zip do dia criado; contém `dados.json`, `propriedades.json`, `planilha.xlsx` e código. |
-| T-1.03 | P0 | S | Versão e ambiente | Conferir `APP.VERSION`, web app e commit. | Versão `3.1.12`; link de teste; acesso “Somente eu”. |
+| T-1.03 | P0 | S | Versão e ambiente | Conferir `APP.VERSION`, web app e commit. | Versão `3.1.13`; link de teste; acesso “Somente eu”. |
 | T-1.04 | P0 | F | Abas obrigatórias | Conferir Aportes, Histórico Diário, Histórico Mensal, Moedas, IRPF, Aave Histórico, Execuções. | Todas existem; cabeçalhos legíveis; sem linhas quebradas. |
 | T-1.05 | P0 | F | Gatilhos | Abrir Configurações → Automações. Conferir a lista. | 7 jobs: Snapshot, Backup, DCA, Resumo semanal, Relatório mensal, Aave e Cotação do halving. |
 | T-1.06 | P0 | F | Gatilho do halving | Conferir o card “Cotação do halving”. | Agenda “A cada 15 min”; último status; sem botão “Executar agora”. |
@@ -1112,6 +1112,18 @@ Suspeita (arquivo/função):
 | T-47.03 | P0 | U | Modal | Abrir edição. | “Valor de mercado dos lotes”, não custo 7.864,60. |
 | T-47.04 | P0 | U | Carteira | Abrir edição. | Sem campo/botão de carteira on-chain. |
 | T-47.05 | P2 | U | Layout | Ver card Dívida/Liquidação. | Nota da dívida contida no card. |
+
+
+
+---
+
+## 48. Custo x mercado 3.1.13 — **NOVO**
+
+| ID | Pri. | Tipo | Cenário | Passos | Esperado |
+|---|---|---|---|---|---|
+| T-48.01 | P0 | D | Supply de carteira | 0,0553376 a PM 62.919,86. | Custo US$ 3.481,83; valor de mercado hoje aparece na variação. |
+| T-48.02 | P0 | D | Colateral Aave | Ver card. | Valor de mercado do colateral separado do custo do supply. |
+| T-48.03 | P0 | D | Empréstimo | Aave com LTV/health. | Usa cotação atual, não o PM. |
 
 
 ---

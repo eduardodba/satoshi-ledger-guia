@@ -2385,7 +2385,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
             '<div class="av-split">'+
               '<div class="av-row"><i style="background:var(--blue)"></i><span>supply (seu)</span><b>'+aaveQty_(c.supplyBtc,7)+'</b></div>'+
               '<div class="av-row"><i style="background:var(--violet)"></i><span>empréstimo</span><b>'+aaveQty_(c.bought,7)+'</b></div>'+
-            '</div><div class="av-sub" style="margin-top:6px">do saldo novo '+aaveQty_(c.supplyNovo,7)+' · saída para supply '+aaveQty_(c.supplyFromMov,7)+'</div></div></div>'+
+            '</div><div class="av-sub" style="margin-top:6px">do saldo novo '+aaveQty_(c.supplyNovo,7)+' · saída para supply '+aaveQty_(c.supplyFromMov,7)+'</div><div class="av-sub" style="margin-top:4px">valor de mercado do colateral <b>'+money(c.colUsd,cur)+'</b></div></div></div>'+
         '<div class="av-c"><div class="av-lb">Health factor '+q('Colateral vezes o limiar de liquidação dividido pela dívida. Abaixo de 1,00 a Aave pode liquidar.')+'</div>'+
           '<div class="av-v '+(hf>=1.5?'pos':(hf>=1?'amber':'neg'))+'">'+hfTxt+'</div>'+
           '<div class="av-slot"><div class="av-hf"><span class="liq"></span><span class="now" style="left:'+hfPct+'%"></span></div>'+
@@ -2488,7 +2488,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   }
 
   function aaveLotsHtml_(){
-    return '<div class="av-lot-head"><span>Data</span><span>BTC</span><span>Valor US$</span><span>Cotação US$</span><span>Investidor</span><span>Origem</span><span></span></div>'+
+    return '<div class="av-lot-head"><span>Data</span><span>BTC</span><span>Custo US$</span><span>Cotação US$</span><span>Investidor</span><span>Origem</span><span></span></div>'+
       '<div id="aaveLotsRows"></div>'+
       '<button type="button" class="av-add-row" onclick="addAaveLot()">+ Adicionar aporte</button>'+
       '<div class="av-sub" style="margin-top:6px">Origem “Tirar das movimentações”: a cotação usa o seu preço médio atual e fica travada.</div>';
@@ -2509,7 +2509,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     return '<div class="av-lot" data-id="'+esc(l.id||'')+'" data-pair="'+esc(l.supplyPairId||'')+'" data-source="'+source+'" data-saved="'+(saved?'1':'0')+'" data-edit1="'+edit1+'" data-edit2="'+edit2+'">'+
       '<label class="av-f"><span>Data</span><input type="date" data-f="date" value="'+esc(l.date||'')+'"'+locked+'></label>'+
       '<label class="av-f"><span>BTC</span><input type="number" step="0.0000001" min="0" inputmode="decimal" data-f="btc" placeholder="0,0000000" data-full="'+aaveFullBtc_(l.btc)+'" value="'+aaveFmtBtc_(l.btc)+'"'+locked+' oninput="aaveLotCalc(this,\'btc\')"></label>'+
-      '<label class="av-f"><span>Valor US$</span><input type="number" step="0.01" min="0" inputmode="decimal" data-f="usd" placeholder="0,00" value="'+aaveFmtUsd_(l.usd)+'"'+locked+' oninput="aaveLotCalc(this,\'usd\')"></label>'+
+      '<label class="av-f"><span>Custo US$</span><input type="number" step="0.01" min="0" inputmode="decimal" data-f="usd" placeholder="0,00" value="'+aaveFmtUsd_(l.usd)+'"'+locked+' oninput="aaveLotCalc(this,\'usd\')"></label>'+
       '<label class="av-f"><span>Cotação US$</span><input type="number" step="0.01" min="0" inputmode="decimal" data-f="price" placeholder="automática" value="'+aaveFmtUsd_(l.price)+'"'+locked+priceLocked+' oninput="aaveLotCalc(this,\'price\')"></label>'+
       '<label class="av-f"><span>Investidor</span><select data-f="investor" onchange="aaveInvestorChanged(this)"'+investorLocked+'>'+opts+'</select></label>'+
       '<label class="av-f"><span>Origem</span><select data-f="source" onchange="aaveSourceChanged(this)">'+sourceOpts+'</select></label>'+
@@ -4094,8 +4094,9 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
       if(t.isSupplyOut||t.isSupplyIn){
         const out=!!t.isSupplyOut, delta=n(t.quantity), valor=Math.abs(delta)*n(t.priceUsd);
         const v=variacaoVsHoje(t.priceUsd);
-        const varCell=v===null?'<span class="var-pill none">—</span>':`<span class="var-pill ${v>=0?'up':'down'}">${variacaoTexto(v)}</span>`;
-        return`<tr class="row-supply"><td>${fmtDate(t.date)}</td><td class="private">${esc(t.investor)}</td><td><span class="trade-badge ${out?'supply':'loan'}">${out?'Saída para supply':'Empréstimo Aave'}</span></td><td class="align-right private ${out?'negative':'positive'}">${out?'−':'+'}${money(valor,'USD')}</td><td class="align-right private">${money(t.priceUsd,'USD')}</td><td class="align-right fx-cell">${n(t.usdBrl)>0?'R$ '+n(t.usdBrl).toFixed(2).replace('.',','):'—'}</td><td class="align-right private ${delta>=0?'positive':'negative'}">${delta>=0?'+':''}${delta.toFixed(8)}</td><td class="align-right">${varCell}</td><td>${acoesPair(t)}</td></tr>`;
+        const hoje=v===null?null:valor*(1+v/100);
+        const varCell=(v===null?'<span class="var-pill none">—</span>':`<span class="var-pill ${v>=0?'up':'down'}">${variacaoTexto(v)}</span>${hoje!==null?'<div class="soft" style="font-size:8px;white-space:nowrap">hoje '+money(hoje,'USD')+'</div>':''}`);
+        return`<tr class="row-supply"><td>${fmtDate(t.date)}</td><td class="private">${esc(t.investor)}</td><td><span class="trade-badge ${out?'supply':'loan'}">${out?'Saída para supply':'Empréstimo Aave'}</span></td><td class="align-right private ${out?'negative':'positive'}" title="Custo pelo PM; o valor de mercado está na coluna de variação">${out?'−':'+'}${money(valor,'USD')}</td><td class="align-right private">${money(t.priceUsd,'USD')}</td><td class="align-right fx-cell">${n(t.usdBrl)>0?'R$ '+n(t.usdBrl).toFixed(2).replace('.',','):'—'}</td><td class="align-right private ${delta>=0?'positive':'negative'}">${delta>=0?'+':''}${delta.toFixed(8)}</td><td class="align-right">${varCell}</td><td>${acoesPair(t)}</td></tr>`;
       }
       if(coin){
         const delta=n(t.quantity),pos=delta>=0;
@@ -4123,7 +4124,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
         const fx=n(t.usdBrl), v=variacaoVsHoje(t.priceUsd);
         return`<div class="mv-row row-supply"><div class="mv-top"><span class="mv-date">${fmtDate(t.date)}</span><span class="trade-badge ${out?'supply':'loan'}">${out?'Saída para supply':'Empréstimo Aave'}</span><span class="mv-var ${delta>=0?'positive':'negative'}">${delta>=0?'+':'−'}${qtdCurta(delta)} BTC</span></div>
           <div class="mv-price">${money(t.priceUsd,'USD')}<span class="mv-per">/BTC</span>${fx>0?`<span class="mv-fx">· R$ ${fx.toFixed(2).replace('.',',')}</span>`:''}</div>
-          <div class="mv-sub"><span>${out?'−':'+'}${money(valor,'USD')}${v!==null?' <i>·</i> '+variacaoTexto(v):''}</span><span class="mv-acts">${acoesPair(t)}</span></div></div>`;
+          <div class="mv-sub"><span>${out?'−':'+'}${money(valor,'USD')}${v!==null?' <i>·</i> '+variacaoTexto(v)+(v!==null?' · hoje '+money(valor*(1+v/100),'USD'):''):''}</span><span class="mv-acts">${acoesPair(t)}</span></div></div>`;
       }
       if(coin){
         const delta=n(t.quantity),pos=delta>=0;
@@ -4349,6 +4350,10 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   // Só entra aqui o que muda o USO: recurso novo, funcionalidade, regra de
   // cálculo. Ajuste de cor, botão, espaçamento e afins fica no CHANGELOG.
   const NOVIDADES=[
+    {v:'3.1.13',d:'10/12',t:'Custo pelo PM x valor de mercado',b:[
+      'O lote e o grid mostram “Custo US$” pelo PM; a coluna de variação mostra o valor de mercado hoje.',
+      'O card do Aave mostra “valor de mercado do colateral”, separado do custo do supply.',
+      'Supply de carteira continua no PM; a Aave usa a cotação atual para LTV, health e quanto dá para emprestar.']},
     {v:'3.1.12',d:'10/12',t:'Grid do supply e valor de mercado',b:[
       'As linhas Saída para supply e Empréstimo Aave mostram valor, preço, dólar e variação.',
       'As ações voltaram a ser os botões normais de editar/excluir do empréstimo.',

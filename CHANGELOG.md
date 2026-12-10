@@ -19,6 +19,13 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.1.13 · 10/12/2026 — Custo pelo PM x valor de mercado
+
+- **Custo US$**: o valor do lote supply continua pelo PM e é o custo fiscal/contábil.
+- **Valor de mercado**: a coluna de variação mostra o valor atual; o card mostra “valor de mercado do colateral”.
+- **Aave**: LTV, health e limite de empréstimo usam a cotação atual; o custo do supply não muda.
+- **Supply de carteira**: transferência não é venda; não cria ganho/perda nem altera o PM.
+
 ## 3.1.12 · 10/12/2026 — Grid do supply e valor de mercado
 
 - **Grid do par**: Saída para supply e Empréstimo Aave mostram valor pago, preço/BTC, dólar, quantidade e variação.
