@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '3.1.7',
+  VERSION: '3.1.8',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -114,14 +114,14 @@ var CONTRIBUTION_ORIGIN = Object.freeze({
   COIN_ADJUSTMENT: 'Ajuste BTC',
   AAVE_SETTLEMENT: 'Liquidacao Aave',
   SUPPLY_OUT: 'Saida para supply',
-  SUPPLY_IN: 'Colateral Aave'
+  SUPPLY_IN: 'Empréstimo Aave'
 });
 
 /** Normaliza o texto da coluna Origem para um dos valores canônicos. Vazio => 'Novo'. */
 function normalizeOrigin_(value) {
   var str = String(value || '').trim().toLowerCase();
   if (str.indexOf('saida para supply') === 0 || str.indexOf('saída para supply') === 0) return CONTRIBUTION_ORIGIN.SUPPLY_OUT;
-  if (str.indexOf('colateral aave') === 0 || str.indexOf('entrada para supply') === 0) return CONTRIBUTION_ORIGIN.SUPPLY_IN;
+  if (str.indexOf('colateral aave') === 0 || str.indexOf('emprestimo aave') === 0 || str.indexOf('empréstimo aave') === 0 || str.indexOf('entrada para supply') === 0) return CONTRIBUTION_ORIGIN.SUPPLY_IN;
   if (str === 'especial' || str === 'special') return CONTRIBUTION_ORIGIN.CASH_SPECIAL;
   if (str === 'caixa' || str === 'cash') return CONTRIBUTION_ORIGIN.CASH;
   // Ajuste de moeda precisa ser testado antes do ajuste de caixa.
@@ -2467,7 +2467,7 @@ function readContributions_(ss) {
     var origin = normalizeOrigin_(originRaw);
     var lowOrigin = originRaw.toLowerCase();
     var supplyOut = lowOrigin.indexOf('saida para supply') === 0 || lowOrigin.indexOf('saída para supply') === 0;
-    var supplyIn = lowOrigin.indexOf('colateral aave') === 0 || lowOrigin.indexOf('entrada para supply') === 0;
+    var supplyIn = lowOrigin.indexOf('colateral aave') === 0 || lowOrigin.indexOf('emprestimo aave') === 0 || lowOrigin.indexOf('empréstimo aave') === 0 || lowOrigin.indexOf('entrada para supply') === 0;
     rows.push({
       row: index + 2,
       date: toIsoDate_(row[0]),

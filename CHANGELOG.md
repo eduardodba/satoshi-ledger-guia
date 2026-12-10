@@ -19,6 +19,13 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.1.8 · 10/12/2026 — Empréstimo Aave na movimentação
+
+- **Tag**: a entrada do par passa de `Colateral Aave` para `Empréstimo Aave`; linhas antigas são reconhecidas e exibidas com o novo nome.
+- **Saldo novo**: o lote aparece no histórico como `Empréstimo Aave`, sem entrar no saldo/PM até a liquidação.
+- **Dívida**: aviso visível no card e no modal de que a dívida real é a informada pelo usuário; novo empréstimo não é somado automaticamente.
+- **Aave**: total de BTC e diferença de dívida continuam sendo dados de conferência manual.
+
 ## 3.1.7 · 10/12/2026 — Editar empréstimo existente
 
 - **Supply editável**: data, BTC, valor e investidor de lotes salvos podem ser alterados; a cotação continua travada.
