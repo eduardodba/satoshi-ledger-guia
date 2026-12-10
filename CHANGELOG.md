@@ -19,6 +19,13 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.1.4 · 10/12/2026 — Correção do save do colateral
+
+- **ReferenceError `ss`**: `saveAaveLoan_` voltou a obter a planilha antes de criar o par de supply.
+- **Saldo insuficiente**: a validação roda antes de qualquer gravação e retorna disponível/pedido.
+- **Câmbio**: o par usa o último câmbio conhecido, sem busca de mercado durante o save.
+- **Teste**: 0,02 BTC cria o par; 0,05 BTC acima do saldo é bloqueado; conversões dos dois sentidos testadas.
+
 ## 3.1.3 · 10/12/2026 — Editar origem do colateral
 
 - **Origem editável**: lotes salvos podem alternar `Saldo novo` ↔ `Tirar das movimentações`.

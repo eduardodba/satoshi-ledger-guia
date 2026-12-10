@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '3.1.3',
+  VERSION: '3.1.4',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -1160,17 +1160,17 @@ function criarParSupplyAave_(ss, lot) {
   var investor = String(lot.investor || 'Principal').trim() || 'Principal';
   var btc = Math.abs(cleanNumber_(lot.btc));
   if (!(btc > 0)) throw new Error('Quantidade de colateral inválida.');
-  var market = getMarketSnapshot_();
-  var pos = calculatePosition_(todas.filter(function (c) { return c.investor === investor; }), market.btcUsd);
+  var price = cleanNumber_(lot.price);
+  if (!(price > 0)) price = cleanNumber_(lot.usd) > 0 ? cleanNumber_(lot.usd) / btc : 0;
+  if (!(price > 0)) throw new Error('Sem cotação para registrar o colateral.');
+  // Só a quantidade importa para validar o saldo; não busca mercado aqui.
+  var pos = calculatePosition_(todas.filter(function (c) { return c.investor === investor; }), price);
   if (btc > pos.quantityBtc + 1e-8) {
     throw new Error('Saldo insuficiente em ' + investor + ': disponível ' + pos.quantityBtc.toFixed(8) + ' BTC, pedido ' + btc.toFixed(8) + ' BTC.');
   }
   var date = String(lot.date || '').slice(0, 10);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) date = toIsoDate_(new Date());
-  var price = cleanNumber_(lot.price);
-  if (!(price > 0)) price = cleanNumber_(lot.usd) > 0 ? cleanNumber_(lot.usd) / btc : cleanNumber_(market.btcUsd);
-  if (!(price > 0)) throw new Error('Sem cotação para registrar o colateral.');
-  var dolar = cleanNumber_(cotacaoDolarDoDia_(date)) || cleanNumber_(market.usdBrl) || 1;
+  var dolar = cleanNumber_(getLastKnownFx_()) || 1;
   var sheet = ss.getSheetByName(APP.SHEETS.CONTRIBUTIONS);
   if (!sheet) throw new Error('Aba "Aportes" não encontrada.');
   var targetRow = sheet.getLastRow() + 1;
@@ -1205,6 +1205,7 @@ function removerParesDoEmprestimoAave_(ss, loan) {
 
 function saveAaveLoan_(payload) {
   payload = payload || {};
+  var ss = getSpreadsheet_();
 
   var lots = [];
   if (Object.prototype.toString.call(payload.lots) === '[object Array]') {

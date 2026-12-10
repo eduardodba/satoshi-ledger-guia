@@ -1,6 +1,6 @@
 # Bateria de testes — Satoshi Ledger
 
-**Versão alvo:** 3.1.3  
+**Versão alvo:** 3.1.4  
 **Última atualização:** 09/12/2026  
 **Tipo:** roteiro manual e semi-automatizado, para projeto de teste com dados fictícios.  
 **Estado:** documento de planejamento. Nenhum teste abaixo foi executado na criação deste arquivo.
@@ -165,7 +165,7 @@ Observações:
 |---|---|---|---|---|---|
 | T-1.01 | P0 | R | Cópia de teste | Copiar a planilha de produção para “Satoshi Ledger — TESTE”. Confirmar que o script está vinculado à cópia. | Produção intacta; cópia abre com os dados. |
 | T-1.02 | P0 | R | Backup inicial | Menu → Fazer backup agora. Abrir a pasta Backup. | Zip do dia criado; contém `dados.json`, `propriedades.json`, `planilha.xlsx` e código. |
-| T-1.03 | P0 | S | Versão e ambiente | Conferir `APP.VERSION`, web app e commit. | Versão `3.1.3`; link de teste; acesso “Somente eu”. |
+| T-1.03 | P0 | S | Versão e ambiente | Conferir `APP.VERSION`, web app e commit. | Versão `3.1.4`; link de teste; acesso “Somente eu”. |
 | T-1.04 | P0 | F | Abas obrigatórias | Conferir Aportes, Histórico Diário, Histórico Mensal, Moedas, IRPF, Aave Histórico, Execuções. | Todas existem; cabeçalhos legíveis; sem linhas quebradas. |
 | T-1.05 | P0 | F | Gatilhos | Abrir Configurações → Automações. Conferir a lista. | 7 jobs: Snapshot, Backup, DCA, Resumo semanal, Relatório mensal, Aave e Cotação do halving. |
 | T-1.06 | P0 | F | Gatilho do halving | Conferir o card “Cotação do halving”. | Agenda “A cada 15 min”; último status; sem botão “Executar agora”. |
@@ -990,6 +990,20 @@ Suspeita (arquivo/função):
 | T-38.03 | P0 | D | Insuficiente | Normal → movimentações acima do saldo. | Bloqueia; origem não persiste; nada gravado. |
 | T-38.04 | P0 | D | Quantidade de supply | Tentar editar BTC de lote supply. | Bloqueado; orientação de passar por saldo novo. |
 | T-38.05 | P1 | U | Reabrir modal | Lote salvo. | Origem editável; campos travados só enquanto supply. |
+
+
+
+---
+
+## 39. Save do colateral Aave 3.1.4 — **NOVO**
+
+| ID | Pri. | Tipo | Cenário | Passos | Esperado |
+|---|---|---|---|---|---|
+| T-39.01 | P0 | D | Salvar supply com saldo | 0,02 BTC “Tirar das movimentações”. | Par criado; saldo cai; empréstimo salvo. |
+| T-39.02 | P0 | D | Salvar acima do saldo | 0,05 BTC para saldo de 0,02. | Bloqueia com disponível/pedido; nada gravado. |
+| T-39.03 | P0 | D | Retry | Repetir salvamento do mesmo lote. | Não duplica lote nem par. |
+| T-39.04 | P0 | D | Saldo novo → supply | Lote salvo normal. | Par criado. |
+| T-39.05 | P0 | D | Supply → saldo novo | Lote salvo supply. | Par desfeito; saldo volta. |
 
 
 ---
