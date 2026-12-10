@@ -1,6 +1,6 @@
 # Bateria de testes — Satoshi Ledger
 
-**Versão alvo:** 3.1.1  
+**Versão alvo:** 3.1.2  
 **Última atualização:** 09/12/2026  
 **Tipo:** roteiro manual e semi-automatizado, para projeto de teste com dados fictícios.  
 **Estado:** documento de planejamento. Nenhum teste abaixo foi executado na criação deste arquivo.
@@ -165,7 +165,7 @@ Observações:
 |---|---|---|---|---|---|
 | T-1.01 | P0 | R | Cópia de teste | Copiar a planilha de produção para “Satoshi Ledger — TESTE”. Confirmar que o script está vinculado à cópia. | Produção intacta; cópia abre com os dados. |
 | T-1.02 | P0 | R | Backup inicial | Menu → Fazer backup agora. Abrir a pasta Backup. | Zip do dia criado; contém `dados.json`, `propriedades.json`, `planilha.xlsx` e código. |
-| T-1.03 | P0 | S | Versão e ambiente | Conferir `APP.VERSION`, web app e commit. | Versão `3.1.1`; link de teste; acesso “Somente eu”. |
+| T-1.03 | P0 | S | Versão e ambiente | Conferir `APP.VERSION`, web app e commit. | Versão `3.1.2`; link de teste; acesso “Somente eu”. |
 | T-1.04 | P0 | F | Abas obrigatórias | Conferir Aportes, Histórico Diário, Histórico Mensal, Moedas, IRPF, Aave Histórico, Execuções. | Todas existem; cabeçalhos legíveis; sem linhas quebradas. |
 | T-1.05 | P0 | F | Gatilhos | Abrir Configurações → Automações. Conferir a lista. | 7 jobs: Snapshot, Backup, DCA, Resumo semanal, Relatório mensal, Aave e Cotação do halving. |
 | T-1.06 | P0 | F | Gatilho do halving | Conferir o card “Cotação do halving”. | Agenda “A cada 15 min”; último status; sem botão “Executar agora”. |
@@ -964,6 +964,18 @@ Suspeita (arquivo/função):
 | T-36.03 | P0 | D | Lote salvo | Reabrir empréstimo. | Origem travada; supply com campos somente leitura; normal sem virar supply. |
 | T-36.04 | P0 | D | Liquidar sem registrar | Desmarcar registrar e liquidar supply. | Par desfeito; BTC volta; históricos reconstruídos. |
 | T-36.05 | P0 | D | Liquidar registrando | Marcar registrar. | Compra normal; par permanece como histórico. |
+
+
+
+---
+
+## 37. Restaurar supply órfão 3.1.2 — **NOVO**
+
+| ID | Pri. | Tipo | Cenário | Passos | Esperado |
+|---|---|---|---|---|---|
+| T-37.01 | P0 | D | Par sem empréstimo | Liquidar sem registrar na versão anterior e abrir o Aave vazio. | Botão “Restaurar colateral de supply”. |
+| T-37.02 | P0 | D | Restaurar | Confirmar. | Par removido; saldo volta; históricos reconstruídos. |
+| T-37.03 | P0 | D | Liquidação registrada | Par com compra AAVE_SETTLEMENT. | Botão preserva; mensagem “liquidação registrada”. |
 
 
 ---

@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '3.1.1',
+  VERSION: '3.1.2',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -1356,6 +1356,51 @@ function clearAaveLoan() {
     if (rebuildClear) { try { rebuildHistoriesFrom_(ssClear, rebuildClear); } catch (eRbClear) { console.warn('Rebuild clear supply: ' + eRbClear.message); } }
     try { CacheService.getScriptCache().remove(APP.CACHE.AUTO_STATUS); } catch (eCacheC) {}
     return { success: true, message: 'Empréstimo removido.', aaveLoan: null };
+  } finally { lock.releaseLock(); }
+}
+
+/**
+ * Restaura pares de supply que ficaram sem empréstimo (ex.: liquidação antiga
+ * sem registrar). Não toca em pares de uma liquidação registrada: nesse caso
+ * existe uma compra AAVE_SETTLEMENT com a mesma quantidade.
+ */
+function restaurarParesSupplyOrfaos() {
+  exigirDonoWeb_();
+  var lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    var ss = getSpreadsheet_();
+    if (getAaveLoan_(true)) throw new Error('Há um empréstimo cadastrado. Remova-o pelo Aave para desfazer os pares.');
+    var todas = readContributions_(ss);
+    var grupos = {};
+    todas.forEach(function (c) {
+      if (!(c.isSupplyOut || c.isSupplyIn)) return;
+      var m = String(c.originRaw || '').match(/#([A-Za-z0-9_-]+)/);
+      if (!m) return;
+      (grupos[m[1]] = grupos[m[1]] || []).push(c);
+    });
+    var removidos = 0, preservados = 0, rebuild = null;
+    Object.keys(grupos).forEach(function (pid) {
+      var rows = grupos[pid];
+      var out = rows.filter(function (c) { return c.isSupplyOut; })[0];
+      if (!out) { rows.forEach(function (c) { try { ss.getSheetByName(APP.SHEETS.CONTRIBUTIONS).deleteRow(c.row); removidos++; } catch (e) {} }); return; }
+      var btc = Math.abs(cleanNumber_(out.quantity));
+      var liquidado = todas.some(function (c) {
+        return c.origin === CONTRIBUTION_ORIGIN.AAVE_SETTLEMENT && c.quantity > 0 && Math.abs(c.quantity - btc) < 1e-8 && c.date >= out.date;
+      });
+      if (liquidado) { preservados++; return; }
+      if (!rebuild || out.date < rebuild) rebuild = out.date;
+      var sheet = ss.getSheetByName(APP.SHEETS.CONTRIBUTIONS);
+      rows.sort(function (a, b) { return b.row - a.row; }).forEach(function (c) { try { sheet.deleteRow(c.row); removidos++; } catch (e) { throw e; } });
+    });
+    if (rebuild) { try { rebuildHistoriesFrom_(ss, rebuild); } catch (eRbOrf) { console.warn('Rebuild orfaos: ' + eRbOrf.message); } }
+    try { CacheService.getScriptCache().remove(APP.CACHE.AUTO_STATUS); } catch (eCacheOrf) {}
+    return {
+      success: true,
+      removidos: removidos,
+      preservados: preservados,
+      message: removidos ? (removidos + ' linha(s) de supply restaurada(s).') : (preservados ? 'Os pares encontrados pertencem a uma liquidação registrada; nada foi alterado.' : 'Nenhum par de supply órfão encontrado.')
+    };
   } finally { lock.releaseLock(); }
 }
 

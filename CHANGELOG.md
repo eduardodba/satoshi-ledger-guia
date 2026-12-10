@@ -19,6 +19,12 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.1.2 · 10/12/2026 — Restaurar supply órfão
+
+- **Card vazio do Aave**: botão “Restaurar colateral de supply” quando existe par sem empréstimo.
+- **Segurança**: pares de uma liquidação registrada são preservados, pois há compra AAVE_SETTLEMENT correspondente.
+- **Efeito**: remove as duas linhas do par, devolve o BTC e reconstrói os históricos.
+
 ## 3.1.1 · 10/12/2026 — Correções do colateral Aave
 
 - **Origem/Investidor**: lote novo volta a permitir selecionar “Tirar das movimentações” e o investidor; a trava é só para lotes já salvos.

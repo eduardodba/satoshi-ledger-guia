@@ -2312,6 +2312,23 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   }
   function aaveCur_(){return state.currency}
 
+  function restaurarSupplyOrfao(){
+    $('confirmTitle').textContent='Restaurar colateral de supply?';
+    $('confirmText').textContent='Remove o par Saída para supply/Colateral Aave que ficou sem empréstimo e devolve o BTC às movimentações. Pares de uma liquidação registrada são preservados.';
+    $('confirmDeleteBtn').textContent='Restaurar';
+    openModal('confirmModal');
+    $('confirmDeleteBtn').onclick=async()=>{
+      const btn=$('confirmDeleteBtn');btn.disabled=true;
+      try{
+        const r=await gas('restaurarParesSupplyOrfaos');
+        toast(r.message||'Pares restaurados.');
+        closeModal('confirmModal');
+        refreshData();
+      }catch(e){toast(e.message,'error')}
+      finally{btn.disabled=false;btn.textContent='Restaurar'}
+    };
+  }
+
   function renderAave(){
     const sec=$('aave'),el=$('aaveBody');if(!el)return;
     if(sec)sec.classList.remove('hidden');
@@ -2328,7 +2345,8 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
         return;
       }
       if(sec)sec.classList.remove('hidden');
-      el.innerHTML='<article class="card av-empty"><div class="av-empty-tx"><strong>Empréstimo Aave <button type="button" class="aave-help-btn" onclick="openAaveHelp()" title="Como funciona o empréstimo" aria-label="Como funciona o empréstimo">?</button></strong><span>Tudo o que está na Aave é colateral. Informe cada aporte com data, BTC, valor em US$ e escolha a origem: Saldo novo ou Tirar das movimentações. O resto é calculado.</span></div><button class="soft-btn" onclick="openAaveModal()">Cadastrar empréstimo</button></article>';
+      const orfaos=(state.data.contributions||[]).some(function(t){return t.isSupplyOut===true});
+      el.innerHTML='<article class="card av-empty"><div class="av-empty-tx"><strong>Empréstimo Aave <button type="button" class="aave-help-btn" onclick="openAaveHelp()" title="Como funciona o empréstimo" aria-label="Como funciona o empréstimo">?</button></strong><span>Tudo o que está na Aave é colateral. Informe cada aporte com data, BTC, valor em US$ e escolha a origem: Saldo novo ou Tirar das movimentações. O resto é calculado.</span></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="soft-btn" onclick="openAaveModal()">Cadastrar empréstimo</button>'+(orfaos?'<button class="soft-btn" onclick="restaurarSupplyOrfao()">Restaurar colateral de supply</button>':'')+'</div></article>';
       return;
     }
     const q=t=>'<span class="av-q" data-tip="'+t+'" onclick="aaveTip(event,this)">?</span>';
@@ -4223,6 +4241,9 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   // Só entra aqui o que muda o USO: recurso novo, funcionalidade, regra de
   // cálculo. Ajuste de cor, botão, espaçamento e afins fica no CHANGELOG.
   const NOVIDADES=[
+    {v:'3.1.2',d:'10/12',t:'Restaurar supply órfão',b:[
+      'Se um par Saída para supply/Colateral Aave ficou sem empréstimo, o card vazio permite restaurar.',
+      'Pares de uma liquidação registrada são preservados (há compra de liquidação correspondente).']},
     {v:'3.1.1',d:'10/12',t:'Correções do colateral Aave',b:[
       'O seletor Origem e o Investidor voltaram a funcionar em lotes novos; só lotes salvos ficam travados.',
       'Liquidar com “registrar” desmarcado desfaz o par de supply e devolve o BTC às movimentações.',
