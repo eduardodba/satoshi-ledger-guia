@@ -910,7 +910,7 @@
     .av-bar .mk{position:absolute;top:-3px;bottom:-3px;width:2px;border-radius:2px;background:var(--red)}
     .av-hf{height:6px;border-radius:99px;position:relative;background:linear-gradient(90deg,rgba(251,100,118,.85) 0 28%,rgba(245,158,11,.85) 42%,rgba(32,201,151,.75) 62%,rgba(32,201,151,.45) 100%)}
     .av-hf .liq{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--text);border-radius:2px;left:33.3%}
-    .av-hg{width:100%;max-width:170px;margin:0 auto}.av-hg svg{display:block;width:100%;height:auto;overflow:visible}.av-hg-track{fill:none;stroke:var(--surface-3);stroke-width:12;stroke-linecap:round}.av-hg-fill{fill:none;stroke:url(#avHealthGrad);stroke-width:12;stroke-linecap:round;filter:drop-shadow(0 0 5px rgba(32,201,151,.25));transition:stroke-dashoffset 1.2s cubic-bezier(.22,1,.36,1)}.av-hg-labels{display:flex;justify-content:space-between;font-size:8px;color:var(--soft);margin-top:-8px;padding:0 4px}
+    .av-c-gauge{grid-template-rows:12px auto!important}.av-hg{position:relative;width:100%;max-width:170px;margin:0 auto}.av-hg-center{position:absolute;left:0;right:0;bottom:19px;text-align:center;pointer-events:none}.av-hg-value{font-size:24px;font-weight:800;line-height:1;letter-spacing:-.8px;font-variant-numeric:tabular-nums}.av-hg-value.pos{color:var(--green)}.av-hg-value.amber{color:var(--btc)}.av-hg-value.neg{color:var(--red)}.av-hg svg{display:block;width:100%;height:auto;overflow:visible}.av-hg-track{fill:none;stroke:var(--surface-3);stroke-width:12;stroke-linecap:round}.av-hg-fill{fill:none;stroke:url(#avHealthGrad);stroke-width:12;stroke-linecap:round;filter:drop-shadow(0 0 5px rgba(32,201,151,.25));transition:stroke-dashoffset 1.2s cubic-bezier(.22,1,.36,1)}.av-hg-labels{display:flex;justify-content:space-between;font-size:8px;color:var(--soft);margin-top:-8px;padding:0 4px}
     .av-hf .now{position:absolute;top:-6px;bottom:-6px;width:3px;background:var(--text);border-radius:3px;box-shadow:0 0 0 3px rgba(127,127,127,.22)}
     .av-hfleg{position:relative;height:11px;font-size:8px;color:var(--soft);margin-top:6px}
     .av-hfleg span{position:absolute;transform:translateX(-50%)}
@@ -2358,6 +2358,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     const hfTxt=hf>0?hf.toFixed(2).replace('.',','):'—';
     const hfPct=Math.max(1.5,Math.min(100,(hf/3)*100));
     const hgPct=Math.max(0,Math.min(100,((hf-1)/2)*100));
+    const ltvPct=Math.max(0,Math.min(100,(c.ltv/(c.thr||85))*100));
     const axis=(Math.max(price,paid)*1.15)||1;
     const P=v=>Math.max(1.5,Math.min(100,(n(v)/axis)*100));
     const liqPct=P(c.liqPrice),nowPct=P(price),paidPct=P(paid);
@@ -2388,12 +2389,10 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
               '<div class="av-row"><i style="background:var(--blue)"></i><span>colateral próprio</span><b>'+aaveQty_(c.supplyBtc,7)+'</b></div>'+
               '<div class="av-row"><i style="background:var(--violet)"></i><span>parte financiada</span><b>'+aaveQty_(c.bought,7)+'</b></div>'+
             '</div></div></div>'+
-        '<div class="av-c"><div class="av-lb">Health factor '+q('Colateral vezes o limiar de liquidação dividido pela dívida. Abaixo de 1,00 a Aave pode liquidar.')+'</div>'+
-          '<div class="av-v '+(hf>=1.5?'pos':(hf>=1?'amber':'neg'))+'">'+hfTxt+'</div>'+
-          '<div class="av-slot"><div class="av-hg"><svg viewBox="0 0 200 118" aria-hidden="true"><defs><linearGradient id="avHealthGrad" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fb6476"/><stop offset=".55" stop-color="#f59e0b"/><stop offset="1" stop-color="#20c997"/></linearGradient></defs><path class="av-hg-track" d="M20 100 A80 80 0 0 1 180 100"/><path class="av-hg-fill" style="stroke-dasharray:251;stroke-dashoffset:'+(251-251*hgPct/100)+'" d="M20 100 A80 80 0 0 1 180 100"/></svg><div class="av-hg-labels"><span>1,00</span><span>3,00</span></div></div></div></div>'+
-        '<div class="av-c"><div class="av-lb">LTV '+q('Dívida dividida pelo valor do colateral. O limite é 81% e a liquidação começa em 85%.')+'</div>'+
-          '<div class="av-v amber">'+c.ltv.toFixed(2).replace('.',',')+'%</div>'+
-          '<div class="av-slot"><div class="av-pre"><div class="av-bar"><i style="width:'+Math.min(100,c.ltv)+'%"></i><span class="mk" style="left:'+c.thr+'%"></span></div></div>'+
+        '<div class="av-c av-c-gauge"><div class="av-lb">Health factor '+q('Colateral vezes o limiar de liquidação dividido pela dívida. Abaixo de 1,00 a Aave pode liquidar.')+'</div>'+
+          '<div class="av-slot"><div class="av-hg"><svg viewBox="0 0 200 118" aria-hidden="true"><defs><linearGradient id="avHealthGrad" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fb6476"/><stop offset=".55" stop-color="#f59e0b"/><stop offset="1" stop-color="#20c997"/></linearGradient></defs><path class="av-hg-track" d="M20 100 A80 80 0 0 1 180 100"/><path class="av-hg-fill" style="stroke-dasharray:251;stroke-dashoffset:'+(251-251*hgPct/100)+'" d="M20 100 A80 80 0 0 1 180 100"/></svg><div class="av-hg-center"><div class="av-hg-value '+(hf>=1.5?'pos':(hf>=1?'amber':'neg'))+'">'+hfTxt+'</div></div><div class="av-hg-labels"><span>1,00</span><span>3,00</span></div></div></div></div>'+
+        '<div class="av-c av-c-gauge"><div class="av-lb">LTV '+q('Dívida dividida pelo valor do colateral. O limite é 81% e a liquidação começa em 85%.')+'</div>'+
+          '<div class="av-slot"><div class="av-hg"><svg viewBox="0 0 200 118" aria-hidden="true"><defs><linearGradient id="avLtvGrad" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f59e0b"/><stop offset="1" stop-color="#fbbf24"/></linearGradient></defs><path class="av-hg-track" d="M20 100 A80 80 0 0 1 180 100"/><path class="av-hg-fill" style="stroke:url(#avLtvGrad);stroke-dasharray:251;stroke-dashoffset:'+(251-251*ltvPct/100)+'" d="M20 100 A80 80 0 0 1 180 100"/></svg><div class="av-hg-center"><div class="av-hg-value amber">'+c.ltv.toFixed(2).replace('.',',')+'%</div></div><div class="av-hg-labels"><span>0%</span><span>'+c.thr.toFixed(0)+'%</span></div></div>'+
             '<div class="av-split"><div class="av-sub">limite <b>'+n(c.loan.ltvMax).toFixed(0)+'%</b> · liq. <b>'+c.thr.toFixed(0)+'%</b></div>'+
             '<div class="av-sub" style="white-space:normal">uso do poder <b>'+n(c.usoPoder).toFixed(1).replace('.',',')+'%</b></div></div></div></div>'+
         '<div class="av-c"><div class="av-lb">Dívida estimada '+q('Dívida real calibrada por você + juros acumulados pela coleta horária da taxa pública USDT da Aave. Coleta: '+coletaTxt+'. Conferida: '+conferidaTxt+'.')+'</div>'+
@@ -4394,6 +4393,10 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   // Só entra aqui o que muda o USO: recurso novo, funcionalidade, regra de
   // cálculo. Ajuste de cor, botão, espaçamento e afins fica no CHANGELOG.
   const NOVIDADES=[
+    {v:'3.1.20',d:'10/12',t:'Gauge com valor dentro e LTV',b:[
+      'Health factor agora mostra 2,28 dentro do arco, como a meta.',
+      'LTV também virou um gauge semicircular com o valor dentro.',
+      'As labels 1,00/3,00 e 0%/85% ficam nas pontas do arco.']},
     {v:'3.1.19',d:'10/12',t:'Health gauge e card alinhado',b:[
       'Barra do health factor virou um velocímetro: perto de 1 vermelho, perto de 3 verde.',
       'Dados inferiores dos cards alinhados, com a mesma linha do P&L.',

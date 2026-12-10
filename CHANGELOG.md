@@ -19,6 +19,13 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.1.20 · 10/12/2026 — Gauge com valor dentro e LTV
+
+- **Health**: valor atual dentro do arco, no estilo da meta.
+- **LTV**: gauge semicircular próprio, valor dentro e labels 0%/85%.
+- **Cores**: health verde/âmbar/vermelho; LTV âmbar.
+- **Sem duplicar**: removido o valor grande acima dos gauges.
+
 ## 3.1.19 · 10/12/2026 — Health gauge e alinhamento
 
 - **Health factor**: barra horizontal substituída por velocímetro; 1 vermelho, 3 verde.

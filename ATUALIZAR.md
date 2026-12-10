@@ -28,11 +28,11 @@ Pronto. O selo no topo do dashboard passa a mostrar a versão nova.
 ## 1. Descubra a sua versão
 
 Abra o dashboard: no topo, ao lado da marca, há um **selo com a versão**
-(ex.: `v3.1.19`).
+(ex.: `v3.1.20`).
 
 | O que você vê | O que significa |
 |---|---|
-| `v3.1.19` (ou a mais recente) | já está atualizado |
+| `v3.1.20` (ou a mais recente) | já está atualizado |
 | `v2.39` até `v2.74` | está nas últimas: pode usar a **atualização cirúrgica** (passo 4) |
 | Versão anterior à `2.39` | **substitua todos os arquivos** (passo 2) |
 | **Nenhum selo** | versão bem antiga: **substitua todos os arquivos** (passo 2) |
@@ -93,6 +93,7 @@ versão, substitua **somente** os arquivos listados:
 
 | Versão | Arquivos | O que entrou |
 |---|---|---|
+| **3.1.20** | `Dashboard.html` | gauge com valor dentro e LTV em velocímetro |
 | **3.1.19** | `Dashboard.html` | health gauge, dados alinhados, Saldo existente e fontes |
 | **3.1.18** | `Dashboard.html` | filtro de operações por tags reais e Aave |
 | **3.1.17** | `Code.gs` · `Dashboard.html` | ordem por cadastro, alinhamento e cores do Aave |
@@ -245,9 +246,9 @@ npx clasp push
 ```bash
 git remote add upstream https://github.com/eduardodba/satoshi-ledger-guia.git   # 1ª vez
 git fetch upstream --tags
-git diff --stat v3.1.18 v3.1.19                       # veja o que mudou
+git diff --stat v3.1.19 v3.1.20                       # veja o que mudou
 git checkout v3.1.16 -- src/Dashboard.html # aplique só o que mudou
-git add -A && git commit -m "chore: atualiza para v3.1.19"
+git add -A && git commit -m "chore: atualiza para v3.1.20"
 git push
 ```
 
