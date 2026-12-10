@@ -19,6 +19,13 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.1.14 · 10/12/2026 — Preço da Aave no card
+
+- **Oráculo Aave**: o card usa o preço do WBTC do oráculo Aave V3, o mesmo do app da Aave.
+- **Valor de mercado**: colateral, P&L, net worth e liquidação batem com a Aave.
+- **Dashboard**: as demais áreas continuam com a cotação de mercado.
+- **Rótulos**: “colateral próprio” e “parte financiada” no lugar de “supply (seu)” e “emprestado”; “uso do poder” ao lado do LTV.
+
 ## 3.1.13 · 10/12/2026 — Custo pelo PM x valor de mercado
 
 - **Custo US$**: o valor do lote supply continua pelo PM e é o custo fiscal/contábil.

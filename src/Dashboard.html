@@ -2291,7 +2291,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   function aaveCalc_(){
     const loan=aaveLoanForInvestor_();
     if(!loan)return null;
-    const m=state.data.market||{},price=n(m.btcUsd),fx=n(m.usdBrl)||1;
+    const m=state.data.market||{},am=state.data.aaveMarket||{},price=n(am.btcUsd)||n(m.btcUsd),fx=n(m.usdBrl)||1;
     const lots=aaveLots_(loan);
     const totalBtc=lots.reduce((a,l)=>a+l.btc,0);
     const supplyFromMov=lots.filter(l=>l.source==='supply').reduce((a,l)=>a+l.btc,0);
@@ -2311,7 +2311,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     const juros=Math.max(0,debt-borrowed), varCol=colUsd-costUsd;
     return {loan,price,fx,lots,col:totalBtc,off:0,totalBtc,totalUsd:colUsd,supplyBtc,supplyFromMov,supplyNovo,loanBtc,debt,rate,paid,thr,bought,colUsd,boughtUsd:colUsd,borrowed,costUsd,juros,varCol,buyPrice,
       debtCalibratedUsd:n(loan.debtCalibratedUsd),debtCalibratedAt:loan.debtCalibratedAt||'',lastAccrualAt:loan.lastAccrualAt||'',debtSource:loan.debtSource||'',
-      resultUsd:varCol-juros,ltv:colUsd>0?(debt/colUsd)*100:0,liqPrice,drop,jurosMes:debt*rate/100/12};
+      resultUsd:varCol-juros,ltv:colUsd>0?(debt/colUsd)*100:0,liqPrice,drop,jurosMes:debt*rate/100/12,usoPoder:colUsd>0?(debt/(colUsd*((n(loan.ltvMax)||81)/100)))*100:0};
   }
   function aaveCur_(){return state.currency}
 
@@ -2376,15 +2376,15 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
           '<div class="av-v big '+(c.resultUsd>=0?'pos':'neg')+'">'+money(c.resultUsd,cur)+'</div>'+
           '<div class="av-slot"><div class="av-sub">'+(c.costUsd>0?((c.resultUsd/c.costUsd*100)>=0?'+':'')+(c.resultUsd/c.costUsd*100).toFixed(1).replace('.',',')+'% sobre o custo':'—')+'</div>'+
             '<div class="av-split">'+
-              '<div class="av-row"><i style="background:var(--blue)"></i><span>custo do supply</span><b>'+money(Math.max(0,c.costUsd-c.borrowed),cur)+'</b></div>'+
-              '<div class="av-row"><i style="background:var(--violet)"></i><span>emprestado</span><b>'+money(c.borrowed,cur)+'</b></div>'+
+              '<div class="av-row"><i style="background:var(--blue)"></i><span>custo do colateral próprio</span><b>'+money(Math.max(0,c.costUsd-c.borrowed),cur)+'</b></div>'+
+              '<div class="av-row"><i style="background:var(--violet)"></i><span>parte financiada</span><b>'+money(c.borrowed,cur)+'</b></div>'+
             '</div><div class="av-sub" style="margin-top:6px;white-space:normal;overflow-wrap:anywhere">valor líquido atual (colateral − dívida) <b>'+money(c.colUsd-c.debt,cur)+'</b></div></div></div>'+
         '<div class="av-c"><div class="av-lb">BTC na operação '+q('Tudo o que está na lista é colateral (Supply). O Total emprestado é digitado no cadastro; o BTC comprado com o empréstimo é derivado dele pelo custo médio.')+'</div>'+
           '<div class="av-v">'+aaveQty_(c.totalBtc,7)+'<span class="u">BTC</span></div>'+
           '<div class="av-slot"><div class="av-sub">PM <b>'+aavePrice_(c.totalBtc>0?c.costUsd/c.totalBtc:paid)+'</b></div>'+
             '<div class="av-split">'+
-              '<div class="av-row"><i style="background:var(--blue)"></i><span>supply (seu)</span><b>'+aaveQty_(c.supplyBtc,7)+'</b></div>'+
-              '<div class="av-row"><i style="background:var(--violet)"></i><span>empréstimo</span><b>'+aaveQty_(c.bought,7)+'</b></div>'+
+              '<div class="av-row"><i style="background:var(--blue)"></i><span>colateral próprio</span><b>'+aaveQty_(c.supplyBtc,7)+'</b></div>'+
+              '<div class="av-row"><i style="background:var(--violet)"></i><span>parte financiada</span><b>'+aaveQty_(c.bought,7)+'</b></div>'+
             '</div><div class="av-sub" style="margin-top:6px">do saldo novo '+aaveQty_(c.supplyNovo,7)+' · saída para supply '+aaveQty_(c.supplyFromMov,7)+'</div><div class="av-sub" style="margin-top:4px">valor de mercado do colateral <b>'+money(c.colUsd,cur)+'</b></div></div></div>'+
         '<div class="av-c"><div class="av-lb">Health factor '+q('Colateral vezes o limiar de liquidação dividido pela dívida. Abaixo de 1,00 a Aave pode liquidar.')+'</div>'+
           '<div class="av-v '+(hf>=1.5?'pos':(hf>=1?'amber':'neg'))+'">'+hfTxt+'</div>'+
@@ -2393,7 +2393,8 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
         '<div class="av-c"><div class="av-lb">LTV '+q('Dívida dividida pelo valor do colateral. O limite é 81% e a liquidação começa em 85%.')+'</div>'+
           '<div class="av-v amber">'+c.ltv.toFixed(2).replace('.',',')+'%</div>'+
           '<div class="av-slot"><div class="av-bar"><i style="width:'+Math.min(100,c.ltv)+'%"></i><span class="mk" style="left:'+c.thr+'%"></span></div>'+
-            '<div class="av-sub" style="margin-top:7px">limite <b>'+n(c.loan.ltvMax).toFixed(0)+'%</b> · liq. <b>'+c.thr.toFixed(0)+'%</b></div></div></div>'+
+            '<div class="av-sub" style="margin-top:7px">limite <b>'+n(c.loan.ltvMax).toFixed(0)+'%</b> · liq. <b>'+c.thr.toFixed(0)+'%</b></div>'+
+            '<div class="av-sub" style="margin-top:4px;white-space:normal">uso do poder <b>'+n(c.usoPoder).toFixed(1).replace('.',',')+'%</b></div></div></div>'+
         '<div class="av-c"><div class="av-lb">Dívida estimada '+q('Dívida real calibrada por você + juros acumulados pela coleta horária da taxa pública USDT da Aave. Coleta: '+coletaTxt+'. Conferida: '+conferidaTxt+'.')+'</div>'+
           '<div class="av-v">'+aaveQty_(c.debt,2)+'</div>'+
           '<div class="av-slot"><div class="av-sub">USDT · <b>'+money(c.debt,cur)+'</b></div>'+
@@ -2594,7 +2595,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   function aaveRecalcForm(){
     const lots=aaveFormLots_().filter(l=>l.btc>0&&l.usd>0);
     const totalBtc=lots.reduce((a,l)=>a+l.btc,0);
-    const marketUsd=totalBtc*n(state.data.market&&state.data.market.btcUsd);
+    const marketUsd=totalBtc*(n(state.data.aaveMarket&&state.data.aaveMarket.btcUsd)||n(state.data.market&&state.data.market.btcUsd));
     const tem=lots.length>0;
     if($('aaveStatBtc'))$('aaveStatBtc').textContent=tem?aaveQty_(totalBtc,7):'—';
     if($('aaveStatUsd'))$('aaveStatUsd').textContent=tem?aaveMoney2_(marketUsd):'—';
@@ -4093,8 +4094,9 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
       const adj=isAdjustment(t), coin=isCoinAdjustment(t), buy=n(t.amountUsd)>=0;
       if(t.isSupplyOut||t.isSupplyIn){
         const out=!!t.isSupplyOut, delta=n(t.quantity), valor=Math.abs(delta)*n(t.priceUsd);
-        const v=variacaoVsHoje(t.priceUsd);
-        const hoje=v===null?null:valor*(1+v/100);
+        const aavePrice=n(state.data.aaveMarket&&state.data.aaveMarket.btcUsd)||n(state.data.market&&state.data.market.btcUsd);
+        const v=t.priceUsd>0&&aavePrice>0?(aavePrice/t.priceUsd-1)*100:null;
+        const hoje=aavePrice>0?Math.abs(delta)*aavePrice:null;
         const varCell=(v===null?'<span class="var-pill none">—</span>':`<span class="var-pill ${v>=0?'up':'down'}">${variacaoTexto(v)}</span>${hoje!==null?'<div class="soft" style="font-size:8px;white-space:nowrap">hoje '+money(hoje,'USD')+'</div>':''}`);
         return`<tr class="row-supply"><td>${fmtDate(t.date)}</td><td class="private">${esc(t.investor)}</td><td><span class="trade-badge ${out?'supply':'loan'}">${out?'Saída para supply':'Empréstimo Aave'}</span></td><td class="align-right private ${out?'negative':'positive'}" title="Custo pelo PM; o valor de mercado está na coluna de variação">${out?'−':'+'}${money(valor,'USD')}</td><td class="align-right private">${money(t.priceUsd,'USD')}</td><td class="align-right fx-cell">${n(t.usdBrl)>0?'R$ '+n(t.usdBrl).toFixed(2).replace('.',','):'—'}</td><td class="align-right private ${delta>=0?'positive':'negative'}">${delta>=0?'+':''}${delta.toFixed(8)}</td><td class="align-right">${varCell}</td><td>${acoesPair(t)}</td></tr>`;
       }
@@ -4350,6 +4352,10 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   // Só entra aqui o que muda o USO: recurso novo, funcionalidade, regra de
   // cálculo. Ajuste de cor, botão, espaçamento e afins fica no CHANGELOG.
   const NOVIDADES=[
+    {v:'3.1.14',d:'10/12',t:'Preço da Aave no card',b:[
+      'O card do Aave usa o preço do oráculo da Aave, igual ao app da Aave.',
+      'O valor de mercado do colateral, o P&L, o net worth e a liquidação passam a bater com a Aave.',
+      'O resto do dashboard continua usando a cotação de mercado.']},
     {v:'3.1.13',d:'10/12',t:'Custo pelo PM x valor de mercado',b:[
       'O lote e o grid mostram “Custo US$” pelo PM; a coluna de variação mostra o valor de mercado hoje.',
       'O card do Aave mostra “valor de mercado do colateral”, separado do custo do supply.',

@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '3.1.13',
+  VERSION: '3.1.14',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -874,6 +874,8 @@ var AAVE_LIMITS = Object.freeze({ MAX_BTC: 20999999, MAX_USD: 1e12, MAX_RATE: 10
 var AAVE_MARKET = Object.freeze({
   POOL: '0x87870Bca3F3fD6335C3F4ce8392D69350B4fA4E2',
   USDT: '0xdAC17F958D2ee523a2206206994597C13D831ec7',
+  WBTC: '0x2260FAC5E5542a773Aa44fBCfeDf7C193bc2C599',
+  ORACLE: '0x54586bE62E3c3580375aE3723C145253060Ca0C2',
   RPCS: [
     'https://ethereum-rpc.publicnode.com',
     'https://eth.llamarpc.com',
@@ -1662,6 +1664,36 @@ function settleAaveLoan(payload) {
  * Se todos os nós públicos falharem, devolve ok:false e o dashboard deixa a
  * taxa para digitar.
  */
+/** Preço do WBTC no oráculo da Aave V3 (o mesmo usado no app da Aave). */
+function getAaveWbtcPrice_(fallback) {
+  var cache = CacheService.getScriptCache();
+  var chave = 'AAVE_WBTC_PRICE_V1';
+  var salvo = cache.get(chave);
+  if (salvo) return Number(salvo) || Number(fallback) || 0;
+  var asset = AAVE_MARKET.WBTC.replace(/^0x/i, '').toLowerCase();
+  var data = '0xb3596f07' + ('000000000000000000000000' + asset).slice(-64);
+  var body = JSON.stringify({
+    jsonrpc: '2.0', id: 1, method: 'eth_call',
+    params: [{ to: AAVE_MARKET.ORACLE, data: data }, 'latest']
+  });
+  for (var i = 0; i < AAVE_MARKET.RPCS.length; i++) {
+    try {
+      var resp = UrlFetchApp.fetch(AAVE_MARKET.RPCS[i], {
+        method: 'post', contentType: 'application/json', payload: body, muteHttpExceptions: true
+      });
+      if (resp.getResponseCode() !== 200) continue;
+      var json = JSON.parse(resp.getContentText());
+      if (!json || !json.result || json.result.length < 3) continue;
+      var price = parseInt(json.result.slice(2), 16) / 1e8;
+      if (price > 1000 && price < 10000000) {
+        cache.put(chave, String(price), 900);
+        return price;
+      }
+    } catch (e) { /* tenta o próximo RPC */ }
+  }
+  return Number(fallback) || 0;
+}
+
 function getAaveUsdtRate() {
   exigirDonoWeb_();
   return getAaveUsdtRate_();
@@ -2413,6 +2445,7 @@ function getDashboardData() {
   garantirTriggerMonitor_();
   var ss = getSpreadsheet_();
   var market = getMarketSnapshot_();
+  var aaveMarket = { btcUsd: getAaveWbtcPrice_(market.btcUsd) };
   var contributions = readContributions_(ss);
   var daily = readDailyHistory_(ss);
   // A mesma estimativa usada no plano do DCA é a que vai para a tela.
@@ -2437,6 +2470,7 @@ function getDashboardData() {
     version: APP.VERSION,
     generatedAt: new Date().toISOString(),
     market: market,
+    aaveMarket: aaveMarket,
     halving: halving,
     onchain: getCachedOnChainSnapshot_(),
     contributions: contributions,
