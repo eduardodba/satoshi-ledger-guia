@@ -19,6 +19,14 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.1.18 · 10/12/2026 — Filtro de operações
+
+- **Ajuste de caixa/BTC**: não inclui mais Saída para supply/Empréstimo Aave.
+- **Saída para supply**: apenas a saída.
+- **Empréstimo Aave**: entrada do par + lotes Aave de saldo novo.
+- **Liquidação Aave**: compras e vendas da liquidação.
+- **Mobile/PC**: mesmo filtro e opções, com intervalo de datas aplicado também aos lotes Aave.
+
 ## 3.1.17 · 10/12/2026 — Ordem por cadastro e acabamento
 
 - **Ordem**: cada lote ganha `createdAt`; modal e grid ordenam por cadastro, mais recente primeiro.

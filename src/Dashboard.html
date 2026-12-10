@@ -1234,7 +1234,7 @@
 
       <section id="activity">
         <div class="section-head"><div><div class="section-kicker">Ledger</div><h2 class="section-title">Movimentações</h2></div><div class="section-note">Cadastro, edição e exclusão pelo dashboard</div></div>
-        <article class="card table-card"><div class="table-toolbar"><div><div class="card-title">Histórico de aportes e resgates</div><div class="card-sub" id="tradeCount">0 registros</div></div><div class="table-toolbar-actions"><select id="tradeOpFilter" class="select-compact" aria-label="Filtrar por operação"><option value="all">Todas as operações</option><option value="buy">Compra</option><option value="sell">Venda</option><option value="new">Compra · Saldo novo</option><option value="cash">Compra · Caixa</option><option value="special">Compra · Especial</option><option value="adjust">Ajuste de caixa</option><option value="coin">Ajuste de BTC</option><option value="supply">Saída para supply</option></select><div class="segmented" id="tradeRangeFilter"><button class="seg-btn" data-value="7">7D</button><button class="seg-btn active" data-value="30">30D</button><button class="seg-btn" data-value="180">6M</button><button class="seg-btn" data-value="365">1A</button><button class="seg-btn" data-value="all">Tudo</button></div><button class="primary-btn" onclick="openTradeModal()">+ Nova movimentação</button></div></div><div class="table-scroll" id="tradeTable"></div></article>
+        <article class="card table-card"><div class="table-toolbar"><div><div class="card-title">Histórico de aportes e resgates</div><div class="card-sub" id="tradeCount">0 registros</div></div><div class="table-toolbar-actions"><select id="tradeOpFilter" class="select-compact" aria-label="Filtrar por operação"><option value="all">Todas as operações</option><option value="buy">Compra</option><option value="sell">Venda</option><option value="new">Compra · Saldo novo</option><option value="cash">Compra · Caixa</option><option value="special">Compra · Especial</option><option value="adjust">Ajuste de caixa</option><option value="coin">Ajuste de BTC</option><option value="supply">Saída para supply</option><option value="aave">Empréstimo Aave</option><option value="settlement">Liquidação Aave</option></select><div class="segmented" id="tradeRangeFilter"><button class="seg-btn" data-value="7">7D</button><button class="seg-btn active" data-value="30">30D</button><button class="seg-btn" data-value="180">6M</button><button class="seg-btn" data-value="365">1A</button><button class="seg-btn" data-value="all">Tudo</button></div><button class="primary-btn" onclick="openTradeModal()">+ Nova movimentação</button></div></div><div class="table-scroll" id="tradeTable"></div></article>
       </section>
     </main>
     <footer class="footer">Satoshi Ledger v<span id="appVersion">—</span> · Dados informativos, não constituem recomendação financeira.</footer>
@@ -4070,7 +4070,27 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   // Filtro de range exclusivo da seção de aportes (7/30/180/365 dias ou tudo).
   function filterTradeRange(rows){if(state.tradeRange==='all')return rows;const cutoff=new Date();cutoff.setHours(0,0,0,0);cutoff.setDate(cutoff.getDate()-Number(state.tradeRange));return rows.filter(t=>parseDate(t.date)>=cutoff)}
   // Filtro por tipo de operação da tabela de movimentações.
-  function filterTradeOp(rows){const op=state.tradeOp;if(!op||op==='all')return rows;return rows.filter(t=>{const adj=isAdjustment(t),coin=isCoinAdjustment(t);if(op==='supply')return isSupplyOut(t)||isSupplyIn(t);if(op==='adjust')return adj;if(op==='coin')return coin;if(adj||coin)return false;const buy=n(t.amountUsd)>=0;const origin=normOrigin(t.origin);if(op==='buy')return buy;if(op==='sell')return!buy;if(op==='new')return buy&&origin==='Novo';if(op==='cash')return buy&&origin==='Caixa';if(op==='special')return buy&&origin==='Especial';return true})}
+  function filterTradeOp(rows){
+    const op=state.tradeOp; if(!op||op==='all')return rows;
+    return rows.filter(function(t){
+      const supOut=isSupplyOut(t), supIn=isSupplyIn(t);
+      if(supOut) return op==='supply';
+      if(supIn) return op==='aave';
+      if(op==='supply'||op==='aave') return false;
+      const adj=isAdjustment(t), coin=isCoinAdjustment(t);
+      if(op==='settlement') return normOrigin(t.origin)==='Liquidacao Aave';
+      if(op==='adjust') return adj;
+      if(op==='coin') return coin;
+      if(adj||coin) return false;
+      const buy=n(t.amountUsd)>=0, origin=normOrigin(t.origin);
+      if(op==='buy') return buy;
+      if(op==='sell') return !buy;
+      if(op==='new') return buy&&origin==='Novo';
+      if(op==='cash') return buy&&origin==='Caixa';
+      if(op==='special') return buy&&origin==='Especial';
+      return true;
+    });
+  }
   const TRADE_RANGE_LABEL={'7':'últimos 7 dias','30':'últimos 30 dias','180':'últimos 6 meses','365':'último ano','all':'todo o histórico'};
   // Variação do preço atual do BTC sobre o preço pago naquela movimentação.
   function variacaoVsHoje(price){
@@ -4082,8 +4102,8 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   function qtdCurta(v){const s=Math.abs(n(v)).toFixed(8).replace(/0+$/,'').replace(/\.$/,'');return s? s.replace('.',','):'0'}
   function renderTrades(){
     const filtered=filterTradeOp(filterTradeRange(state.view.transactions));
-    const soTudo=!state.tradeOp||state.tradeOp==='all';
-    const virt=soTudo?aaveColateralRows():[];
+    const mostrarAave=!state.tradeOp||state.tradeOp==='all'||state.tradeOp==='aave';
+    const virt=mostrarAave?filterTradeRange(aaveColateralRows()):[];
     const aaveCreatedAtFor=(t)=>{
       if(t.createdAt)return Date.parse(t.createdAt)||0;
       if(t.isSupplyOut||t.isSupplyIn){
@@ -4373,6 +4393,10 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   // Só entra aqui o que muda o USO: recurso novo, funcionalidade, regra de
   // cálculo. Ajuste de cor, botão, espaçamento e afins fica no CHANGELOG.
   const NOVIDADES=[
+    {v:'3.1.18',d:'10/12',t:'Filtro de operações corrigido',b:[
+      'Ajuste de caixa e Ajuste de BTC não capturam mais as linhas do supply.',
+      'Saída para supply mostra só a saída; Empréstimo Aave mostra a entrada e os lotes Aave.',
+      'Novas opções Empréstimo Aave e Liquidação Aave; filtro funciona no PC e no celular.']},
     {v:'3.1.17',d:'10/12',t:'Ordem por cadastro e acabamento do Aave',b:[
       'Novo aporte entra no topo do modal.',
       'Lotes e movimentações ordenados por cadastro, mais recente primeiro.',
