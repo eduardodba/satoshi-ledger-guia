@@ -19,6 +19,15 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.1.5 · 10/12/2026 — Cálculo automático e PM do colateral
+
+- **Três campos**: BTC + cotação → US$; BTC + US$ → cotação; cotação + US$ → BTC.
+- **Supply**: cotação travada no preço médio atual do investidor; US$ = BTC × PM.
+- **Saldo novo**: cotação livre, com o cálculo automático.
+- **Servidor**: força o PM para lotes supply novos/convertidos, mesmo que o cliente envie outra cotação.
+- **Investidor**: trocar o investidor de um supply recalcula o PM e o US$.
+- **Conversão**: supply → saldo novo libera a cotação para edição.
+
 ## 3.1.4 · 10/12/2026 — Correção do save do colateral
 
 - **ReferenceError `ss`**: `saveAaveLoan_` voltou a obter a planilha antes de criar o par de supply.

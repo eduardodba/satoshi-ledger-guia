@@ -2486,7 +2486,8 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   function aaveLotsHtml_(){
     return '<div class="av-lot-head"><span>Data</span><span>BTC</span><span>Valor US$</span><span>Cotação US$</span><span>Investidor</span><span>Origem</span><span></span></div>'+
       '<div id="aaveLotsRows"></div>'+
-      '<button type="button" class="av-add-row" onclick="addAaveLot()">+ Adicionar aporte</button>';
+      '<button type="button" class="av-add-row" onclick="addAaveLot()">+ Adicionar aporte</button>'+
+      '<div class="av-sub" style="margin-top:6px">Origem “Tirar das movimentações”: a cotação usa o seu preço médio atual e fica travada.</div>';
   }
   function aaveLotRow_(l){
     l=l||{};
@@ -2497,22 +2498,56 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     const sourceOpts='<option value="novo"'+(source==='novo'?' selected':'')+'>Saldo novo</option><option value="supply"'+(source==='supply'?' selected':'')+'>Tirar das movimentações</option>';
     const saved=!!l.saved;
     const locked=(saved&&source==='supply')?' readonly':'';
+    const priceLocked=(source==='supply')?' readonly':'';
     const investorLocked=(saved&&source==='supply')?' disabled':'';
     return '<div class="av-lot" data-id="'+esc(l.id||'')+'" data-pair="'+esc(l.supplyPairId||'')+'" data-source="'+source+'" data-saved="'+(saved?'1':'0')+'">'+
       '<label class="av-f"><span>Data</span><input type="date" data-f="date" value="'+esc(l.date||'')+'"'+locked+'></label>'+
       '<label class="av-f"><span>BTC</span><input type="number" step="0.0000001" min="0" inputmode="decimal" data-f="btc" placeholder="0,0000000" data-full="'+aaveFullBtc_(l.btc)+'" value="'+aaveFmtBtc_(l.btc)+'"'+locked+' oninput="aaveLotCalc(this,\'btc\')"></label>'+
       '<label class="av-f"><span>Valor US$</span><input type="number" step="0.01" min="0" inputmode="decimal" data-f="usd" placeholder="0,00" value="'+aaveFmtUsd_(l.usd)+'"'+locked+' oninput="aaveLotCalc(this,\'usd\')"></label>'+
-      '<label class="av-f"><span>Cotação US$</span><input type="number" step="0.01" min="0" inputmode="decimal" data-f="price" placeholder="automática" value="'+aaveFmtUsd_(l.price)+'"'+locked+' oninput="aaveLotCalc(this,\'price\')"></label>'+
-      '<label class="av-f"><span>Investidor</span><select data-f="investor" onchange="aaveRecalcForm()"'+investorLocked+'>'+opts+'</select></label>'+
+      '<label class="av-f"><span>Cotação US$</span><input type="number" step="0.01" min="0" inputmode="decimal" data-f="price" placeholder="automática" value="'+aaveFmtUsd_(l.price)+'"'+locked+priceLocked+' oninput="aaveLotCalc(this,\'price\')"></label>'+
+      '<label class="av-f"><span>Investidor</span><select data-f="investor" onchange="aaveInvestorChanged(this)"'+investorLocked+'>'+opts+'</select></label>'+
       '<label class="av-f"><span>Origem</span><select data-f="source" onchange="aaveSourceChanged(this)">'+sourceOpts+'</select></label>'+
       '<button type="button" class="av-lot-x" title="Remover aporte" aria-label="Remover aporte" onclick="removeAaveLotRow(this)">×</button>'+
     '</div>';
   }
+  function aavePrecoMedio_(investor){
+    const tx=(state.data.contributions||[]).filter(function(t){return t.investor===investor});
+    const pos=calculatePosition(tx,n(state.data.market&&state.data.market.btcUsd));
+    return pos.avg>0?pos.avg:0;
+  }
+  function aaveAtualizarPrecoSupply_(row){
+    const source=row.querySelector('[data-f="source"]');
+    const priceEl=row.querySelector('[data-f="price"]');
+    if(!source||!priceEl||source.value!=='supply'){ if(priceEl)priceEl.readOnly=false; return 0; }
+    const inv=row.querySelector('[data-f="investor"]');
+    const pm=aavePrecoMedio_(inv?inv.value:'');
+    priceEl.value=pm>0?aaveFmtUsd_(pm):'';
+    priceEl.readOnly=true;
+    return pm;
+  }
   function aaveSourceChanged(sel){
     const row=sel&&sel.closest?sel.closest('.av-lot'):null; if(!row)return;
     const saved=row.dataset.saved==='1', supply=sel.value==='supply';
-    row.querySelectorAll('[data-f="date"],[data-f="btc"],[data-f="usd"],[data-f="price"]').forEach(function(el){el.readOnly=saved&&supply});
+    row.querySelectorAll('[data-f="date"],[data-f="btc"],[data-f="usd"]').forEach(function(el){el.readOnly=saved&&supply});
     const inv=row.querySelector('[data-f="investor"]'); if(inv)inv.disabled=saved&&supply;
+    const btcEl=row.querySelector('[data-f="btc"]'), usdEl=row.querySelector('[data-f="usd"]');
+    if(supply){
+      const pm=aaveAtualizarPrecoSupply_(row);
+      const btc=n(btcEl.value);
+      if(btc>0&&pm>0)usdEl.value=(btc*pm).toFixed(2);
+    }else{
+      const priceEl=row.querySelector('[data-f="price"]'); if(priceEl)priceEl.readOnly=false;
+    }
+    aaveRecalcForm();
+  }
+  function aaveInvestorChanged(sel){
+    const row=sel&&sel.closest?sel.closest('.av-lot'):null; if(!row)return;
+    const source=row.querySelector('[data-f="source"]');
+    if(source&&source.value==='supply'){
+      const pm=aaveAtualizarPrecoSupply_(row);
+      const btc=n(row.querySelector('[data-f="btc"]').value);
+      if(btc>0&&pm>0)row.querySelector('[data-f="usd"]').value=(btc*pm).toFixed(2);
+    }
     aaveRecalcForm();
   }
   function addAaveLot(l){
@@ -2557,15 +2592,30 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   function aaveLotCalc(input,which){
     const row=input&&input.closest?input.closest('.av-lot'):null; if(!row)return;
     const btcEl=row.querySelector('[data-f="btc"]'),usdEl=row.querySelector('[data-f="usd"]'),priceEl=row.querySelector('[data-f="price"]');
+    const sourceEl=row.querySelector('[data-f="source"]'), invEl=row.querySelector('[data-f="investor"]');
+    const supply=sourceEl&&sourceEl.value==='supply';
     if(which==='btc')btcEl.dataset.full='';
-    const btc=which==='btc'?n(btcEl.value):(btcEl.dataset.full?n(btcEl.dataset.full):n(btcEl.value));
-    const usd=n(usdEl.value),price=n(priceEl.value);
-    if(which==='price'){
+    let btc=which==='btc'?n(btcEl.value):(btcEl.dataset.full?n(btcEl.dataset.full):n(btcEl.value));
+    let usd=n(usdEl.value),price=n(priceEl.value);
+    const setBtc=function(v){btcEl.value=v.toFixed(7);btcEl.dataset.full=String(v)};
+    if(supply){
+      const pm=aavePrecoMedio_(invEl?invEl.value:'');
+      if(which==='price'){ priceEl.value=pm>0?aaveFmtUsd_(pm):''; priceEl.readOnly=true; aaveRecalcForm(); return; }
+      if(pm>0)priceEl.value=aaveFmtUsd_(pm);
+      if(which==='btc'){
+        if(btc>0&&price>0)usdEl.value=(btc*price).toFixed(2);
+      }else if(which==='usd'){
+        if(usd>0&&price>0)setBtc(usd/price);
+      }
+    }else if(which==='btc'){
       if(btc>0&&price>0)usdEl.value=(btc*price).toFixed(2);
-    }else if(btc>0&&usd>0){
-      priceEl.value=(usd/btc).toFixed(2);
-    }else if(btc>0&&price>0){
-      usdEl.value=(btc*price).toFixed(2);
+      else if(btc>0&&usd>0)priceEl.value=(usd/btc).toFixed(2);
+    }else if(which==='usd'){
+      if(usd>0&&btc>0)priceEl.value=(usd/btc).toFixed(2);
+      else if(usd>0&&price>0)setBtc(usd/price);
+    }else if(which==='price'){
+      if(price>0&&btc>0)usdEl.value=(btc*price).toFixed(2);
+      else if(price>0&&usd>0)setBtc(usd/price);
     }
     aaveRecalcForm();
   }
@@ -4247,6 +4297,10 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   // Só entra aqui o que muda o USO: recurso novo, funcionalidade, regra de
   // cálculo. Ajuste de cor, botão, espaçamento e afins fica no CHANGELOG.
   const NOVIDADES=[
+    {v:'3.1.5',d:'10/12',t:'Cálculo automático e PM no colateral',b:[
+      'BTC, cotação e valor em US$ completam o terceiro campo automaticamente.',
+      'Tirar das movimentações trava a cotação no preço médio atual e calcula o US$ por BTC × PM.',
+      'Saldo novo continua com cotação livre. O servidor força o PM no supply, mesmo se o cliente enviar outro.']},
     {v:'3.1.4',d:'10/12',t:'Correção do salvar colateral Aave',b:[
       'O save do empréstimo não usa mais uma planilha indefinida; o par de supply é criado.',
       'Saldo insuficiente agora retorna o aviso correto, antes de qualquer gravação.',

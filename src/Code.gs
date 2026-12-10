@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '3.1.4',
+  VERSION: '3.1.5',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -1185,6 +1185,13 @@ function criarParSupplyAave_(ss, lot) {
   return pairId;
 }
 
+/** Preço médio atual do investidor na carteira (para colateral que veio de lá). */
+function precoMedioAave_(ss, investor) {
+  var todas = readContributions_(ss);
+  var pos = calculatePosition_(todas.filter(function (c) { return c.investor === investor; }), 0);
+  return pos.quantityBtc > 0 ? cleanNumber_(pos.averagePrice) : 0;
+}
+
 function removerParSupplyAave_(ss, pairId) {
   if (!pairId) return 0;
   var sheet = ss.getSheetByName(APP.SHEETS.CONTRIBUTIONS);
@@ -1297,6 +1304,16 @@ function saveAaveLoan_(payload) {
   });
   (existente && existente.lots || []).forEach(function (l) {
     if (l && l.source === 'supply' && l.supplyPairId && !idsNovos[l.id]) { removidosSupply.push(l); if (!rebuildDe || (l.date && l.date < rebuildDe)) rebuildDe = l.date; }
+  });
+
+  // O colateral vindo das movimentações entra pelo custo médio atual, não
+  // pela cotação do dia. O servidor força isso mesmo que o cliente envie outro.
+  novosSupply.forEach(function (l) {
+    var pm = precoMedioAave_(ss, l.investor);
+    if (pm > 0) {
+      l.price = pm;
+      l.usd = Math.round(l.btc * pm * 100) / 100;
+    }
   });
 
   var criados = [];
