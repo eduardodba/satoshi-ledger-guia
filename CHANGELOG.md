@@ -19,6 +19,12 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.33 · 11/12/2026 — Rollback do alinhamento Aave
+
+- Cards do Aave restaurados ao estado da 3.5.31.
+- P&L em BTC, privacidade, DCA e eixos mm/yyyy mantidos.
+- Nenhum cálculo alterado.
+
 ## 3.5.32 · 11/12/2026 — Alinhamento dos cards Aave
 
 - Traço dos cards alinhado na mesma altura.
