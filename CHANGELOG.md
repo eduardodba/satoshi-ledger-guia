@@ -19,6 +19,14 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.4.4 · 10/12/2026 — Cálculos finais
+
+- **Histórico**: corrige NaN; original + parciais.
+- **Parcial**: reduz lotes; preview com colateral restante.
+- **DCA servidor**: ignora liquidação.
+- **Caixa**: validação cronológica.
+- **Custo**: compra da parcela por investidor.
+
 ## 3.4.3 · 10/12/2026 — Histórico/colateral/PM
 
 - **Histórico total**: corrige NaN; equity/lucro/ROI consideram colateral e dívida restantes e parciais.

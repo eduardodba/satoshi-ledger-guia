@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '3.4.3',
+  VERSION: '3.4.4',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -3276,6 +3276,7 @@ function setSpecialCashUsd_(v) {
  * depois do próximo halving. Só informativo — não mexe em saldo nem em PM.
  */
 function buildSellPlan_(market, halving, contributions) {
+  contributions = (contributions || []).filter(function (c) { return normalizeOrigin_(c.origin) !== CONTRIBUTION_ORIGIN.AAVE_SETTLEMENT; });
   var plan = {
     active: false, reason: 'inactive', pctOfPosition: SELL_PLAN.PCT_OF_POSITION,
     weeksTotal: Math.round((SELL_PLAN.END_DAYS_AFTER_HALVING - SELL_PLAN.START_DAYS_AFTER_HALVING) / 7)
@@ -3490,6 +3491,7 @@ function reserveSpecialCash(payload) {
  * Payload só com campos finitos (ver RCA: nada de Infinity/NaN).
  */
 function buildAccumulationPlan_(market, cash, halving, contributions) {
+  contributions = (contributions || []).filter(function (c) { return normalizeOrigin_(c.origin) !== CONTRIBUTION_ORIGIN.AAVE_SETTLEMENT; });
   var plan = { active: false, reason: 'inactive' };
   var daysToHalving = (halving && typeof halving.days === 'number' && isFinite(halving.days)) ? halving.days : null;
   if (daysToHalving === null) { plan.reason = 'no-halving'; return plan; }
@@ -4695,6 +4697,7 @@ function saveContribution_(payload, rowNumber) {
     if (cashGeral.balanceUsd < -1e-6) {
       throw new Error('A movimentação deixaria o caixa negativo em ' + formatMoney_(Math.abs(cashGeral.balanceUsd), 'USD') + '. Ajuste o caixa antes.');
     }
+    validarCaixaCronologico_(candidateLedger, market);
 
     // Editar uma venda para um valor menor reduz o dinheiro que ela devolve ao
     // caixa. Se o caixa ficaria negativo, bloqueia em vez de deixar silencioso.
@@ -5009,6 +5012,26 @@ function validateContributionPayload_(payload) {
   if (['USD', 'BRL'].indexOf(currency) === -1) throw new Error('Moeda inválida.');
   var type = String(payload.type || 'buy').toLowerCase();
   if (['buy', 'sell', 'compra', 'venda'].indexOf(type) === -1) throw new Error('Tipo inválido.');
+}
+
+/** Garante que o caixa não fica negativo em nenhum ponto da cronologia. */
+function validarCaixaCronologico_(items, market) {
+  var ordenado = (items || []).slice().sort(function (a, b) {
+    return String(a.date || '').localeCompare(String(b.date || '')) || (Number(a.row) || 0) - (Number(b.row) || 0);
+  });
+  var saldo = 0;
+  var fxNow = market && market.usdBrl ? market.usdBrl : 1;
+  ordenado.forEach(function (c) {
+    if (c.isCoinAdjustment) return;
+    if (c.origin === CONTRIBUTION_ORIGIN.AAVE_SETTLEMENT) return;
+    var amount = Number(c.amountUsd) || 0;
+    if (c.isAdjustment) saldo += amount;
+    else if (amount < 0) saldo += Math.abs(amount);
+    else if (c.origin === CONTRIBUTION_ORIGIN.CASH || c.origin === CONTRIBUTION_ORIGIN.CASH_SPECIAL) saldo -= amount;
+    if (saldo < -1e-6) {
+      throw new Error('O caixa ficaria negativo em ' + c.date + ' (' + formatMoney_(Math.abs(saldo), 'USD') + '). Ajuste a cronologia dos aportes/vendas.');
+    }
+  });
 }
 
 function validateLedgerBalances_(items) {
