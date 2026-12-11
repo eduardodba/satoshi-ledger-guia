@@ -19,6 +19,14 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.4.8 · 11/12/2026 — Bateria Aave fechada
+
+- Pendente parcial cancelável e retry sem duplicar.
+- Histórico por investidor; sem NaN; total pós-parcial sem duplicar.
+- Parcial reduz lotes e par supply; restauração preserva liquidado.
+- DCA, caixa, fiscal, grid, e-mail e Telegram alinhados.
+- Testes locais: histórico, parcial, cancelamento, supply, DCA, restauração, IRPF e e-mail.
+
 ## 3.4.7 · 11/12/2026 — Fechamento da bateria Aave
 
 - Pendente parcial com cancelamento e histórico não engolido.

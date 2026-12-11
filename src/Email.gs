@@ -157,6 +157,15 @@ function dadosDoMes_(mes) {
   Object.keys(vendasPorInv).forEach(function (inv) {
     if (vendasPorInv[inv] > vendidoBrl) { vendidoBrl = vendasPorInv[inv]; taxInv = inv; }
   });
+  var vendasSemAave = {};
+  vendas.forEach(function (c) {
+    var inv = String(c.investor || 'Principal');
+    vendasSemAave[inv] = (vendasSemAave[inv] || 0) + Math.abs(c.amountUsd) * cambialDaLinha_(c, fxFim);
+  });
+  var vendidoSemAaveBrl = 0, taxInvSemAave = '';
+  Object.keys(vendasSemAave).forEach(function (inv) {
+    if (vendasSemAave[inv] > vendidoSemAaveBrl) { vendidoSemAaveBrl = vendasSemAave[inv]; taxInvSemAave = inv; }
+  });
   var TAX = 35000, restante = Math.max(0, TAX - vendidoBrl), excesso = Math.max(0, vendidoBrl - TAX);
   var metaManual = getGoalBtc_(), metaEmail = metaManual > 0 ? metaManual : (Math.floor((Number(ultimo.quantityBtc) || 0) / 0.5 + 1e-9) + 1) * 0.5;
   var dcaCompras = compras.filter(function (c) { return normalizeOrigin_(c.origin) === 'Caixa'; });
@@ -197,7 +206,7 @@ function dadosDoMes_(mes) {
     btcBrlIni: anterior.btcPrice * fxIni, btcBrlFim: ultimo.btcPrice * fxFim,
     btcBrlVar: anterior.btcPrice > 0 ? ((ultimo.btcPrice * fxFim) / (anterior.btcPrice * fxIni) - 1) * 100 : 0,
     aportesN: compras.length, aportesBrl: compras.reduce(function (a, c) { return a + c.amountUsd * cambialDaLinha_(c, fxFim); }, 0),
-    resgatesN: vendas.length, resgatesBrl: resgatesTotalBrl, vendidoBrl: vendidoBrl, vendidoTotalBrl: vendidoTotalBrl, taxInvestidor: taxInv, restanteBrl: restante, excessoBrl: excesso,
+    resgatesN: vendas.length, resgatesBrl: resgatesTotalBrl, vendidoBrl: vendidoBrl, vendidoTotalBrl: vendidoTotalBrl, taxInvestidor: taxInv, vendidoSemAaveBrl: vendidoSemAaveBrl, taxInvestidorSemAave: taxInvSemAave, restanteSemAaveBrl: Math.max(0, 35000 - vendidoSemAaveBrl), excessoSemAaveBrl: Math.max(0, vendidoSemAaveBrl - 35000), restanteBrl: restante, excessoBrl: excesso,
     movs: movs, compras: compras, vendas: vendas,
     dca: {
       ativo: !!(plano && plano.active), n: dcaCompras.length, totalBrl: dcaTotal * fxFim, iguais: dcaIguais, valorBrl: dcaVals.length ? dcaVals[0] * fxFim : 0,
@@ -343,8 +352,8 @@ function textoTelegramMensal_(d) {
   t.push('');
   t.push('📥 Aportes: <b>' + brl_(d.aportesBrl, 0) + '</b> (' + d.aportesN + ' compra' + (d.aportesN === 1 ? '' : 's') + ')');
   if (!d.resgatesN) t.push('📤 Vendas: <b>nenhuma</b> · isenção de R$ 35.000 intacta');
-  else if (d.vendidoBrl > 35000) { t.push('📤 Vendas: <b>' + brl_(d.vendidoBrl, 0) + '</b> · acima da isenção'); t.push('Excedeu em R$ ' + numero_(d.excessoBrl, 0) + '.'); }
-  else { t.push('📤 Vendas: <b>' + brl_(d.vendidoBrl, 0) + '</b> · dentro da isenção'); t.push('Ainda podia vender R$ ' + numero_(d.restanteBrl, 0) + ' no mês.'); }
+  else if ((d.vendidoSemAaveBrl || 0) > 35000) { t.push('📤 Vendas: <b>' + brl_(d.vendidoSemAaveBrl, 0) + '</b> · acima da isenção'); t.push('Excedeu em R$ ' + numero_(d.excessoSemAaveBrl, 0) + '.'); }
+  else { t.push('📤 Vendas: <b>' + brl_((d.vendidoSemAaveBrl || 0), 0) + '</b> · dentro da isenção'); t.push('Ainda podia vender R$ ' + numero_((d.restanteSemAaveBrl || 0), 0) + ' no mês.'); }
   t.push('₿ Bitcoin: <b>' + pct_(d.btcBrlVar, 1) + '</b> · carteira ' + pp_(d.retornoBrl - d.btcBrlVar, 1) + ' vs BTC');
   if (d.dca && d.dca.ativo) {
     t.push('');
