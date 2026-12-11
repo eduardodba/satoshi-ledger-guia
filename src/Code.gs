@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '3.5.40',
+  VERSION: '3.5.41',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -5023,11 +5023,16 @@ function buildMonthlyAnalytics_(daily, contributions) {
     // pagos com o caixa (capital reciclado, já contabilizado na venda que abasteceu
     // o caixa) NÃO são fluxo novo e ficam de fora do Modified Dietz / aporte-resgate.
     var flows = contributions.filter(function (item) {
-      return item.date.slice(0, 7) === month && !item.isAdjustment && item.origin !== CONTRIBUTION_ORIGIN.CASH && normalizeOrigin_(item.origin) !== CONTRIBUTION_ORIGIN.AAVE_SETTLEMENT && normalizeOrigin_(item.origin) !== CONTRIBUTION_ORIGIN.AAVE_PARTIAL;
+      var o = normalizeOrigin_(item.origin);
+      return item.date.slice(0, 7) === month && !item.isAdjustment && o !== CONTRIBUTION_ORIGIN.CASH && o !== CONTRIBUTION_ORIGIN.CASH_SPECIAL && o !== CONTRIBUTION_ORIGIN.AAVE_SETTLEMENT && o !== CONTRIBUTION_ORIGIN.AAVE_PARTIAL;
     });
     var netFlow = flows.reduce(function (sum, item) { return sum + item.amountUsd; }, 0);
+    var specialFlow = contributions.filter(function (item) {
+      return item.date.slice(0, 7) === month && !item.isAdjustment && normalizeOrigin_(item.origin) === CONTRIBUTION_ORIGIN.CASH_SPECIAL;
+    }).reduce(function (sum, item) { return sum + item.amountUsd; }, 0);
     var initialFlows = contributions.filter(function (item) {
-      return item.date <= first.date && !item.isAdjustment && item.origin !== CONTRIBUTION_ORIGIN.CASH && normalizeOrigin_(item.origin) !== CONTRIBUTION_ORIGIN.AAVE_SETTLEMENT && normalizeOrigin_(item.origin) !== CONTRIBUTION_ORIGIN.AAVE_PARTIAL;
+      var o = normalizeOrigin_(item.origin);
+      return item.date <= first.date && !item.isAdjustment && o !== CONTRIBUTION_ORIGIN.CASH && o !== CONTRIBUTION_ORIGIN.CASH_SPECIAL && o !== CONTRIBUTION_ORIGIN.AAVE_SETTLEMENT && o !== CONTRIBUTION_ORIGIN.AAVE_PARTIAL;
     }).reduce(function (sum, item) { return sum + item.amountUsd; }, 0);
     var firstFx = first.balanceUsd > 0 ? first.balanceBrl / first.balanceUsd : 0;
     var startUsd = previousEndUsd === null ? Math.max(0, first.balanceUsd - initialFlows) : previousEndUsd;
@@ -5047,6 +5052,7 @@ function buildMonthlyAnalytics_(daily, contributions) {
       startBrl: startBrl,
       endBrl: last.balanceBrl,
       netFlowUsd: netFlow,
+      specialFlowUsd: specialFlow,
       ret: ret,
       modifiedDietz: dietz,
       pnlExFlowsUsd: last.balanceUsd - startUsd - netFlow

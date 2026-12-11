@@ -19,6 +19,14 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.41 · 11/12/2026 — Caixa especial fora do fluxo mensal
+
+- Compras com caixa especial não entram mais como aporte/resgate comum do mês.
+- Compras com caixa normal também ficam fora do fluxo externo.
+- Rodapé do mensal identifica o caixa especial separadamente, como interno.
+- Fluxo do mês fecha apenas com dinheiro novo e vendas, sem dupla contagem.
+- Nenhum outro cálculo alterado.
+
 ## 3.5.40 · 11/12/2026 — DCA com janela real do ciclo
 
 - Janela do DCA parte do primeiro aporte real do ciclo, não da estimativa fixa.

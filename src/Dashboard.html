@@ -486,6 +486,8 @@
     .heat-cell{border-radius:9px;padding:9px 8px;min-height:58px;display:flex;flex-direction:column;justify-content:space-between;border:1px solid var(--border);cursor:default}
     .heat-cell .hm{font-size:8px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;font-weight:700}
     .heat-cell .hv{font-size:12px;font-weight:800;font-variant-numeric:tabular-nums}
+  .heat-foot{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-top:12px;padding:10px 18px 14px;border-top:1px solid var(--border);font-size:9px;line-height:1.45;color:var(--muted)}
+  .heat-foot b{color:var(--text);font-weight:750}.heat-foot .sep{opacity:.45}
     @media(max-width:900px){.heat{grid-template-columns:repeat(6,1fr)}}
     @media(max-width:700px){
       .heat{grid-template-columns:repeat(4,1fr);gap:5px;padding:4px 14px 14px}
@@ -1713,8 +1715,10 @@
     return Object.keys(groups).sort().map(month=>{
       const rows=groups[month].sort((a,b)=>a.date.localeCompare(b.date));
       const first=rows[0],last=rows.at(-1);
-      const flows=tx.filter(t=>t.date.slice(0,7)===month&&!isAdjustment(t)&&!isCoinAdjustment(t)&&!isAaveOrigin(normOrigin(t.origin)));
-      const initialFlows=tx.filter(t=>t.date<=first.date&&!isAdjustment(t)&&!isCoinAdjustment(t)&&!isAaveOrigin(normOrigin(t.origin))).reduce((s,t)=>s+n(t.amountUsd),0);
+      const internalCash=t=>normOrigin(t.origin)==='Caixa'||normOrigin(t.origin)==='Especial';
+      const flows=tx.filter(t=>t.date.slice(0,7)===month&&!isAdjustment(t)&&!isCoinAdjustment(t)&&!isAaveOrigin(normOrigin(t.origin))&&!internalCash(t));
+      const initialFlows=tx.filter(t=>t.date<=first.date&&!isAdjustment(t)&&!isCoinAdjustment(t)&&!isAaveOrigin(normOrigin(t.origin))&&!internalCash(t)).reduce((s,t)=>s+n(t.amountUsd),0);
+      const special=tx.filter(t=>t.date.slice(0,7)===month&&!isAdjustment(t)&&!isCoinAdjustment(t)&&!isAaveOrigin(normOrigin(t.origin))&&normOrigin(t.origin)==='Especial').reduce((s,t)=>s+n(t.amountUsd),0);
       const start=previous===null?Math.max(0,n(first.balanceUsd)-initialFlows):previous;
       const net=flows.reduce((s,t)=>s+n(t.amountUsd),0);
       const buys=flows.filter(t=>n(t.amountUsd)>0).reduce((s,t)=>s+n(t.amountUsd),0);
@@ -1728,7 +1732,7 @@
       const p0=n(first.btcPrice),p1=n(last.btcPrice);
       const ret=(p0>0&&p1>0)?(p1/p0-1)*100:dietz;
       previous=n(last.balanceUsd);
-      return {month,start,end:n(last.balanceUsd),net,buys,sells,ret,dietz,pnl:n(last.balanceUsd)-start-net};
+      return {month,start,end:n(last.balanceUsd),net,buys,sells,special,ret,dietz,pnl:n(last.balanceUsd)-start-net};
     });
   }
 
@@ -3654,6 +3658,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
           '</div>'+
         '</div>'+
         '<div class="heat">'+cells+'</div>'+
+        (function(){const u=rev[0];if(!u)return '';const fl=u.net===0?'Sem fluxo':(u.buys>0&&u.sells>0?'Aportes '+money(u.buys,'USD')+' · Vendas '+money(u.sells,'USD'):(u.net>0?'Aporte ':'Resgate ')+money(Math.abs(u.net),'USD'));return '<div class="heat-foot"><span>Fluxo de '+monthName(u.month)+': <b>'+fl+'</b></span>'+(n(u.special)>0?'<span class="sep">·</span><span>Caixa especial: <b>'+money(u.special,'USD')+'</b> (interno, fora do fluxo)</span>':'')+'</div>';})()+
       '</article>';
   }
 
