@@ -19,6 +19,13 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.28 · 11/12/2026 — DCA compacto e venda no mesmo formato
+
+- Card da esquerda mais baixo (hero, grade e caixa especial compactos).
+- DCA de venda com o mesmo formato de resumo + gráfico à direita.
+- Eixo X de Performance em mm/yyyy mantido.
+- Nenhum cálculo alterado.
+
 ## 3.5.27 · 11/12/2026 — DCA com gráfico à direita
 
 - Card da esquerda reformulado como resumo (valor no ciclo, grade, caixa especial).
