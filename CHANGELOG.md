@@ -19,6 +19,14 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.20 · 11/12/2026 — Layout dos gráficos Performance
+
+- Cards com título + legenda à esquerda, sem subtítulo.
+- Patrimônio × custo com área verde/vermelha nos cruzamentos e tooltip completo.
+- BTC × preço médio com bolhas agrupadas, colateral em losango e tooltip.
+- PC lado a lado; celular empilhado; anos no eixo X; sem rolagem.
+- Nenhum cálculo alterado.
+
 ## 3.5.19 · 11/12/2026 — PM diário após total
 
 - `preencherHistoricoDiario_` exclui somente `Aave parcial`.
