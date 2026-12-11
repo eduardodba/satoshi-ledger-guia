@@ -19,6 +19,14 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.22 · 11/12/2026 — Layout do Meu DCA
+
+- DCA no visual do dashboard: sem azul/ciano, só laranja, roxo, verde e vermelho.
+- Valor no ciclo, pílula de resultado, grade alinhada e caixa especial em cartão laranja.
+- Ciclo de aportes com semana, faltam, barra e datas.
+- Gráfico Aportado × Valor com eixo de datas, área verde/vermelha e tooltip com resultado.
+- Nenhum cálculo do DCA alterado.
+
 ## 3.5.21 · 11/12/2026 — Acabamento dos gráficos Performance
 
 - Linhas visualmente suavizadas; tooltip com valor real do dia.
