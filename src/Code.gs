@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '3.2.0',
+  VERSION: '3.2.1',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -1681,11 +1681,16 @@ function settleAaveLoan(payload) {
     try { if (irpfAntes || irpfTemDados_()) rebuildIrpfSheet_(ss); } catch (eIrpf2) {
       return { success: false, message: 'Liquidação gravada, mas o IRPF falhou. Tente novamente: ' + eIrpf2.message };
     }
-    props.deleteProperty(APP.PROPERTIES.AAVE_LOAN);
-    props.deleteProperty('AAVE_SETTLEMENT_PENDING');
+    // Grava o ciclo ANTES de apagar o empréstimo. Se falhar, o empréstimo
+    // continua ativo e a operação pode ser retomada; o ciclo não é perdido em
+    // silêncio. A chave é determinística para o retry não duplicar.
     try {
       registrarCicloAave_(loan, { dateIso: dateIso, price: price, debt: debt, fx: fxNow });
-    } catch (eHist) { console.warn('Histórico Aave não gravado: ' + eHist.message); }
+    } catch (eHist) {
+      return { success: false, message: 'Liquidação gravada, mas o histórico Aave falhou. O empréstimo foi mantido; tente novamente: ' + eHist.message };
+    }
+    props.deleteProperty(APP.PROPERTIES.AAVE_LOAN);
+    props.deleteProperty('AAVE_SETTLEMENT_PENDING');
     try { CacheService.getScriptCache().remove(APP.CACHE.AUTO_STATUS); } catch (eCacheS) {}
     return {
       success: true,
@@ -2525,8 +2530,11 @@ function registrarCicloAave_(loan, ctx) {
   var lucroUsd = equityUsd - custoProp;
   var roi = custoProp > 0 ? (lucroUsd / custoProp) * 100 : 0;
   var abertura = String(loan.openedAt || (lots.map(function (l) { return l.date; }).filter(Boolean).sort()[0] || (ctx && ctx.dateIso) || '')).slice(0, 10);
+  var cycleId = 'cyc:' + (abertura || '') + ':' + (ctx.dateIso || '') + ':' + Math.round(principal * 100) + ':' + Math.round(debt * 100);
+  var existentes = lerHistoricoAave_();
+  if (existentes.some(function (h) { return h.id === cycleId; })) return cycleId;
   var row = [
-    Utilities.getUuid(), fromIsoDate_(ctx.dateIso), abertura ? fromIsoDate_(abertura) : '',
+    cycleId, fromIsoDate_(ctx.dateIso), abertura ? fromIsoDate_(abertura) : '',
     String(loan.investor || 'Principal'), btcTotal, btcProp, btcNovo, custo, custoProp, custoNovo,
     principal, debt, juros, btcTotal > 0 ? custo / btcTotal : 0, price, equityBtc, equityUsd,
     lucroBtc, lucroUsd, roi, cleanNumber_(loan.rate)
@@ -5040,7 +5048,7 @@ function rebuildIrpfSheet_(ss) {
   var total = linhas.length;
   if (total > 0) {
     // Mesmo cabeçalho e mesmas colunas da aba Aportes (inclui "Dólar R$").
-    var cabecalho = APP.HEADERS.CONTRIBUTIONS.concat([FX_HEADER]);
+    var cabecalho = APP.HEADERS.CONTRIBUTIONS.slice(0, FX_COLUMN - 1).concat([FX_HEADER]);
     sheet.getRange(1, 1, total + 1, FX_COLUMN).setValues([cabecalho].concat(linhas));
     sheet.getRange(1, 1, 1, FX_COLUMN).setFontWeight('bold');
     sheet.getRange(2, 1, total, 1).setNumberFormat('dd/MM/yyyy');

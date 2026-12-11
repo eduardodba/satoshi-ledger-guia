@@ -19,6 +19,13 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.2.1 · 10/12/2026 — Liquidação e histórico
+
+- **IRPF**: cabeçalho volta a 9 colunas; corrige “colunas 11 vs 9” e permite a liquidação concluir.
+- **Histórico**: gravado antes de apagar o empréstimo, com chave idempotente; falha não perde o ciclo.
+- **Modal**: 1100px no desktop, cartões no celular e filtro por ciclo Bitcoin.
+- **Email**: compras/vendas da liquidação não inflam aportes/resgates; dívida no fechamento.
+
 ## 3.2.0 · 10/12/2026 — Bateria de correções + histórico Aave
 
 - **C1/C2**: validação inclui ajuste BTC/saída supply; toda edição exige caixa >= 0.

@@ -1,6 +1,6 @@
 # Bateria de testes — Satoshi Ledger
 
-**Versão alvo:** 3.2.0  
+**Versão alvo:** 3.2.1  
 **Última atualização:** 09/12/2026  
 **Tipo:** roteiro manual e semi-automatizado, para projeto de teste com dados fictícios.  
 **Estado:** documento de planejamento. Nenhum teste abaixo foi executado na criação deste arquivo.
@@ -165,7 +165,7 @@ Observações:
 |---|---|---|---|---|---|
 | T-1.01 | P0 | R | Cópia de teste | Copiar a planilha de produção para “Satoshi Ledger — TESTE”. Confirmar que o script está vinculado à cópia. | Produção intacta; cópia abre com os dados. |
 | T-1.02 | P0 | R | Backup inicial | Menu → Fazer backup agora. Abrir a pasta Backup. | Zip do dia criado; contém `dados.json`, `propriedades.json`, `planilha.xlsx` e código. |
-| T-1.03 | P0 | S | Versão e ambiente | Conferir `APP.VERSION`, web app e commit. | Versão `3.2.0`; link de teste; acesso “Somente eu”. |
+| T-1.03 | P0 | S | Versão e ambiente | Conferir `APP.VERSION`, web app e commit. | Versão `3.2.1`; link de teste; acesso “Somente eu”. |
 | T-1.04 | P0 | F | Abas obrigatórias | Conferir Aportes, Histórico Diário, Histórico Mensal, Moedas, IRPF, Aave Histórico, Execuções. | Todas existem; cabeçalhos legíveis; sem linhas quebradas. |
 | T-1.05 | P0 | F | Gatilhos | Abrir Configurações → Automações. Conferir a lista. | 7 jobs: Snapshot, Backup, DCA, Resumo semanal, Relatório mensal, Aave e Cotação do halving. |
 | T-1.06 | P0 | F | Gatilho do halving | Conferir o card “Cotação do halving”. | Agenda “A cada 15 min”; último status; sem botão “Executar agora”. |
@@ -1246,6 +1246,21 @@ Suspeita (arquivo/função):
 | T-57.05 | P1 | S | C9 | Lote sem BTC/US$ ou duplicado. | Erro nomeando o lote. |
 | T-57.06 | P0 | U | Histórico | Liquidar empréstimo e abrir Histórico. | Ciclo com origem, juros, equity, lucro e ROI. |
 | T-57.07 | P1 | U | Card | Ver BTC. | Saldo próprio (origem) x saldo novo (origem). |
+
+
+
+---
+
+## 58. Liquidação/histórico 3.2.1 — **NOVO**
+
+| ID | Pri. | Tipo | Cenário | Passos | Esperado |
+|---|---|---|---|---|---|
+| T-58.01 | P0 | S | Liquidar | Liquidar com registro. | Empréstimo sai; histórico grava; sem erro 11x9. |
+| T-58.02 | P0 | S | Excluir | Excluir compras/venda Aave. | Sem exceção; mensagem clara se venda sustenta. |
+| T-58.03 | P0 | U | Histórico | Abrir no PC. | Modal 1100; lucro/ROI visíveis. |
+| T-58.04 | P0 | U | Mobile | Abrir histórico. | Cartões com todos os campos. |
+| T-58.05 | P1 | U | Ciclo | Selecionar ciclo Bitcoin. | Lista filtrada. |
+| T-58.06 | P1 | S | Email | Fechamento com liquidação. | Sem aportes/resgates Aave inflados. |
 
 
 ---

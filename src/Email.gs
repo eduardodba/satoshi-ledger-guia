@@ -123,8 +123,11 @@ function dadosDoMes_(mes) {
   var fxFim = ultimo.balanceUsd > 0 ? ultimo.balanceBrl / ultimo.balanceUsd : 0;
   var fxIni = anterior.balanceUsd > 0 ? anterior.balanceBrl / anterior.balanceUsd : fxFim;
   var doMes = contribuicoes.filter(function (c) { return c.date.slice(0, 7) === mes && !c.isAdjustment && !c.isCoinAdjustment; });
-  var compras = doMes.filter(function (c) { return c.amountUsd > 0; });
-  var vendas = doMes.filter(function (c) { return c.amountUsd < 0; });
+  // Compras/vendas da liquidação Aave são uma troca interna colateral -> carteira,
+  // não aporte/resgate do mês. Ficam fora de aportes, resgates e movimentações.
+  var compras = doMes.filter(function (c) { return c.amountUsd > 0 && normalizeOrigin_(c.origin) !== 'Liquidacao Aave'; });
+  var vendas = doMes.filter(function (c) { return c.amountUsd < 0 && normalizeOrigin_(c.origin) !== 'Liquidacao Aave'; });
+  var vendasTax = doMes.filter(function (c) { return c.amountUsd < 0; });
   var externos = compras.filter(function (c) { return normalizeOrigin_(c.origin) === 'Novo'; });
   var caixaFim = caixaAte_(contribuicoes, ultimo.date);
   var caixaIni = caixaAte_(contribuicoes, anterior.date);
@@ -143,9 +146,10 @@ function dadosDoMes_(mes) {
       : '<span style="display:inline-block;padding:3px 8px;border-radius:6px;background:rgba(32,201,151,.13);color:' + EMAIL_MENSAL.COR.verde + ';font-size:9px;font-weight:800;">Compra' + (org === 'Caixa' ? ' · DCA' : org === 'Especial' ? ' · Especial' : '') + '</span>';
     return { date: c.date, badge: badge, valor: brl_(Math.abs(c.amountUsd) * cambialDaLinha_(c, fxFim), 0), qtd: btc_(Math.abs(c.quantity), 6) + ' BTC' };
   });
-  var vendidoTotalBrl = vendas.reduce(function (a, c) { return a + Math.abs(c.amountUsd) * cambialDaLinha_(c, fxFim); }, 0);
+  var vendidoTotalBrl = vendasTax.reduce(function (a, c) { return a + Math.abs(c.amountUsd) * cambialDaLinha_(c, fxFim); }, 0);
+  var resgatesTotalBrl = vendas.reduce(function (a, c) { return a + Math.abs(c.amountUsd) * cambialDaLinha_(c, fxFim); }, 0);
   var vendasPorInv = {};
-  vendas.forEach(function (c) {
+  vendasTax.forEach(function (c) {
     var inv = String(c.investor || 'Principal');
     vendasPorInv[inv] = (vendasPorInv[inv] || 0) + Math.abs(c.amountUsd) * cambialDaLinha_(c, fxFim);
   });
@@ -172,9 +176,12 @@ function dadosDoMes_(mes) {
     if (loan && Number(loan.debtUsd) > 0 && Number(loan.collateralBtc) > 0) {
       var preco = Number(ultimo.btcPrice) || 0, Thr = Number(loan.liqThreshold) || 85;
       var col = Number(loan.collateralBtc) || 0, debt = Number(loan.debtUsd) || 0;
-      var hf = debt > 0 ? (col * preco * Thr / 100) / debt : 0;
-      var liq = col > 0 ? (debt / (Thr / 100)) / col : 0;
-      aave = { col: col, debt: debt, hf: hf, liq: liq, queda: preco > 0 ? Math.max(0, (1 - liq / preco) * 100) : 0, ltv: col * preco > 0 ? debt / (col * preco) * 100 : 0, precoData: ultimo.date, debtData: toIsoDate_(new Date()) };
+      var debtFech = aaveDebtNoFechamento_(ultimo.date);
+      var debtUsada = debtFech > 0 ? debtFech : debt;
+      var debtData = debtFech > 0 ? ultimo.date : 'atual';
+      var hf = debtUsada > 0 ? (col * preco * Thr / 100) / debtUsada : 0;
+      var liq = col > 0 ? (debtUsada / (Thr / 100)) / col : 0;
+      aave = { col: col, debt: debtUsada, hf: hf, liq: liq, queda: preco > 0 ? Math.max(0, (1 - liq / preco) * 100) : 0, ltv: col * preco > 0 ? debtUsada / (col * preco) * 100 : 0, precoData: ultimo.date, debtData: debtData };
     }
   } catch (eAave) {}
   return {
@@ -187,7 +194,7 @@ function dadosDoMes_(mes) {
     btcBrlIni: anterior.btcPrice * fxIni, btcBrlFim: ultimo.btcPrice * fxFim,
     btcBrlVar: anterior.btcPrice > 0 ? ((ultimo.btcPrice * fxFim) / (anterior.btcPrice * fxIni) - 1) * 100 : 0,
     aportesN: compras.length, aportesBrl: compras.reduce(function (a, c) { return a + c.amountUsd * cambialDaLinha_(c, fxFim); }, 0),
-    resgatesN: vendas.length, resgatesBrl: vendidoTotalBrl, vendidoBrl: vendidoBrl, vendidoTotalBrl: vendidoTotalBrl, taxInvestidor: taxInv, restanteBrl: restante, excessoBrl: excesso,
+    resgatesN: vendas.length, resgatesBrl: resgatesTotalBrl, vendidoBrl: vendidoBrl, vendidoTotalBrl: vendidoTotalBrl, taxInvestidor: taxInv, restanteBrl: restante, excessoBrl: excesso,
     movs: movs, compras: compras, vendas: vendas,
     dca: {
       ativo: !!(plano && plano.active), n: dcaCompras.length, totalBrl: dcaTotal * fxFim, iguais: dcaIguais, valorBrl: dcaVals.length ? dcaVals[0] * fxFim : 0,
@@ -210,6 +217,21 @@ function caixaAte_(contribuicoes, iso) {
     else if (normalizeOrigin_(c.origin) === 'Caixa' || normalizeOrigin_(c.origin) === 'Especial') saldo -= c.amountUsd;
   });
   return saldo;
+}
+function aaveDebtNoFechamento_(iso) {
+  try {
+    var ss = getSpreadsheet_();
+    var sh = ss.getSheetByName(APP.SHEETS.AAVE_DEBT);
+    if (!sh || sh.getLastRow() < 2) return 0;
+    var v = sh.getRange(2, 1, sh.getLastRow() - 1, 3).getValues();
+    var debt = 0;
+    v.forEach(function (row) {
+      if (!row[0]) return;
+      var d = toIsoDate_(row[0]);
+      if (d && d <= iso) debt = cleanNumber_(row[2]);
+    });
+    return debt;
+  } catch (e) { return 0; }
 }
 function retornoDoMes_(anterior, ultimo, externos) {
   var d0 = new Date(anterior.date + 'T12:00:00'), d1 = new Date(ultimo.date + 'T12:00:00');
@@ -288,8 +310,8 @@ function montarEmailMensal_(d) {
     corpo.push(emailCard_('Saúde do empréstimo',
       '<div style="font-size:12px;color:' + hfCor + ';font-weight:800;">● Health factor ' + numero_(d.aave.hf, 2) + ' · ' + hfTxt + '</div>' +
       emailLinhas_([
-        ['Garantia (WBTC)', btc_(d.aave.col, 6) + ' BTC'],
-        ['Dívida (USDT)', usd_(d.aave.debt, 0)],
+        ['Garantia (WBTC, atual)', btc_(d.aave.col, 6) + ' BTC'],
+        ['Dívida (USDT, fech. ' + (d.aave.debtData || 'atual') + ')', usd_(d.aave.debt, 0)],
         ['Preço de liquidação (' + d.aave.precoData + ')', usd_(d.aave.liq, 0) + ' · BTC pode cair ' + numero_(d.aave.queda, 0) + '%'],
         ['Dívida usada em', (d.aave.debtData || 'hoje')]
       ])));
