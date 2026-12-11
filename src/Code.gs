@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '3.3.3',
+  VERSION: '3.4.0',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -28,7 +28,7 @@ var APP = Object.freeze({
     CURRENCIES: ['Ativo', 'Cotação', 'Símbolo'],
     RUNS: ['Data/Hora', 'Tipo', 'Job', 'Status', 'Detalhe', 'Canal', 'Duração (ms)'],
     AAVE_DEBT: ['Data/Hora', 'Taxa APY (%)', 'Dívida US$', 'Origem'],
-    AAVE_HISTORY: ['ID','Liquidado em','Aberto em','Investidor','BTC total','BTC próprio','BTC novo','Custo total US$','Custo próprio US$','Custo novo US$','Principal US$','Dívida US$','Juros US$','Preço médio US$','Preço liquidação US$','Equity BTC','Equity US$','Lucro BTC','Lucro US$','ROI %','Taxa %']
+    AAVE_HISTORY: ['ID','Liquidado em','Aberto em','Investidor','BTC total','BTC próprio','BTC novo','Custo total US$','Custo próprio US$','Custo novo US$','Principal US$','Dívida US$','Juros US$','Preço médio US$','Preço liquidação US$','Equity BTC','Equity US$','Lucro BTC','Lucro US$','ROI %','Taxa %','Tipo','Valor pago US$','BTC vendido']
   },
   CACHE: {
     MARKET: 'btc_market_v2',
@@ -1076,6 +1076,14 @@ function normalizeAaveLoan_(raw) {
     liqThreshold: cleanNumber_(base.liqThreshold) || 85,
     openedAt: start,
     investor: investorPadrao,
+    partials: (base.partials || []).slice(0, 500).map(function (p) {
+      return {
+        id: String(p && p.id || ''), date: String(p && p.date || '').slice(0, 10),
+        amountUsd: cleanNumber_(p && p.amountUsd), principalUsd: cleanNumber_(p && p.principalUsd), interestUsd: cleanNumber_(p && p.interestUsd),
+        btcSold: cleanNumber_(p && p.btcSold), price: cleanNumber_(p && p.price), fx: cleanNumber_(p && p.fx),
+        register: !!(p && p.register), irpf: !!(p && p.irpf), createdAt: p && p.createdAt || ''
+      };
+    }).filter(function (p) { return p.id && p.amountUsd > 0; }),
     updatedAt: base.updatedAt || new Date().toISOString()
   };
 }
@@ -1100,6 +1108,9 @@ function aaveLoanBase_(loan) {
     liqThreshold: loan.liqThreshold,
     investor: loan.investor,
     openedAt: loan.openedAt,
+    partials: (loan.partials || []).map(function (p) {
+      return { id: p.id, date: p.date, amountUsd: p.amountUsd, principalUsd: p.principalUsd, interestUsd: p.interestUsd, btcSold: p.btcSold, price: p.price, fx: p.fx, register: !!p.register, irpf: !!p.irpf, createdAt: p.createdAt || '' };
+    }),
     updatedAt: loan.updatedAt
   };
 }
@@ -1397,6 +1408,7 @@ function saveAaveLoan_(payload) {
     liqThreshold: 85,
     investor: investor,
     openedAt: openedAt,
+    partials: (existente && existente.partials) || [],
     updatedAt: new Date().toISOString()
   };
 
@@ -1704,6 +1716,120 @@ function settleAaveLoan(payload) {
       message: 'Dívida quitada: ' + rows.length + ' movimentação(ões) registrada(s).',
       rows: rows.length,
       aaveLoan: null
+    };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/**
+ * Liquidação PARCIAL: paga parte da dívida, mantém o colateral e o empréstimo.
+ * Se registrar, lança só a venda proporcional ao valor pago (sem compras de
+ * colateral). O ciclo continua aberto; o histórico recebe uma linha Parcial.
+ */
+function settleAaveLoanPartial(payload) {
+  exigirDonoWeb_();
+  payload = payload || {};
+  var lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    var ss = getSpreadsheet_();
+    var sheet = ss.getSheetByName(APP.SHEETS.CONTRIBUTIONS);
+    if (!sheet) throw new Error('Aba "Aportes" não encontrada.');
+    var loan = getAaveLoan_(true);
+    if (!loan) throw new Error('Sem empréstimo cadastrado.');
+    var debt = cleanNumber_(loan.debtUsd);
+    var amount = cleanNumber_(payload.amountUsd);
+    if (!(amount > 0)) throw new Error('Informe o valor parcial a quitar.');
+    if (amount > debt + 1e-6) throw new Error('O valor parcial não pode ser maior que a dívida atual.');
+    if (amount >= debt - 0.005) throw new Error('Para 100% da dívida, use a liquidação total.');
+
+    var market = getMarketSnapshot_();
+    var price = getAaveWbtcPrice_(market.btcUsd);
+    var fx = cleanNumber_(market.usdBrl);
+    if (!(price > 0) || !(fx > 0)) throw new Error('Sem cotação do BTC/dólar para liquidar.');
+
+    var dateIso = payload.date ? String(payload.date).slice(0, 10) : toIsoDate_(new Date());
+    if (!aaveDataPassada_(dateIso)) throw new Error('Data de liquidação inválida, inexistente ou futura.');
+    var requestId = String(payload.requestId || '').slice(0, 80) || ('par-' + Utilities.getUuid());
+    var existentesParciais = loan.partials || [];
+    var jaExiste = existentesParciais.filter(function (p) { return p.id === requestId; })[0];
+    if (jaExiste) return { success: true, already: true, message: 'Liquidação parcial já registrada.', aaveLoan: loan };
+
+    var register = payload.register !== false && String(payload.register) !== 'false';
+    var irpf = payload.irpf === true || String(payload.irpf) === 'true';
+    var borrowed = cleanNumber_(loan.borrowedUsd);
+    var principalPart = debt > 0 ? Math.min(borrowed, amount * borrowed / debt) : 0;
+    var interestPart = Math.max(0, amount - principalPart);
+    var btcSold = register ? amount / price : 0;
+
+    var rows = [], meta = [], targetRow = sheet.getLastRow() + 1;
+    if (register) {
+      var grupos = {};
+      (loan.lots || []).forEach(function (l) {
+        var inv = String(l.investor || loan.investor || 'Principal');
+        if (!grupos[inv]) grupos[inv] = 0;
+        grupos[inv] += cleanNumber_(l.btc);
+      });
+      var totalBtc = Object.keys(grupos).reduce(function (a, k) { return a + grupos[k]; }, 0);
+      var chaves = Object.keys(grupos);
+      if (!chaves.length || !(totalBtc > 0)) throw new Error('Empréstimo sem colateral para ratear a venda.');
+      var usadoQ = 0, usadoUsd = 0;
+      chaves.forEach(function (inv, idx) {
+        var ultimo = idx === chaves.length - 1;
+        var share = grupos[inv] / totalBtc;
+        var q = ultimo ? btcSold - usadoQ : Math.round(btcSold * share * 1e8) / 1e8;
+        var u = ultimo ? amount - usadoUsd : Math.round(amount * share * 100) / 100;
+        usadoQ += q; usadoUsd += u;
+        rows.push([fromIsoDate_(dateIso), 'BTC', -u, price, price * fx, -q, inv, CONTRIBUTION_ORIGIN.AAVE_SETTLEMENT, fx]);
+        meta.push({ date: dateIso, amountUsd: -u, quantity: -q, investor: inv, origin: CONTRIBUTION_ORIGIN.AAVE_SETTLEMENT });
+      });
+      var candidate = readContributions_(ss).slice();
+      meta.forEach(function (m, i) {
+        candidate.push({ row: targetRow + i, date: m.date, amountUsd: m.amountUsd, quantity: m.quantity, investor: m.investor, origin: m.origin, isAdjustment: false, isCoinAdjustment: false });
+      });
+      validateLedgerBalances_(candidate);
+      sheet.getRange(targetRow, 1, rows.length, FX_COLUMN).setValues(rows);
+      for (var i = 0; i < rows.length; i++) formatContributionRow_(sheet, targetRow + i);
+      if (irpf) {
+        var marcadas = lerIrpfFlag_();
+        for (var j = 0; j < rows.length; j++) {
+          var ln = targetRow + j;
+          if (marcadas.indexOf(ln) < 0) marcadas.push(ln);
+        }
+        salvarIrpfFlag_(marcadas);
+      }
+      try { rebuildHistoriesFrom_(ss, dateIso); } catch (eRbP) {
+        throw new Error('Parcial lançada no ledger, mas o rebuild falhou. Tente novamente: ' + eRbP.message);
+      }
+      try { if (irpf || irpfTemDados_()) rebuildIrpfSheet_(ss); } catch (eIrpfP) {
+        throw new Error('Parcial lançada, mas o IRPF falhou. Tente novamente: ' + eIrpfP.message);
+      }
+    }
+
+    var now = new Date().toISOString();
+    var partial = {
+      id: requestId, date: dateIso, amountUsd: amount, principalUsd: principalPart, interestUsd: interestPart,
+      btcSold: btcSold, price: price, fx: fx, register: register, irpf: irpf, createdAt: now
+    };
+    var newBorrowed = Math.max(0, borrowed - principalPart);
+    var newDebt = Math.max(0, debt - amount);
+    var novaCalibrada = Math.max(0, (cleanNumber_(loan.debtCalibratedUsd) || debt) - amount);
+    var updated = Object.assign({}, loan, {
+      schema: 4, borrowedUsd: newBorrowed, debtUsd: newDebt,
+      debtCalibratedUsd: novaCalibrada, debtCalibratedAt: now, lastAccrualAt: now,
+      debtSource: 'calibrated', partials: existentesParciais.concat([partial]), updatedAt: now
+    });
+    var normalized = normalizeAaveLoan_(updated);
+    if (!normalized) throw new Error('Empréstimo inválido após a parcial.');
+    PropertiesService.getScriptProperties().setProperty(APP.PROPERTIES.AAVE_LOAN, JSON.stringify(aaveLoanBase_(normalized)));
+    try { registrarParcialAave_(loan, partial); } catch (eHistPar) { console.warn('Histórico parcial: ' + eHistPar.message); }
+    try { CacheService.getScriptCache().remove(APP.CACHE.AUTO_STATUS); } catch (eCachePar) {}
+    return {
+      success: true,
+      message: 'Parcial de ' + formatMoney_(amount, 'USD') + ' registrada. Dívida restante: ' + formatMoney_(newDebt, 'USD') + '.',
+      aaveLoan: normalized,
+      partial: partial
     };
   } finally {
     lock.releaseLock();
@@ -2510,7 +2636,8 @@ function lerHistoricoAave_() {
         principal: cleanNumber_(r[10]), divida: cleanNumber_(r[11]), juros: cleanNumber_(r[12]),
         precoMedio: cleanNumber_(r[13]), precoLiquidacao: cleanNumber_(r[14]),
         equityBtc: cleanNumber_(r[15]), equityUsd: cleanNumber_(r[16]),
-        lucroBtc: cleanNumber_(r[17]), lucroUsd: cleanNumber_(r[18]), roi: cleanNumber_(r[19]), taxa: cleanNumber_(r[20])
+        lucroBtc: cleanNumber_(r[17]), lucroUsd: cleanNumber_(r[18]), roi: cleanNumber_(r[19]), taxa: cleanNumber_(r[20]),
+        tipo: String(r[21] || 'Total'), valorPago: cleanNumber_(r[22]), btcVendido: cleanNumber_(r[23])
       };
     }).filter(Boolean).sort(function (a, b) { return String(b.liquidadoEm).localeCompare(String(a.liquidadoEm)); });
   } catch (e) { console.warn('Histórico Aave: ' + e.message); return []; }
@@ -2537,14 +2664,23 @@ function registrarCicloAave_(loan, ctx) {
   var lucroUsd = equityUsd - custoProp;
   var roi = custoProp > 0 ? (lucroUsd / custoProp) * 100 : 0;
   var abertura = String(loan.openedAt || (lots.map(function (l) { return l.date; }).filter(Boolean).sort()[0] || (ctx && ctx.dateIso) || '')).slice(0, 10);
-  var cycleId = 'cyc:' + (abertura || '') + ':' + (ctx.dateIso || '') + ':' + Math.round(principal * 100) + ':' + Math.round(debt * 100);
+  var parciais = loan.partials || [];
+  var principalParcial = parciais.reduce(function (a, p) { return a + cleanNumber_(p.principalUsd); }, 0);
+  var jurosParcial = parciais.reduce(function (a, p) { return a + cleanNumber_(p.interestUsd); }, 0);
+  var pagoParcial = parciais.reduce(function (a, p) { return a + cleanNumber_(p.amountUsd); }, 0);
+  var btcParcial = parciais.reduce(function (a, p) { return a + cleanNumber_(p.btcSold); }, 0);
+  var principalTotal = principal + principalParcial;
+  var jurosTotal = juros + jurosParcial;
+  var valorPagoTotal = debt + pagoParcial;
+  var btcVendidoTotal = (price > 0 ? debt / price : 0) + btcParcial;
+  var cycleId = 'cyc:' + (abertura || '') + ':' + (ctx.dateIso || '') + ':' + Math.round(principalTotal * 100) + ':' + Math.round(valorPagoTotal * 100);
   var existentes = lerHistoricoAave_();
   if (existentes.some(function (h) { return h.id === cycleId; })) return cycleId;
   var row = [
     cycleId, fromIsoDate_(ctx.dateIso), abertura ? fromIsoDate_(abertura) : '',
     String(loan.investor || 'Principal'), btcTotal, btcProp, btcNovo, custo, custoProp, custoNovo,
-    principal, debt, juros, btcTotal > 0 ? custo / btcTotal : 0, price, equityBtc, equityUsd,
-    lucroBtc, lucroUsd, roi, cleanNumber_(loan.rate)
+    principalTotal, debt, jurosTotal, btcTotal > 0 ? custo / btcTotal : 0, price, equityBtc, equityUsd,
+    lucroBtc, lucroUsd, roi, cleanNumber_(loan.rate), 'Total', valorPagoTotal, btcVendidoTotal
   ];
   var ss = getSpreadsheet_();
   var sheet = ss.getSheetByName(APP.SHEETS.AAVE_HISTORY) || ensureSheet_(ss, APP.SHEETS.AAVE_HISTORY, APP.HEADERS.AAVE_HISTORY);
@@ -2558,6 +2694,36 @@ function registrarCicloAave_(loan, ctx) {
   sheet.getRange(r, 18, 1, 1).setNumberFormat('0.0000000');
   sheet.getRange(r, 19, 1, 2).setNumberFormat('$#,##0.00');
   sheet.getRange(r, 20, 1, 2).setNumberFormat('0.00');
+  sheet.getRange(r, 23, 1, 1).setNumberFormat('$#,##0.00');
+  sheet.getRange(r, 24, 1, 1).setNumberFormat('0.0000000');
+  return row;
+}
+
+/** Grava uma liquidação PARCIAL no histórico, sem encerrar o ciclo. */
+function registrarParcialAave_(loan, partial) {
+  if (!loan || !partial || !(cleanNumber_(partial.amountUsd) > 0)) return null;
+  var lots = (loan.lots || []).filter(function (l) { return cleanNumber_(l.btc) > 0; });
+  if (!lots.length) return null;
+  var btcTotal = lots.reduce(function (a, l) { return a + cleanNumber_(l.btc); }, 0);
+  var btcProp = lots.filter(function (l) { return l.source === 'supply'; }).reduce(function (a, l) { return a + cleanNumber_(l.btc); }, 0);
+  var btcNovo = Math.max(0, btcTotal - btcProp);
+  var custo = lots.reduce(function (a, l) { return a + (cleanNumber_(l.usd) > 0 ? cleanNumber_(l.usd) : cleanNumber_(l.btc) * cleanNumber_(l.price)); }, 0);
+  var custoProp = lots.filter(function (l) { return l.source === 'supply'; }).reduce(function (a, l) { return a + (cleanNumber_(l.usd) > 0 ? cleanNumber_(l.usd) : cleanNumber_(l.btc) * cleanNumber_(l.price)); }, 0);
+  var custoNovo = Math.max(0, custo - custoProp);
+  var abertura = String(loan.openedAt || (lots.map(function (l) { return l.date; }).filter(Boolean).sort()[0] || partial.date || '')).slice(0, 10);
+  var id = 'par:' + String(partial.id || '');
+  var existentes = lerHistoricoAave_();
+  if (existentes.some(function (h) { return h.id === id; })) return id;
+  var row = [
+    id, fromIsoDate_(partial.date), abertura ? fromIsoDate_(abertura) : '', String(loan.investor || 'Principal'),
+    btcTotal, btcProp, btcNovo, custo, custoProp, custoNovo,
+    cleanNumber_(partial.principalUsd), cleanNumber_(partial.amountUsd), cleanNumber_(partial.interestUsd),
+    btcTotal > 0 ? custo / btcTotal : 0, cleanNumber_(partial.price), 0, 0, 0, 0, 0, cleanNumber_(loan.rate),
+    'Parcial', cleanNumber_(partial.amountUsd), cleanNumber_(partial.btcSold)
+  ];
+  var ss = getSpreadsheet_();
+  var sheet = ss.getSheetByName(APP.SHEETS.AAVE_HISTORY) || ensureSheet_(ss, APP.SHEETS.AAVE_HISTORY, APP.HEADERS.AAVE_HISTORY);
+  sheet.appendRow(row);
   return row;
 }
 

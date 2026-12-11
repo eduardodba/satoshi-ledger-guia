@@ -19,6 +19,14 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.4.0 · 10/12/2026 — Liquidação parcial Aave
+
+- **Modal**: valor parcial, atalhos 25/50/75/100%, dívida restante, HF/LTV e BTC vendido.
+- **Registro**: venda proporcional; colateral e empréstimo permanecem; principal/juros recalculados.
+- **Histórico**: linha Parcial sem fechar ciclo; Total agrega principal/juros/valor pago.
+- **Meta**: equity recalculado com a dívida restante; sem duplicar a venda registrada.
+- **100%**: continua usando a liquidação total existente.
+
 ## 3.3.3 · 10/12/2026 — Meta mais limpa
 
 - **Composição**: removido “colateral … − dívida …” e a linha “Total na meta”.
