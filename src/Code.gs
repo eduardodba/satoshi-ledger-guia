@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '3.5.37',
+  VERSION: '3.5.38',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -5124,13 +5124,19 @@ function saveContribution_(payload, rowNumber) {
     var market = getMarketSnapshot_();
     var currency = String(payload.currency || 'USD').toUpperCase();
     var type = String(payload.type || 'buy').toLowerCase();
-    var enteredPrice = cleanNumber_(payload.price);
-    var enteredAmount = cleanNumber_(payload.amount);
+    var priceParse = parseNumberInput_(payload.price);
+    if (!priceParse.ok) throw new Error('Cotação: ' + priceParse.error);
+    var amountParse = parseNumberInput_(payload.amount);
+    if (!amountParse.ok) throw new Error('Valor: ' + amountParse.error);
+    var enteredPrice = priceParse.value;
+    var enteredAmount = amountParse.value;
     // Câmbio do DIA do aporte, não o de hoje: compra retroativa em BRL precisa
     // do dólar daquela data para o custo em USD ficar correto.
     // Câmbio explícito do formulário (editável) tem prioridade. Sem ele,
     // busca o dólar da data; o valor usado é gravado na coluna "Dólar R$".
-    var dolarInformado = cleanNumber_(payload.fx);
+    var fxParse = parseNumberInput_(payload.fx);
+    if (!fxParse.ok && !fxParse.empty) throw new Error('Câmbio: ' + fxParse.error);
+    var dolarInformado = fxParse.ok ? fxParse.value : 0;
     var dolarDia = dolarInformado > 0 ? dolarInformado : cotacaoDolarDoDia_(payload.date);
     if (!(dolarDia > 0)) dolarDia = market.usdBrl;
     var priceUsd = currency === 'BRL' ? enteredPrice / dolarDia : enteredPrice;
@@ -5701,8 +5707,12 @@ function adjustCoin(payload) {
         invsAjuste[String(t.investor || 'Principal')] = true;
       });
       var chavesInvAjuste = Object.keys(invsAjuste);
-      var alvoAll = (payload.targetQty !== undefined && payload.targetQty !== null && String(payload.targetQty) !== '') ? cleanNumber_(payload.targetQty) : null;
-      var deltaAll = (payload.deltaQty !== undefined && payload.deltaQty !== null && String(payload.deltaQty) !== '') ? cleanNumber_(payload.deltaQty) : null;
+      var alvoAllParse = (payload.targetQty !== undefined && payload.targetQty !== null && String(payload.targetQty) !== '') ? parseNumberInput_(payload.targetQty) : null;
+      var deltaAllParse = (payload.deltaQty !== undefined && payload.deltaQty !== null && String(payload.deltaQty) !== '') ? parseNumberInput_(payload.deltaQty) : null;
+      if (alvoAllParse && !alvoAllParse.ok) throw new Error('Quantidade: ' + alvoAllParse.error);
+      if (deltaAllParse && !deltaAllParse.ok) throw new Error('Ajuste: ' + deltaAllParse.error);
+      var alvoAll = alvoAllParse ? alvoAllParse.value : null;
+      var deltaAll = deltaAllParse ? deltaAllParse.value : null;
       var deltaEfetivoAll = alvoAll !== null ? (alvoAll - qtdAtual) : deltaAll;
       if (alvoAll !== null && deltaAll !== null && Math.abs((alvoAll - qtdAtual) - deltaAll) > 1e-8) {
         throw new Error('Informe apenas a quantidade final ou o ajuste, não os dois com valores diferentes.');
@@ -5714,11 +5724,15 @@ function adjustCoin(payload) {
 
     var deltaBtc;
     if (payload.targetQty !== undefined && payload.targetQty !== null && String(payload.targetQty) !== '') {
-      var alvo = cleanNumber_(payload.targetQty);
+      var alvoParse = parseNumberInput_(payload.targetQty);
+      if (!alvoParse.ok) throw new Error('Quantidade: ' + alvoParse.error);
+      var alvo = alvoParse.value;
       if (alvo < 0) throw new Error('A quantidade não pode ser negativa.');
       deltaBtc = alvo - qtdAtual;
     } else if (payload.deltaQty !== undefined && payload.deltaQty !== null && String(payload.deltaQty) !== '') {
-      deltaBtc = cleanNumber_(payload.deltaQty);
+      var deltaParse = parseNumberInput_(payload.deltaQty);
+      if (!deltaParse.ok) throw new Error('Ajuste: ' + deltaParse.error);
+      deltaBtc = deltaParse.value;
     } else {
       throw new Error('Informe a quantidade real de BTC ou o ajuste.');
     }
@@ -6220,11 +6234,15 @@ function adjustCash(payload) {
     var deltaUsd;
 
     if (payload.targetBalance !== undefined && payload.targetBalance !== null && String(payload.targetBalance) !== '') {
-      var target = cleanNumber_(payload.targetBalance);
+      var targetParse = parseNumberInput_(payload.targetBalance);
+      if (!targetParse.ok) throw new Error('Caixa: ' + targetParse.error);
+      var target = targetParse.value;
       var targetUsd = currency === 'BRL' ? (fx > 0 ? target / fx : 0) : target;
       deltaUsd = targetUsd - current.balanceUsd;
     } else if (payload.delta !== undefined && payload.delta !== null && String(payload.delta) !== '') {
-      var delta = cleanNumber_(payload.delta);
+      var deltaParse = parseNumberInput_(payload.delta);
+      if (!deltaParse.ok) throw new Error('Caixa: ' + deltaParse.error);
+      var delta = deltaParse.value;
       deltaUsd = currency === 'BRL' ? (fx > 0 ? delta / fx : 0) : delta;
     } else {
       throw new Error('Informe o novo valor do caixa ou um ajuste.');
@@ -6784,6 +6802,58 @@ function getTimeZone_() {
 
 function getExchangeRate_() {
   try { return getMarketSnapshot_().usdBrl; } catch (e) { return getLastKnownFx_(); }
+}
+
+
+/** Parser único de números digitados: aceita pt-BR e en, e bloqueia ambiguidade. */
+function parseNumberInput_(value) {
+  if (typeof value === 'number') {
+    return isFinite(value) ? { ok: true, value: value } : { ok: false, error: 'Número inválido.' };
+  }
+  var raw = String(value === null || value === undefined ? '' : value).trim();
+  if (!raw) return { ok: false, empty: true, error: 'Informe um número.' };
+  var s = raw.replace(/\s/g, '').replace(/R\$|US\$|\$/gi, '');
+  var sign = 1;
+  if (s.charAt(0) === '-') { sign = -1; s = s.slice(1); }
+  else if (s.charAt(0) === '+') { s = s.slice(1); }
+  if (!s || !/^[0-9.,]+$/.test(s)) return { ok: false, error: 'Use apenas números, vírgula e ponto.' };
+  var hasDot = s.indexOf('.') >= 0, hasComma = s.indexOf(',') >= 0;
+  var lastDot = s.lastIndexOf('.'), lastComma = s.lastIndexOf(',');
+  var invalid = { ok: false, error: 'Formato de número inválido.' };
+  var ambiguous = { ok: false, ambiguous: true, error: 'Número ambíguo. Use 1.234,56 (pt-BR) ou 1234.56 (en).' };
+  if (hasDot && hasComma) {
+    var dec = lastDot > lastComma ? '.' : ',';
+    var thou = dec === '.' ? ',' : '.';
+    var parts = s.split(dec);
+    if (parts.length !== 2) return invalid;
+    var intPart = parts[0], frac = parts[1];
+    if (!/^[0-9]+$/.test(frac)) return invalid;
+    var intNorm;
+    if (intPart.indexOf(thou) >= 0) {
+      var groups = intPart.split(thou);
+      if (!/^[0-9]{1,3}$/.test(groups[0]) || groups.slice(1).some(function (g) { return !/^[0-9]{3}$/.test(g); })) return invalid;
+      intNorm = groups.join('');
+    } else {
+      if (!/^[0-9]+$/.test(intPart)) return invalid;
+      intNorm = intPart;
+    }
+    return { ok: true, value: sign * Number(intNorm + '.' + frac) };
+  }
+  if (hasDot || hasComma) {
+    var sep = hasDot ? '.' : ',';
+    var pieces = s.split(sep);
+    if (pieces.length === 2) {
+      if (!/^[0-9]+$/.test(pieces[0]) || !/^[0-9]+$/.test(pieces[1])) return invalid;
+      if (pieces[1].length === 3 && Number(pieces[0]) !== 0) return ambiguous;
+      return { ok: true, value: sign * Number(pieces[0] + '.' + pieces[1]) };
+    }
+    if (pieces.length > 2) {
+      if (!/^[0-9]{1,3}$/.test(pieces[0]) || pieces.slice(1).some(function (p) { return !/^[0-9]{3}$/.test(p); })) return invalid;
+      return { ok: true, value: sign * Number(pieces.join('')) };
+    }
+  }
+  if (!/^[0-9]+$/.test(s)) return invalid;
+  return { ok: true, value: sign * Number(s) };
 }
 
 function cleanNumber_(value) {

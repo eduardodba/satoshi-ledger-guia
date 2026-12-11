@@ -1353,7 +1353,7 @@
       </label>
     </div>
     <div class="field"><label>Moeda informada</label><select id="tradeCurrency" onchange="onTradeCurrencyChange()"><option value="USD">USD</option><option value="BRL">BRL</option></select></div><div class="field"><label>Investidor</label><input id="tradeInvestor" list="investorList" maxlength="50" placeholder="Ex.: João"><datalist id="investorList"></datalist></div>
-    <div class="field"><label>Câmbio R$/US$ da data</label><input type="number" id="tradeFx" min="0" step="0.0001" placeholder="Ex.: 5,42" oninput="updateEstimate()"><div class="form-help" style="margin-top:4px">Usado no custo/PM desta movimentação. Edite para o dólar da data da compra.</div></div><div class="field"><label id="tradePriceLabel">Cotação do BTC (US$)</label><input type="number" id="tradePrice" min="0" step="any" placeholder="Ex.: 65000" oninput="updateEstimate()"></div><div class="field"><label id="tradeAmountLabel">Valor da movimentação (US$)</label><input type="number" id="tradeAmount" min="0" step="any" placeholder="Ex.: 500" oninput="updateEstimate()"></div>
+    <div class="field"><label>Câmbio R$/US$ da data</label><input type="text" inputmode="decimal" autocomplete="off" id="tradeFx" placeholder="Ex.: 5,42" oninput="updateEstimate()"><div class="form-help" style="margin-top:4px">Usado no custo/PM desta movimentação. Edite para o dólar da data da compra.</div></div><div class="field"><label id="tradePriceLabel">Cotação do BTC (US$)</label><input type="text" inputmode="decimal" autocomplete="off" id="tradePrice" placeholder="Ex.: 65000" oninput="updateEstimate()"></div><div class="field"><label id="tradeAmountLabel">Valor da movimentação (US$)</label><input type="text" inputmode="decimal" autocomplete="off" id="tradeAmount" placeholder="Ex.: 500" oninput="updateEstimate()"></div>
     <div class="field full"><div class="form-help" id="tradeEstimate">A quantidade de BTC será calculada automaticamente.</div></div>
   </div><div class="modal-actions"><button class="soft-btn" onclick="closeModal('tradeModal')">Cancelar</button><button class="primary-btn" id="saveTradeBtn" onclick="saveTrade()">Salvar</button></div></div></div>
 
@@ -1362,7 +1362,7 @@
     <div class="form-grid">
       <div class="field"><label>Saldo atual do caixa</label><input id="cashCurrent" disabled></div>
       <div class="field"><label>Moeda</label><select id="cashCurrency"><option value="USD">USD</option><option value="BRL">BRL</option></select></div>
-      <div class="field full"><label>Novo saldo do caixa</label><input type="number" id="cashTarget" step="any" placeholder="Digite o valor real do caixa"></div>
+      <div class="field full"><label>Novo saldo do caixa</label><input type="text" inputmode="decimal" autocomplete="off" id="cashTarget" placeholder="Digite o valor real do caixa"></div>
       <div class="field full"><label>Observação (opcional)</label><input id="cashNote" maxlength="50" placeholder="Ex.: saque para reforma"></div>
       <div class="field full"><div class="form-help" id="cashDelta"></div></div>
     </div>
@@ -1373,7 +1373,7 @@
     <div class="form-grid">
       <div class="field"><label>Posição atual no ledger</label><input id="coinCurrent" disabled></div>
       <div class="field"><label>Preço médio atual</label><input id="coinAvg" disabled></div>
-      <div class="field full"><label>Quantidade real na carteira (BTC)</label><input type="number" id="coinTarget" step="0.00000001" min="0" placeholder="Ex.: 0.93199199" oninput="updateCoinDelta()"></div>
+      <div class="field full"><label>Quantidade real na carteira (BTC)</label><input type="text" inputmode="decimal" autocomplete="off" id="coinTarget" placeholder="Ex.: 0,93199199" oninput="updateCoinDelta()"></div>
       <div class="field full"><label>Observação (opcional)</label><input id="coinNote" maxlength="50" placeholder="Ex.: taxa de transferência"></div>
       <div class="field full"><div class="form-help" id="coinDelta"></div></div>
     </div>
@@ -1581,6 +1581,55 @@
 <script>
   const state={data:null,currency:'USD',period:'all',rangeStart:null,rangeEnd:null,investor:'all',tradeRange:'30',tradeOp:'all',privacy:false,theme:'dark',charts:{},view:null,goalBtc:0,fullChart:null,tradeRequestId:null,irpfRequestId:null,tradeLimit:120,dcaCycleYear:null,dcaCurrentYear:null,goalsBtc:{}};
   const $=id=>document.getElementById(id); const n=v=>Number(v)||0;
+  /**
+   * Parser único de números digitados: aceita pt-BR e en.
+   * Retorna {ok:true,value} ou {ok:false,error/ambiguous}.
+   */
+  function parseNum_(value){
+    if(typeof value === 'number') return isFinite(value)?{ok:true,value:value}:{ok:false,error:'Número inválido.'};
+    const raw=String(value===null||value===undefined?'':value).trim();
+    if(!raw)return{ok:false,empty:true,error:'Informe um número.'};
+    let s=raw.replace(/\s/g,'').replace(/R\$|US\$|\$/gi,'');
+    let sign=1;
+    if(s.charAt(0)==='-'){sign=-1;s=s.slice(1)}else if(s.charAt(0)==='+'){s=s.slice(1)}
+    if(!s||!/^[0-9.,]+$/.test(s))return{ok:false,error:'Use apenas números, vírgula e ponto.'};
+    const hasDot=s.indexOf('.')>=0,hasComma=s.indexOf(',')>=0;
+    const lastDot=s.lastIndexOf('.'),lastComma=s.lastIndexOf(',');
+    const invalid={ok:false,error:'Formato de número inválido.'};
+    const ambiguous={ok:false,ambiguous:true,error:'Número ambíguo. Use 1.234,56 (pt-BR) ou 1234.56 (en).'};
+    if(hasDot&&hasComma){
+      const dec=lastDot>lastComma?'.':',',thou=dec==='.'?',':'.';
+      const parts=s.split(dec);
+      if(parts.length!==2)return invalid;
+      const intPart=parts[0],frac=parts[1];
+      if(!/^[0-9]+$/.test(frac))return invalid;
+      let intNorm;
+      if(intPart.indexOf(thou)>=0){
+        const groups=intPart.split(thou);
+        if(!/^[0-9]{1,3}$/.test(groups[0])||groups.slice(1).some(g=>!/^[0-9]{3}$/.test(g)))return invalid;
+        intNorm=groups.join('');
+      }else{
+        if(!/^[0-9]+$/.test(intPart))return invalid;
+        intNorm=intPart;
+      }
+      return{ok:true,value:sign*Number(intNorm+'.'+frac)};
+    }
+    if(hasDot||hasComma){
+      const sep=hasDot?'.':',',pieces=s.split(sep);
+      if(pieces.length===2){
+        if(!/^[0-9]+$/.test(pieces[0])||!/^[0-9]+$/.test(pieces[1]))return invalid;
+        if(pieces[1].length===3&&Number(pieces[0])!==0)return ambiguous;
+        return{ok:true,value:sign*Number(pieces[0]+'.'+pieces[1])};
+      }
+      if(pieces.length>2){
+        if(!/^[0-9]{1,3}$/.test(pieces[0])||pieces.slice(1).some(p=>!/^[0-9]{3}$/.test(p)))return invalid;
+        return{ok:true,value:sign*Number(pieces.join(''))};
+      }
+    }
+    if(!/^[0-9]+$/.test(s))return invalid;
+    return{ok:true,value:sign*Number(s)};
+  }
+
   const icons={wallet:'<svg viewBox="0 0 24 24"><path d="M3 6h16v13H3zM3 6l13-3v3m0 6h3"/></svg>',cost:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15 8.5c-.8-.7-1.8-1-3-1-1.7 0-3 .8-3 2s1.1 1.8 3 2 3 .8 3 2-1.3 2-3 2c-1.2 0-2.4-.4-3-1.1M12 5v14"/></svg>',pnl:'<svg viewBox="0 0 24 24"><path d="m3 17 6-6 4 4 8-9"/><path d="M17 6h4v4"/></svg>',avg:'<svg viewBox="0 0 24 24"><path d="M4 18V9m5 9V5m6 13v-7m5 7V3"/></svg>',flow:'<svg viewBox="0 0 24 24"><path d="M7 7h12l-3-3m3 3-3 3M17 17H5l3 3m-3-3 3-3"/></svg>',return:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 14l3-3 2 2 3-4"/></svg>'};
 
   function gas(name,...args){return new Promise((resolve,reject)=>{let settled=false;const timer=setTimeout(()=>{if(!settled){settled=true;reject(new Error('O servidor não respondeu em 45 segundos. Verifique a implantação e as autorizações.'))}},45000);const success=value=>{if(settled)return;settled=true;clearTimeout(timer);resolve(value)};const failure=error=>{if(settled)return;settled=true;clearTimeout(timer);reject(new Error(error&&error.message?error.message:String(error)))};try{const runner=google.script.run.withSuccessHandler(success).withFailureHandler(failure);runner[name](...args)}catch(error){failure(error)}})}
@@ -4547,9 +4596,9 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   function onTradeCurrencyChange(){
     const brl = $('tradeCurrency').value === 'BRL';
     const fx = n($('tradeFx').value) || n(state.data && state.data.market && state.data.market.usdBrl) || 1;
-    const preco = n($('tradePrice').value), valor = n($('tradeAmount').value);
-    if (preco > 0) $('tradePrice').value = (brl ? preco * fx : preco / fx).toFixed(2);
-    if (valor > 0) $('tradeAmount').value = (brl ? valor * fx : valor / fx).toFixed(2);
+    const pp = parseNum_($('tradePrice').value), ap = parseNum_($('tradeAmount').value);
+    if (pp.ok && pp.value > 0) $('tradePrice').value = (brl ? pp.value * fx : pp.value / fx).toFixed(2);
+    if (ap.ok && ap.value > 0) $('tradeAmount').value = (brl ? ap.value * fx : ap.value / fx).toFixed(2);
     $('tradePriceLabel').textContent = 'Cotação do BTC (' + (brl ? 'R$' : 'US$') + ')';
     $('tradeAmountLabel').textContent = 'Valor da movimentação (' + (brl ? 'R$' : 'US$') + ')';
     $('tradePrice').placeholder = brl ? 'Ex.: 350000' : 'Ex.: 65000';
@@ -4557,18 +4606,35 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     updateEstimate();
   }
 
-  function updateEstimate(){const price=n($('tradePrice').value),amount=n($('tradeAmount').value),fx=n($('tradeFx').value)||1,brl=$('tradeCurrency').value==='BRL';const q=price>0?Math.abs(amount/price):0;const usd=brl?amount/fx:amount;$('tradeEstimate').textContent=q?`Quantidade estimada: ${q.toFixed(8)} BTC · custo ${money(usd,'USD')} (câmbio R$ ${fx.toFixed(4).replace('.',',')})`:'A quantidade de BTC será calculada automaticamente.'}
+  function updateEstimate(){
+    const priceP=parseNum_($('tradePrice').value),amountP=parseNum_($('tradeAmount').value),fxP=parseNum_($('tradeFx').value);
+    const brl=$('tradeCurrency').value==='BRL';
+    if(!priceP.ok&&!priceP.empty){$('tradeEstimate').textContent='Cotação: '+priceP.error;return}
+    if(!amountP.ok&&!amountP.empty){$('tradeEstimate').textContent='Valor: '+amountP.error;return}
+    if(!fxP.ok&&!fxP.empty){$('tradeEstimate').textContent='Câmbio: '+fxP.error;return}
+    if(priceP.empty||amountP.empty||priceP.value<=0||amountP.value<=0){$('tradeEstimate').textContent='A quantidade de BTC será calculada automaticamente.';return}
+    const fx=fxP.ok&&fxP.value>0?fxP.value:(n(state.data&&state.data.market&&state.data.market.usdBrl)||1);
+    const usd=brl?amountP.value/fx:amountP.value;
+    const q=Math.abs(amountP.value/priceP.value);
+    const cur=brl?'BRL':'USD';
+    $('tradeEstimate').textContent='Interpretado: '+directMoney(priceP.value,cur)+' por BTC · '+directMoney(amountP.value,cur)+' · '+q.toFixed(8)+' BTC · custo '+directMoney(usd,'USD')+' · câmbio R$ '+fx.toFixed(4).replace('.',',');
+  }
   function saveTrade(){
-    const btn=$('saveTradeBtn'),isSell=$('tradeType').value==='sell',rawOrigin=$('tradeOrigin').value,special=(!isSell&&rawOrigin==='CaixaEspecial'),origin=isSell?'Novo':(rawOrigin==='CaixaEspecial'?'Caixa':rawOrigin),payload={row:n($('tradeRow').value)||undefined,date:$('tradeDate').value,type:$('tradeType').value,currency:$('tradeCurrency').value,price:$('tradePrice').value,amount:$('tradeAmount').value,investor:$('tradeInvestor').value.trim()||'Principal',irpf:!!($('tradeIrpf')&&$('tradeIrpf').checked),origin:origin,special:special,requestId:state.tradeRequestId||undefined};
-    if(!payload.date||!n(payload.price)||!n(payload.amount)){toast('Preencha data, cotação e valor.','error');return}
+    const btn=$('saveTradeBtn'),isSell=$('tradeType').value==='sell',rawOrigin=$('tradeOrigin').value,special=(!isSell&&rawOrigin==='CaixaEspecial'),origin=isSell?'Novo':(rawOrigin==='CaixaEspecial'?'Caixa':rawOrigin),payload={row:n($('tradeRow').value)||undefined,date:$('tradeDate').value,type:$('tradeType').value,currency:$('tradeCurrency').value,price:0,amount:0,investor:$('tradeInvestor').value.trim()||'Principal',irpf:!!($('tradeIrpf')&&$('tradeIrpf').checked),origin:origin,special:special,requestId:state.tradeRequestId||undefined};
+    const priceP=parseNum_($('tradePrice').value),amountP=parseNum_($('tradeAmount').value),fxP=parseNum_($('tradeFx').value);
+    if(!priceP.ok){toast('Cotação: '+priceP.error,'error');return}
+    if(!amountP.ok){toast('Valor: '+amountP.error,'error');return}
+    if(!fxP.ok&&!fxP.empty){toast('Câmbio: '+fxP.error,'error');return}
+    if(!payload.date||!(priceP.value>0)||!(amountP.value>0)){toast('Preencha data, cotação e valor.','error');return}
+    payload.price=priceP.value;payload.amount=amountP.value;
     if(payload.date>todayIso()){toast('Data futura não é permitida. Use hoje ou uma data anterior.','error');return}
     const mkt=n(state.data.market.usdBrl)||1;
-    const fxInformado=n($('tradeFx').value);
+    const fxInformado=fxP.ok?fxP.value:0;
     const fx=fxInformado>0?fxInformado:(fxDaData_(payload.date)||mkt);
     if(!(fx>0)){toast('Informe o câmbio R$/US$ da data.','error');return}
     payload.fx=fx;
-    const priceUsd=payload.currency==='BRL'?n(payload.price)/fx:n(payload.price);
-    const amountUsd=payload.currency==='BRL'?n(payload.amount)/fx:n(payload.amount);
+    const priceUsd=payload.currency==='BRL'?payload.price/fx:payload.price;
+    const amountUsd=payload.currency==='BRL'?payload.amount/fx:payload.amount;
     const qty=priceUsd>0?Math.abs(amountUsd/priceUsd):0;
     const avisosSanidade=[];
     const spotRef=n(state.data.market&&state.data.market.btcUsd)||0;
@@ -4580,7 +4646,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     let avisoLimite='';
     if(isSell){
       const mes=payload.date.slice(0,7),t=calcSalesTax(mes,payload.investor);
-      const saleBrl=payload.currency==='BRL'?n(payload.amount):n(payload.amount)*fx;
+      const saleBrl=payload.currency==='BRL'?payload.amount:payload.amount*fx;
       const oldTx=payload.row?((state.data.contributions||[]).find(x=>n(x.row)===n(payload.row)&&(n(x.amountUsd)<0||n(x.quantity)<0))):null;
       let oldSaleBrl=0;
       if(oldTx&&String(oldTx.date).slice(0,7)===mes&&(payload.investor==='all'||oldTx.investor===payload.investor)){
@@ -4654,8 +4720,8 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   function openCashModal(){if(!state.data)return;const cur=state.currency==='BRL'?'BRL':'USD';$('cashCurrency').value=cur;$('cashNote').value='';updateCashModal();$('cashTarget').value='';$('cashDelta').textContent='';openModal('cashModal')}
   function cashBalanceIn(cur){const cash=state.data&&state.data.cash;const usd=cash?n(cash.balanceUsd):0;if(cur==='BRL')return usd*n(state.data.market.usdBrl);return usd}
   function updateCashModal(){const cur=$('cashCurrency').value;$('cashCurrent').value=directMoney(cashBalanceIn(cur),cur);updateCashDelta()}
-  function updateCashDelta(){const cur=$('cashCurrency').value,target=$('cashTarget').value;const el=$('cashDelta');if(!el)return;if(String(target).trim()===''){el.textContent='';return}const delta=n(target)-cashBalanceIn(cur);el.textContent=(delta>=0?'Vai adicionar ':'Vai remover ')+directMoney(Math.abs(delta),cur)+' ao caixa.'}
-  async function saveCash(){const btn=$('saveCashBtn'),target=$('cashTarget').value;if(String(target).trim()===''){toast('Informe o novo valor do caixa.','error');return}const payload={targetBalance:target,currency:$('cashCurrency').value,note:$('cashNote').value.trim()};btn.disabled=true;btn.textContent='Salvando…';try{const res=await gas('adjustCash',payload);if(res&&res.cash){state.data.cash=res.cash;renderHero()}toast(res.message);closeModal('cashModal');refreshData(false)}catch(e){toast(e.message,'error')}finally{btn.disabled=false;btn.textContent='Salvar ajuste'}}
+  function updateCashDelta(){const cur=$('cashCurrency').value,target=$('cashTarget').value;const el=$('cashDelta');if(!el)return;if(String(target).trim()===''){el.textContent='';return}const p=parseNum_(target);if(!p.ok){el.textContent=p.error;return}const delta=p.value-cashBalanceIn(cur);el.textContent='Interpretado: '+directMoney(p.value,cur)+' · '+(delta>=0?'vai adicionar ':'vai remover ')+directMoney(Math.abs(delta),cur)+'.'}
+  async function saveCash(){const btn=$('saveCashBtn'),target=$('cashTarget').value;if(String(target).trim()===''){toast('Informe o novo valor do caixa.','error');return}const p=parseNum_(target);if(!p.ok){toast(p.error,'error');return}const payload={targetBalance:p.value,currency:$('cashCurrency').value,note:$('cashNote').value.trim()};btn.disabled=true;btn.textContent='Salvando…';try{const res=await gas('adjustCash',payload);if(res&&res.cash){state.data.cash=res.cash;renderHero()}toast(res.message);closeModal('cashModal');refreshData(false)}catch(e){toast(e.message,'error')}finally{btn.disabled=false;btn.textContent='Salvar ajuste'}}
 
   function openCoinModal(){
     if(!state.data)return;
@@ -4673,7 +4739,8 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     const p=state.view&&state.view.position?state.view.position:null;if(!p)return;
     const raw=$('coinTarget').value;
     if(String(raw).trim()===''){el.textContent='';return}
-    const alvo=Math.max(0,n(raw)),delta=alvo-p.qty;
+    const parsed=parseNum_(raw);if(!parsed.ok){el.textContent=parsed.error;return}
+    const alvo=Math.max(0,parsed.value),delta=alvo-p.qty;
     if(Math.abs(delta)<1e-8){el.textContent='A quantidade já é essa.';return}
     const sats=Math.round(Math.abs(delta)*1e8).toLocaleString('pt-BR');
     const novoPm=p.avg;
@@ -4684,9 +4751,10 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   async function saveCoin(){
     const btn=$('saveCoinBtn'),alvo=$('coinTarget').value;
     if(String(alvo).trim()===''){toast('Informe a quantidade real de BTC.','error');return}
+    const parsed=parseNum_(alvo);if(!parsed.ok){toast(parsed.error,'error');return}
     btn.disabled=true;btn.textContent='Salvando…';
     try{
-      const res=await gas('adjustCoin',{targetQty:alvo,investor:state.investor,note:$('coinNote').value.trim()});
+      const res=await gas('adjustCoin',{targetQty:parsed.value,investor:state.investor,note:$('coinNote').value.trim()});
       toast(res.message);closeModal('coinModal');refreshData(false);
     }catch(e){toast(e.message,'error')}
     finally{btn.disabled=false;btn.textContent='Salvar ajuste'}

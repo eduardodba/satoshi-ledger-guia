@@ -19,6 +19,14 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.38 · 11/12/2026 — Parser único de números
+
+- Parser único pt-BR/en em movimentação, caixa e ajuste de BTC.
+- Aceita 1.234,56, 1234.56 e 0,001; mostra a prévia interpretada.
+- Bloqueia entradas ambíguas como 1.234 antes de gravar.
+- Servidor valida com o mesmo parser.
+- Nenhum outro cálculo alterado.
+
 ## 3.5.37 · 11/12/2026 — Edição USD/BRL sem distorcer custo
 
 - Coluna Moeda nos Aportes grava a moeda original do lançamento.
