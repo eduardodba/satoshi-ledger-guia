@@ -19,6 +19,14 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.4.5 · 10/12/2026 — Supply/DCA/caixa
+
+- **Supply**: valida saldo na data e preserva PM original.
+- **DCA servidor**: ignora liquidação.
+- **Caixa**: validação cronológica.
+- **Histórico**: sem NaN, colateral original e parciais.
+- **Email/Telegram**: meta com equity.
+
 ## 3.4.4 · 10/12/2026 — Cálculos finais
 
 - **Histórico**: corrige NaN; original + parciais.

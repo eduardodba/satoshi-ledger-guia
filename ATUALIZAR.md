@@ -28,11 +28,11 @@ Pronto. O selo no topo do dashboard passa a mostrar a versão nova.
 ## 1. Descubra a sua versão
 
 Abra o dashboard: no topo, ao lado da marca, há um **selo com a versão**
-(ex.: `v3.4.4`).
+(ex.: `v3.4.5`).
 
 | O que você vê | O que significa |
 |---|---|
-| `v3.4.4` (ou a mais recente) | já está atualizado |
+| `v3.4.5` (ou a mais recente) | já está atualizado |
 | `v2.39` até `v2.74` | está nas últimas: pode usar a **atualização cirúrgica** (passo 4) |
 | Versão anterior à `2.39` | **substitua todos os arquivos** (passo 2) |
 | **Nenhum selo** | versão bem antiga: **substitua todos os arquivos** (passo 2) |
@@ -93,6 +93,7 @@ versão, substitua **somente** os arquivos listados:
 
 | Versão | Arquivos | O que entrou |
 |---|---|---|
+| **3.4.5** | `Code.gs` · `Dashboard.html` · `Email.gs` | supply/DCA/caixa/histórico/meta |
 | **3.4.4** | `Code.gs` · `Dashboard.html` | histórico/colateral/DCA/caixa |
 | **3.4.3** | `Code.gs` · `Dashboard.html` | histórico/colateral/PM/rateio |
 | **3.4.2** | `Code.gs` · `Dashboard.html` · `Email.gs` | correções da bateria 3.4.1 |

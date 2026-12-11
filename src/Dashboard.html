@@ -4577,6 +4577,11 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   // Só entra aqui o que muda o USO: recurso novo, funcionalidade, regra de
   // cálculo. Ajuste de cor, botão, espaçamento e afins fica no CHANGELOG.
   const NOVIDADES=[
+    {v:'3.4.5',d:'10/12',t:'Supply/DCA/caixa/histórico',b:[
+      'Supply valida saldo na data e preserva o PM original; source corrigida.',
+      'DCA do servidor ignora liquidação; caixa cronológico.',
+      'Histórico total sem NaN, colateral original e parciais.',
+      'Email/Telegram com meta incluindo equity Aave.']},
     {v:'3.4.4',d:'10/12',t:'Correções finais de cálculo',b:[
       'Histórico sem NaN e com colateral original + parciais.',
       'Parcial reduz lotes; preview HF/LTV com colateral restante.',

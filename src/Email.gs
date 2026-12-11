@@ -323,7 +323,7 @@ function montarEmailMensal_(d) {
   var pctMeta = d.meta > 0 ? Math.min(100, ((d.metaQtd || d.qtd) / d.meta) * 100) : 0;
   corpo.push(emailCard_('Próxima meta',
     emailLinhas_([['Próxima meta', btc_(d.meta, 2) + ' BTC', 0, C.ambar]]) + emailBar_(pctMeta) +
-    '<div style="font-size:10.5px;color:' + C.mut + ';">' + btc_((d.metaQtd || d.qtd), 6) + ' de ' + btc_(d.meta, 2) + ' BTC · ' + numero_(pctMeta, 1) + '% · faltam ' + btc_(Math.max(0, d.meta - d.qtd), 6) + ' BTC</div>'));
+    '<div style="font-size:10.5px;color:' + C.mut + ';">' + btc_((d.metaQtd || d.qtd), 6) + ' de ' + btc_(d.meta, 2) + ' BTC · ' + numero_(pctMeta, 1) + '% · faltam ' + btc_(Math.max(0, d.meta - (d.metaQtd || d.qtd)), 6) + ' BTC</div>'));
 
   var html = emailShell_({
     assunto: assunto, header: header, corpo: corpo.join(''), cta: 'Abrir o dashboard',
@@ -357,9 +357,9 @@ function textoTelegramMensal_(d) {
     t.push('🔐 <b>AAVE</b> · Health <b>' + numero_(d.aave.hf, 2) + '</b> ' + emoji);
     t.push('Dívida <code>' + usd_(d.aave.debt, 0) + '</code> · liquidação em <code>' + usd_(d.aave.liq, 0) + '</code>');
   }
-  var pctMeta2 = d.meta > 0 ? Math.min(100, d.qtd / d.meta * 100) : 0;
+  var pctMeta2 = d.meta > 0 ? Math.min(100, (d.metaQtd || d.qtd) / d.meta * 100) : 0;
   t.push('');
-  t.push('🎯 Meta: <code>' + btc_(d.qtd, 6) + '</code> de <b>' + btc_(d.meta, 2) + ' BTC</b> · ' + numero_(pctMeta2, 1) + '%');
+  t.push('🎯 Meta: <code>' + btc_((d.metaQtd || d.qtd), 6) + '</code> de <b>' + btc_(d.meta, 2) + ' BTC</b> · ' + numero_(pctMeta2, 1) + '%');
   t.push(barra10_(pctMeta2));
   return t.join('\n');
 }

@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '3.4.4',
+  VERSION: '3.4.5',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -1186,6 +1186,15 @@ function pairIdSupply_(lot) {
 function criarParSupplyAave_(ss, lot) {
   var pairId = pairIdSupply_(lot);
   var todas = readContributions_(ss);
+  var btcNovo = Math.abs(cleanNumber_(lot && lot.btc));
+  var dataNovo = String(lot && lot.date || '').slice(0, 10);
+  var invNovo = String(lot && lot.investor || 'Principal');
+  var posData = calculatePosition_(todas.filter(function (c) {
+    return String(c.investor || 'Principal') === invNovo && (!dataNovo || String(c.date) <= dataNovo);
+  }), 0);
+  if (posData.quantityBtc + 1e-8 < btcNovo) {
+    throw new Error('Saldo insuficiente em ' + invNovo + ' na data ' + dataNovo + ': disponível ' + posData.quantityBtc.toFixed(8) + ' BTC, pedido ' + btcNovo.toFixed(8) + ' BTC. O saldo existente não pode usar BTC comprado depois.');
+  }
   var existentes = todas.filter(function (c) { return c.originRaw && c.originRaw.indexOf('#' + pairId) >= 0; });
   if (existentes.length >= 2) return pairId;
   if (existentes.length === 1) {
@@ -1275,6 +1284,9 @@ function removerParesDoEmprestimoAave_(ss, loan) {
 
 function saveAaveLoan_(payload) {
   payload = payload || {};
+  var existentePre = getAaveLoan_(true);
+  var exLotesPre = {};
+  ((existentePre && existentePre.lots) || []).forEach(function (l) { if (l && l.id) exLotesPre[l.id] = l; });
   if (PropertiesService.getScriptProperties().getProperty('AAVE_SETTLEMENT_PENDING')) throw new Error('Há uma liquidação Aave pendente. Conclua ou cancele o retry antes de editar o empréstimo.');
   var ss = getSpreadsheet_();
 
@@ -1297,10 +1309,15 @@ function saveAaveLoan_(payload) {
       if (!aaveDataPassada_(date)) {
         throw new Error('Lote ' + (index + 1) + ': data inválida, inexistente ou futura. Use hoje ou uma data passada.');
       }
-      if (source === 'supply' && !(price > 0)) throw new Error('Lote ' + (index + 1) + ': PM do investidor não encontrado para o saldo existente.');
-      var investor = String((item && item.investor) || payload.investor || '').slice(0, 50).trim();
       var source = item && item.source === 'supply' ? 'supply' : 'novo';
       var lotId = String((item && item.id) || '').slice(0, 60);
+      var exPre = exLotesPre[lotId];
+      if (source === 'supply' && exPre && exPre.source === 'supply' && cleanNumber_(exPre.price) > 0) {
+        price = cleanNumber_(exPre.price);
+        if (btc > 0) usd = Math.round(btc * price * 100) / 100;
+      }
+      if (source === 'supply' && !(price > 0)) throw new Error('Lote ' + (index + 1) + ': PM do investidor não encontrado para o saldo existente.');
+      var investor = String((item && item.investor) || payload.investor || '').slice(0, 50).trim();
       var pairId = source === 'supply' ? pairIdSupply_({ id: lotId, supplyPairId: item && item.supplyPairId }) : '';
       var createdAt = String((item && item.createdAt) || '');
       if (!createdAt) {
