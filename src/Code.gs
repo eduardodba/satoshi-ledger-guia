@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '3.5.15',
+  VERSION: '3.5.16',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -598,14 +598,16 @@ function applySheetStandard_(sheet, opts) {
 function formatStandardRow_(sheet, row, cols, formats) {
   if (!sheet || !row || row < 2) return;
   var rng = sheet.getRange(row, 1, 1, cols);
-  rng.setFontFamily(SHEET_STD.font)
-    .setFontSize(SHEET_STD.bodySize)
-    .setVerticalAlignment('middle')
-    .setHorizontalAlignment('left')
-    .setBorder(true, true, true, true, true, true, SHEET_STD.border, SpreadsheetApp.BorderStyle.SOLID)
-    .setBackground(row % 2 === 0 ? SHEET_STD.bandA : SHEET_STD.bandB);
+  try {
+    rng.setFontFamily(SHEET_STD.font)
+      .setFontSize(SHEET_STD.bodySize)
+      .setVerticalAlignment('middle')
+      .setHorizontalAlignment('left')
+      .setBorder(true, true, true, true, true, true, SHEET_STD.border, SpreadsheetApp.BorderStyle.SOLID)
+      .setBackground(row % 2 === 0 ? SHEET_STD.bandA : SHEET_STD.bandB);
+  } catch (eFmtRow) { /* teste/mock sem API visual */ }
   (formats || []).forEach(function (f) {
-    if (f.col <= cols) sheet.getRange(row, f.col).setNumberFormat(f.fmt);
+    if (f.col <= cols) { try { sheet.getRange(row, f.col).setNumberFormat(f.fmt); } catch (eFmtNum) {} }
   });
 }
 
@@ -999,7 +1001,7 @@ function getAaveLoanUnlocked_() {
     if (!normalized) return null;
     // Converte uma única vez o formato antigo (lotes + agregados) no schema 2.
     var temSourceAntigo = !!(loan && loan.lots && loan.lots.some(function (l) { return l && l.source !== undefined; }));
-    if (!loan || loan.schema !== 4 || loan.debtCalibratedUsd === undefined || temSourceAntigo) {
+    if (!loan || !loan.uid || loan.schema !== 4 || loan.debtCalibratedUsd === undefined || temSourceAntigo) {
       try { props.setProperty(APP.PROPERTIES.AAVE_LOAN, JSON.stringify(aaveLoanBase_(normalized))); } catch (eMig) {}
     }
     return normalized;
@@ -1129,6 +1131,7 @@ function normalizeAaveLoan_(raw) {
 
   return {
     schema: 4,
+    uid: String(base.uid || '').slice(0, 80) || Utilities.getUuid(),
     lots: lots,
     rate: rate,
     rateSource: base.rateSource || 'manual',
@@ -1168,6 +1171,7 @@ function normalizeAaveLoan_(raw) {
 function aaveLoanBase_(loan) {
   return {
     schema: 4,
+    uid: loan.uid || '',
     lots: (loan.lots || []).map(function (l) {
       return { id: l.id, date: l.date, btc: l.btc, usd: l.usd, price: l.price, investor: l.investor, source: l.source || 'novo', supplyPairId: l.supplyPairId || '', createdAt: l.createdAt || '' };
     }),
@@ -1551,6 +1555,7 @@ function saveAaveLoan_(payload) {
 
   var loan = {
     schema: 4,
+    uid: (existentePre && existentePre.uid) || '',
     lots: lots,
     borrowedUsd: borrowedUsd,
     debtUsd: debtFinal,
@@ -3048,7 +3053,8 @@ function registrarCicloAave_(loan, ctx) {
     var lucroBtcI = equityI - propBtcI;
     var lucroUsdI = equityUsdI - propCustoI;
     var roiI = propCustoI > 0 ? (lucroUsdI / propCustoI) * 100 : 0;
-    var cycleKey = [inv, abertura || '', Math.round(totalPrincipalCiclo * 100)].join('|');
+    var cycleUid = String(loan.uid || '').slice(0, 80) || lots.map(function (l) { return String(l.id || ''); }).filter(Boolean).sort().join(',');
+    var cycleKey = [inv, abertura || '', Math.round(totalPrincipalCiclo * 100), cycleUid].join('|');
     var cycleId = 'cyc:' + (abertura || '') + ':' + (ctx.dateIso || '') + ':' + inv + ':' + Math.round(principalI * 100) + ':' + Math.round(pagoI * 100) + ':' + cycleKey;
     escritos.push(cycleId);
     if (existentes.some(function (h) { return h.id === cycleId; })) return;
@@ -3147,7 +3153,8 @@ function corrigirHistoricosParciaisAave_(ss) {
       var mPids = cycleKeyTotal.match(/:p\d+:(.+)$/);
       if (mPids) mPids[1].split('|').forEach(function (id) { if (id && id !== pid) pids[id] = true; });
     }
-    if (!Object.keys(pids).length) { abortadas.push(inv + ' ' + String(r[1] || '').slice(0, 10) + ' (sem ids do ciclo)'); return; }
+    var hasRest = cleanNumber_(r[25]) > 0 && cleanNumber_(r[26]) > 0;
+    if (!hasRest && !Object.keys(pids).length) { abortadas.push(inv + ' ' + String(r[1] || '').slice(0, 10) + ' (sem ids do ciclo)'); return; }
     var cumSold = 0, cumPago = 0;
     values.forEach(function (p, j) {
       if (j > i || String(p[21] || '') !== 'Parcial') return;

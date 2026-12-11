@@ -19,6 +19,13 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.16 · 11/12/2026 — Ciclos idênticos no mesmo dia
+
+- Empréstimo ganhou `uid` estável persistido.
+- `cycleKey` inclui o `uid`, não `updatedAt`/accrual.
+- Dois ciclos idênticos no mesmo dia geram 2 linhas.
+- Retry do mesmo empréstimo continua idempotente.
+
 ## 3.5.15 · 11/12/2026 — Padronização das abas
 
 - Aave Dívida, Aave Histórico, Execuções e IRPF no padrão Aportes.
