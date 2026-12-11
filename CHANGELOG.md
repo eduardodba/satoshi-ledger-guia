@@ -19,6 +19,12 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.14 · 11/12/2026 — Layout do Histórico Aave
+
+- PC: modal até 1400px/96vw e tabela compacta; ROI visível sem rolagem lateral.
+- Celular: ciclo vira cartão com as 16 colunas; Fiscal Aave idem; sem rolagem lateral.
+- Nenhum cálculo/dado alterado.
+
 ## 3.5.13 · 11/12/2026 — Grid Ajuste BTC
 
 - Linha de Ajuste BTC com as 9 colunas da tabela, alinhada às demais.
