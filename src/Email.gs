@@ -143,8 +143,18 @@ function dadosDoMes_(mes) {
       : '<span style="display:inline-block;padding:3px 8px;border-radius:6px;background:rgba(32,201,151,.13);color:' + EMAIL_MENSAL.COR.verde + ';font-size:9px;font-weight:800;">Compra' + (org === 'Caixa' ? ' · DCA' : org === 'Especial' ? ' · Especial' : '') + '</span>';
     return { date: c.date, badge: badge, valor: brl_(Math.abs(c.amountUsd) * cambialDaLinha_(c, fxFim), 0), qtd: btc_(Math.abs(c.quantity), 6) + ' BTC' };
   });
-  var vendidoBrl = vendas.reduce(function (a, c) { return a + Math.abs(c.amountUsd) * cambialDaLinha_(c, fxFim); }, 0);
+  var vendidoTotalBrl = vendas.reduce(function (a, c) { return a + Math.abs(c.amountUsd) * cambialDaLinha_(c, fxFim); }, 0);
+  var vendasPorInv = {};
+  vendas.forEach(function (c) {
+    var inv = String(c.investor || 'Principal');
+    vendasPorInv[inv] = (vendasPorInv[inv] || 0) + Math.abs(c.amountUsd) * cambialDaLinha_(c, fxFim);
+  });
+  var taxInv = '', vendidoBrl = 0;
+  Object.keys(vendasPorInv).forEach(function (inv) {
+    if (vendasPorInv[inv] > vendidoBrl) { vendidoBrl = vendasPorInv[inv]; taxInv = inv; }
+  });
   var TAX = 35000, restante = Math.max(0, TAX - vendidoBrl), excesso = Math.max(0, vendidoBrl - TAX);
+  var metaManual = getGoalBtc_(), metaEmail = metaManual > 0 ? metaManual : (Math.floor((Number(ultimo.quantityBtc) || 0) / 0.5 + 1e-9) + 1) * 0.5;
   var dcaCompras = compras.filter(function (c) { return normalizeOrigin_(c.origin) === 'Caixa'; });
   var dcaTotal = dcaCompras.reduce(function (a, c) { return a + c.amountUsd; }, 0);
   var dcaVals = dcaCompras.map(function (c) { return c.amountUsd; });
@@ -164,7 +174,7 @@ function dadosDoMes_(mes) {
       var col = Number(loan.collateralBtc) || 0, debt = Number(loan.debtUsd) || 0;
       var hf = debt > 0 ? (col * preco * Thr / 100) / debt : 0;
       var liq = col > 0 ? (debt / (Thr / 100)) / col : 0;
-      aave = { col: col, debt: debt, hf: hf, liq: liq, queda: preco > 0 ? Math.max(0, (1 - liq / preco) * 100) : 0, ltv: col * preco > 0 ? debt / (col * preco) * 100 : 0 };
+      aave = { col: col, debt: debt, hf: hf, liq: liq, queda: preco > 0 ? Math.max(0, (1 - liq / preco) * 100) : 0, ltv: col * preco > 0 ? debt / (col * preco) * 100 : 0, precoData: ultimo.date, debtData: toIsoDate_(new Date()) };
     }
   } catch (eAave) {}
   return {
@@ -177,14 +187,14 @@ function dadosDoMes_(mes) {
     btcBrlIni: anterior.btcPrice * fxIni, btcBrlFim: ultimo.btcPrice * fxFim,
     btcBrlVar: anterior.btcPrice > 0 ? ((ultimo.btcPrice * fxFim) / (anterior.btcPrice * fxIni) - 1) * 100 : 0,
     aportesN: compras.length, aportesBrl: compras.reduce(function (a, c) { return a + c.amountUsd * cambialDaLinha_(c, fxFim); }, 0),
-    resgatesN: vendas.length, resgatesBrl: vendidoBrl, vendidoBrl: vendidoBrl, restanteBrl: restante, excessoBrl: excesso,
+    resgatesN: vendas.length, resgatesBrl: vendidoTotalBrl, vendidoBrl: vendidoBrl, vendidoTotalBrl: vendidoTotalBrl, taxInvestidor: taxInv, restanteBrl: restante, excessoBrl: excesso,
     movs: movs, compras: compras, vendas: vendas,
     dca: {
       ativo: !!(plano && plano.active), n: dcaCompras.length, totalBrl: dcaTotal * fxFim, iguais: dcaIguais, valorBrl: dcaVals.length ? dcaVals[0] * fxFim : 0,
       semana: plano ? (Number(plano.weeksDone) || 0) + 1 : 0, totalSemanas: plano ? (Number(plano.totalWeeks) || 0) : 0,
       pct: plano && Number(plano.totalWeeks) > 0 ? Math.min(100, (Number(plano.weeksDone) / Number(plano.totalWeeks)) * 100) : 0
     },
-    aave: aave, meta: getGoalBtc_() > 0 ? getGoalBtc_() : 1
+    aave: aave, meta: metaEmail
   };
 }
 
@@ -193,6 +203,8 @@ function caixaAte_(contribuicoes, iso) {
   var saldo = 0;
   contribuicoes.forEach(function (c) {
     if (c.date > iso) return;
+    if (c.isCoinAdjustment) return;
+    if (normalizeOrigin_(c.origin) === 'Liquidacao Aave') return;
     if (c.isAdjustment) saldo += c.amountUsd;
     else if (c.amountUsd < 0) saldo += Math.abs(c.amountUsd);
     else if (normalizeOrigin_(c.origin) === 'Caixa' || normalizeOrigin_(c.origin) === 'Especial') saldo -= c.amountUsd;
@@ -258,7 +270,7 @@ function montarEmailMensal_(d) {
     '<div style="font-size:22px;font-weight:800;color:' + (d.vendidoBrl > 35000 ? C.vermelho : C.texto) + ';">' + brl_(d.vendidoBrl, 0) + ' <span style="font-size:12px;color:' + C.mut + ';font-weight:600;">de R$ 35.000</span></div>' +
     emailBar_(Math.min(100, (d.vendidoBrl / 35000) * 100), d.vendidoBrl > 35000 ? C.vermelho : C.verde) +
     '<div style="font-size:11px;color:' + (d.vendidoBrl > 35000 ? C.vermelho : C.verde) + ';font-weight:700;">' + (d.vendidoBrl > 35000 ? 'Acima da isenção' : 'Dentro da isenção') + '</div>' +
-    '<div style="font-size:10.5px;color:' + C.mut + ';margin-top:4px;">' + (d.vendidoBrl > 35000 ? 'excedeu em ' + brl_(d.excessoBrl, 0) : 'ainda pode vender ' + brl_(d.restanteBrl, 0) + ' no mês') + '</div>');
+    '<div style="font-size:10.5px;color:' + C.mut + ';margin-top:4px;">' + (d.vendidoBrl > 35000 ? 'excedeu em ' + brl_(d.excessoBrl, 0) : 'ainda pode vender ' + brl_(d.restanteBrl, 0) + ' no mês') + (d.taxInvestidor ? ' · maior: ' + esc_(d.taxInvestidor) : '') + '</div>');
   if (dcaCard) corpo.push(emailDoisCards_(dcaCard, taxCard)); else corpo.push(taxCard);
 
   var caixaHtml = emailLinhas_((d.caixaNormalBrl === null ? [] : [['Caixa normal', brl_(d.caixaNormalBrl, 0)], ['Caixa especial', brl_(d.caixaEspecialBrl || 0, 0)]]).concat([['Total', brl_(d.caixaBrl, 0), 0, C.ambar]]));
@@ -278,7 +290,8 @@ function montarEmailMensal_(d) {
       emailLinhas_([
         ['Garantia (WBTC)', btc_(d.aave.col, 6) + ' BTC'],
         ['Dívida (USDT)', usd_(d.aave.debt, 0)],
-        ['Preço de liquidação', usd_(d.aave.liq, 0) + ' · BTC pode cair ' + numero_(d.aave.queda, 0) + '%']
+        ['Preço de liquidação (' + d.aave.precoData + ')', usd_(d.aave.liq, 0) + ' · BTC pode cair ' + numero_(d.aave.queda, 0) + '%'],
+        ['Dívida usada em', (d.aave.debtData || 'hoje')]
       ])));
   }
   corpo.push(emailTitulo_('Meta atual'));

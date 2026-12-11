@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '3.1.21',
+  VERSION: '3.2.0',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -18,15 +18,17 @@ var APP = Object.freeze({
     MONTHLY: 'Histórico Mensal',
     CURRENCIES: 'Moedas',
     RUNS: 'Execuções',
-    AAVE_DEBT: 'Aave Dívida'
+    AAVE_DEBT: 'Aave Dívida',
+    AAVE_HISTORY: 'Aave Histórico'
   },
   HEADERS: {
-    CONTRIBUTIONS: ['Aporte', 'Token', 'Aporte $', 'Cotação $', 'Cotação R$', 'Qtd', 'Investidor', 'Origem'],
+    CONTRIBUTIONS: ['Aporte', 'Token', 'Aporte $', 'Cotação $', 'Cotação R$', 'Qtd', 'Investidor', 'Origem', 'Dólar', 'Criado em'],
     DAILY: ['Data', 'Saldo USD', 'Saldo R$', 'QTD BTC', 'PM BTC', 'COTAÇÃO BTC'],
     MONTHLY: ['Mês', 'Saldo USD Primeiro Dia (Mês)', 'Saldo USD Último Dia (Mês)', 'Saldo R$ Primeiro Dia (Mês)', 'Saldo R$ Último Dia (Mês)', 'Aporte / Resgate'],
     CURRENCIES: ['Ativo', 'Cotação', 'Símbolo'],
     RUNS: ['Data/Hora', 'Tipo', 'Job', 'Status', 'Detalhe', 'Canal', 'Duração (ms)'],
-    AAVE_DEBT: ['Data/Hora', 'Taxa APY (%)', 'Dívida US$', 'Origem']
+    AAVE_DEBT: ['Data/Hora', 'Taxa APY (%)', 'Dívida US$', 'Origem'],
+    AAVE_HISTORY: ['ID','Liquidado em','Aberto em','Investidor','BTC total','BTC próprio','BTC novo','Custo total US$','Custo próprio US$','Custo novo US$','Principal US$','Dívida US$','Juros US$','Preço médio US$','Preço liquidação US$','Equity BTC','Equity US$','Lucro BTC','Lucro US$','ROI %','Taxa %']
   },
   CACHE: {
     MARKET: 'btc_market_v2',
@@ -80,6 +82,7 @@ var APP = Object.freeze({
 // A coluna H (Origem) já era usada; a I estava livre desde que a flag do IRPF
 // passou a viver nas Propriedades do script.
 var FX_COLUMN = 9;
+var CREATED_COLUMN = 10;
 var FX_HEADER = 'Dólar R$';
 
 // DCA de venda: 20% da posição, diluída semanalmente entre 480 e 550 dias
@@ -258,6 +261,7 @@ function setupProject() {
   ensureSheet_(ss, APP.SHEETS.CURRENCIES, APP.HEADERS.CURRENCIES);
   ensureSheet_(ss, APP.SHEETS.RUNS, APP.HEADERS.RUNS);
   ensureSheet_(ss, APP.SHEETS.AAVE_DEBT, APP.HEADERS.AAVE_DEBT);
+  ensureSheet_(ss, APP.SHEETS.AAVE_HISTORY, APP.HEADERS.AAVE_HISTORY);
   ensureOriginColumn_(ss);
   ensureDolarColumn_(ss);
   formatSheets_(ss);
@@ -335,7 +339,7 @@ function sendAaveLoanAlert_(forcarTeste) {
   if (!loan) return { ok: true, skipped: true, message: 'Sem empréstimo cadastrado.' };
 
   var market = getMarketSnapshot_();
-  var price = cleanNumber_(market.btcUsd);
+  var price = getAaveWbtcPrice_(market.btcUsd);
   var fx = cleanNumber_(market.usdBrl) || 1;
   var col = cleanNumber_(loan.collateralBtc);
   var debt = cleanNumber_(loan.debtUsd);
@@ -598,6 +602,7 @@ function formatContributionRow_(sheet, row) {
   sheet.getRange(row, 5).setNumberFormat('"R$" #,##0.00');
   sheet.getRange(row, 6).setNumberFormat('0.00000000');
   sheet.getRange(row, FX_COLUMN).setNumberFormat('"R$" #,##0.0000');
+  try { sheet.getRange(row, CREATED_COLUMN).setNumberFormat('dd/MM/yyyy HH:mm'); } catch (eCreated) {}
 }
 
 function formatSheets_(ss) {
@@ -1126,6 +1131,18 @@ function aaveCheckedIso_(value) {
   return isNaN(d.getTime()) ? '' : d.toISOString();
 }
 
+/** Data yyyy-mm-dd existente e não futura. */
+function aaveDataPassada_(iso) {
+  var raw = String(iso || '').slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) return false;
+  var d = new Date(raw + 'T12:00:00');
+  if (isNaN(d.getTime())) return false;
+  try {
+    if (Utilities.formatDate(d, Session.getScriptTimeZone(), 'yyyy-MM-dd') !== raw) return false;
+  } catch (e) { return false; }
+  return raw <= toIsoDate_(new Date());
+}
+
 /** Registra uma coleta/calibração na aba Aave Dívida (auditoria). */
 function registrarAaveDebt_(rate, debt, origem) {
   try {
@@ -1223,7 +1240,7 @@ function saveAaveLoan_(payload) {
 
   var lots = [];
   if (Object.prototype.toString.call(payload.lots) === '[object Array]') {
-    payload.lots.slice(0, AAVE_LIMITS.MAX_LOTS).forEach(function (item) {
+    payload.lots.slice(0, AAVE_LIMITS.MAX_LOTS).forEach(function (item, index) {
       var btcBruto = cleanNumber_(item && item.btc);
       var usdBruto = cleanNumber_(item && item.usd);
       var price = cleanNumber_(item && item.price);
@@ -1233,9 +1250,13 @@ function saveAaveLoan_(payload) {
       if (!(price > 0) && btcBruto > 0 && usdBruto > 0) price = usdBruto / btcBruto;
       var btc = Math.round(btcBruto * 1e8) / 1e8;
       var usd = Math.round(usdBruto * 100) / 100;
-      if (!(btc > 0) || !(usd > 0) || btc > AAVE_LIMITS.MAX_BTC || usd > AAVE_LIMITS.MAX_USD) return;
+      if (!(btc > 0) || !(usd > 0) || btc > AAVE_LIMITS.MAX_BTC || usd > AAVE_LIMITS.MAX_USD) {
+        throw new Error('Lote ' + (index + 1) + ': informe BTC e valor em US$ válidos.');
+      }
       var date = String((item && item.date) || '').slice(0, 10);
-      if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) date = '';
+      if (!aaveDataPassada_(date)) {
+        throw new Error('Lote ' + (index + 1) + ': data inválida, inexistente ou futura. Use hoje ou uma data passada.');
+      }
       var investor = String((item && item.investor) || payload.investor || '').slice(0, 50).trim();
       var source = item && item.source === 'supply' ? 'supply' : 'novo';
       var lotId = String((item && item.id) || '').slice(0, 60);
@@ -1249,6 +1270,11 @@ function saveAaveLoan_(payload) {
     });
   }
   if (!lots.length) throw new Error('Informe pelo menos um aporte de BTC.');
+  var idsLotes = {};
+  lots.forEach(function (l) {
+    if (idsLotes[l.id]) throw new Error('Lote duplicado: ' + l.id + '. Recarregue o empréstimo e tente de novo.');
+    idsLotes[l.id] = true;
+  });
 
   var rate = cleanNumber_(payload.rate);
   if (!(rate >= 0) || rate > AAVE_LIMITS.MAX_RATE) throw new Error('Taxa da dívida inválida.');
@@ -1257,7 +1283,7 @@ function saveAaveLoan_(payload) {
 
   var investor = String(payload.investor || (lots[0] && lots[0].investor) || '').slice(0, 50).trim() || 'Principal';
   var openedAt = String(payload.openedAt || '').slice(0, 10);
-  if (openedAt && !/^\d{4}-\d{2}-\d{2}$/.test(openedAt)) openedAt = '';
+  if (openedAt && !aaveDataPassada_(openedAt)) throw new Error('Data de abertura inválida ou futura.');
   var rateSource = payload.rateSource === 'aave' ? 'aave' : (rate > 0 ? 'manual' : '');
   var rateUpdatedAt = String(payload.rateUpdatedAt || '').slice(0, 40);
 
@@ -1271,6 +1297,7 @@ function saveAaveLoan_(payload) {
   // quando a dívida informada realmente difere da estimativa atual.
   var debtMudou = !existente || Math.abs(debtReal - cleanNumber_(existente.debtUsd)) > 0.005;
   var debtFinal = debtMudou ? debtReal : cleanNumber_(existente.debtUsd);
+  if (borrowedUsd > 0 && !(debtFinal > 0)) throw new Error('Informe a dívida real atual conferida na Aave (maior que zero).');
   var debtCalibratedUsd = debtMudou ? debtReal : cleanNumber_(existente.debtCalibratedUsd);
   var debtCalibratedAt = debtMudou ? debtCheckedAt : (existente.debtCalibratedAt || debtCheckedAt);
   var lastAccrualAt = debtMudou ? debtCheckedAt : (existente.lastAccrualAt || existente.debtCalibratedAt || debtCheckedAt);
@@ -1507,7 +1534,7 @@ function settleAaveLoan(payload) {
     if (!(debt > 0)) throw new Error('Dívida inválida.');
 
     var dateIso = payload.date ? String(payload.date).slice(0, 10) : toIsoDate_(new Date());
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(dateIso)) throw new Error('Data inválida.');
+    if (!aaveDataPassada_(dateIso)) throw new Error('Data de liquidação inválida, inexistente ou futura.');
 
     // Idempotência: só retoma uma tentativa NOSSA (marcador pendente) e
     // confere exatamente as linhas que ela reservou (targetRow..rows).
@@ -1656,6 +1683,9 @@ function settleAaveLoan(payload) {
     }
     props.deleteProperty(APP.PROPERTIES.AAVE_LOAN);
     props.deleteProperty('AAVE_SETTLEMENT_PENDING');
+    try {
+      registrarCicloAave_(loan, { dateIso: dateIso, price: price, debt: debt, fx: fxNow });
+    } catch (eHist) { console.warn('Histórico Aave não gravado: ' + eHist.message); }
     try { CacheService.getScriptCache().remove(APP.CACHE.AUTO_STATUS); } catch (eCacheS) {}
     return {
       success: true,
@@ -2445,6 +2475,78 @@ function reinstalarGatilhos() {
 }
 
 // -----------------------------------------------------------------------------
+// HISTÓRICO DE CICLOS DO EMPRÉSTIMO AAVE
+// -----------------------------------------------------------------------------
+/**
+ * Lê o histórico de ciclos encerrados. Cada linha é um empréstimo liquidado,
+ * com o colateral separado pela ORIGEM (saldo próprio x saldo novo) e o
+ * resultado final do ciclo. O histórico é gravado ANTES do empréstimo ser
+ * apagado, então não se perde quando o colateral vira compra na carteira.
+ */
+function lerHistoricoAave_() {
+  try {
+    var ss = getSpreadsheet_();
+    var sheet = ss.getSheetByName(APP.SHEETS.AAVE_HISTORY);
+    if (!sheet || sheet.getLastRow() < 2) return [];
+    var values = sheet.getRange(2, 1, sheet.getLastRow() - 1, APP.HEADERS.AAVE_HISTORY.length).getValues();
+    return values.map(function (r) {
+      if (!r[0] && !r[1]) return null;
+      return {
+        id: String(r[0] || ''), liquidadoEm: toIsoDate_(r[1]), abertoEm: toIsoDate_(r[2]),
+        investor: String(r[3] || 'Principal'), btcTotal: cleanNumber_(r[4]), btcProprio: cleanNumber_(r[5]), btcNovo: cleanNumber_(r[6]),
+        custoTotal: cleanNumber_(r[7]), custoProprio: cleanNumber_(r[8]), custoNovo: cleanNumber_(r[9]),
+        principal: cleanNumber_(r[10]), divida: cleanNumber_(r[11]), juros: cleanNumber_(r[12]),
+        precoMedio: cleanNumber_(r[13]), precoLiquidacao: cleanNumber_(r[14]),
+        equityBtc: cleanNumber_(r[15]), equityUsd: cleanNumber_(r[16]),
+        lucroBtc: cleanNumber_(r[17]), lucroUsd: cleanNumber_(r[18]), roi: cleanNumber_(r[19]), taxa: cleanNumber_(r[20])
+      };
+    }).filter(Boolean).sort(function (a, b) { return String(b.liquidadoEm).localeCompare(String(a.liquidadoEm)); });
+  } catch (e) { console.warn('Histórico Aave: ' + e.message); return []; }
+}
+
+/** Grava um ciclo encerrado no histórico. */
+function registrarCicloAave_(loan, ctx) {
+  if (!loan) return null;
+  var lots = (loan.lots || []).filter(function (l) { return cleanNumber_(l.btc) > 0; });
+  if (!lots.length) return null;
+  var btcTotal = lots.reduce(function (a, l) { return a + cleanNumber_(l.btc); }, 0);
+  var btcProp = lots.filter(function (l) { return l.source === 'supply'; }).reduce(function (a, l) { return a + cleanNumber_(l.btc); }, 0);
+  var btcNovo = Math.max(0, btcTotal - btcProp);
+  var custo = lots.reduce(function (a, l) { return a + (cleanNumber_(l.usd) > 0 ? cleanNumber_(l.usd) : cleanNumber_(l.btc) * cleanNumber_(l.price)); }, 0);
+  var custoProp = lots.filter(function (l) { return l.source === 'supply'; }).reduce(function (a, l) { return a + (cleanNumber_(l.usd) > 0 ? cleanNumber_(l.usd) : cleanNumber_(l.btc) * cleanNumber_(l.price)); }, 0);
+  var custoNovo = Math.max(0, custo - custoProp);
+  var principal = cleanNumber_(loan.borrowedUsd);
+  var debt = cleanNumber_(ctx && ctx.debt !== undefined ? ctx.debt : loan.debtUsd);
+  var juros = Math.max(0, debt - principal);
+  var price = cleanNumber_(ctx && ctx.price);
+  var equityBtc = price > 0 ? Math.max(0, btcTotal - debt / price) : 0;
+  var equityUsd = equityBtc * price;
+  var lucroBtc = equityBtc - btcProp;
+  var lucroUsd = equityUsd - custoProp;
+  var roi = custoProp > 0 ? (lucroUsd / custoProp) * 100 : 0;
+  var abertura = String(loan.openedAt || (lots.map(function (l) { return l.date; }).filter(Boolean).sort()[0] || (ctx && ctx.dateIso) || '')).slice(0, 10);
+  var row = [
+    Utilities.getUuid(), fromIsoDate_(ctx.dateIso), abertura ? fromIsoDate_(abertura) : '',
+    String(loan.investor || 'Principal'), btcTotal, btcProp, btcNovo, custo, custoProp, custoNovo,
+    principal, debt, juros, btcTotal > 0 ? custo / btcTotal : 0, price, equityBtc, equityUsd,
+    lucroBtc, lucroUsd, roi, cleanNumber_(loan.rate)
+  ];
+  var ss = getSpreadsheet_();
+  var sheet = ss.getSheetByName(APP.SHEETS.AAVE_HISTORY) || ensureSheet_(ss, APP.SHEETS.AAVE_HISTORY, APP.HEADERS.AAVE_HISTORY);
+  sheet.appendRow(row);
+  var r = sheet.getLastRow();
+  sheet.getRange(r, 2, 1, 2).setNumberFormat('dd/MM/yyyy');
+  sheet.getRange(r, 5, 1, 3).setNumberFormat('0.0000000');
+  sheet.getRange(r, 8, 1, 10).setNumberFormat('$#,##0.00');
+  sheet.getRange(r, 16, 1, 1).setNumberFormat('0.0000000');
+  sheet.getRange(r, 17, 1, 1).setNumberFormat('$#,##0.00');
+  sheet.getRange(r, 18, 1, 1).setNumberFormat('0.0000000');
+  sheet.getRange(r, 19, 1, 2).setNumberFormat('$#,##0.00');
+  sheet.getRange(r, 20, 1, 2).setNumberFormat('0.00');
+  return row;
+}
+
+// -----------------------------------------------------------------------------
 // DASHBOARD DATA
 // -----------------------------------------------------------------------------
 
@@ -2495,6 +2597,7 @@ function getDashboardData() {
     irpfExtra: lerIrpfExtra_(),
     accumulationPlan: plan,
     aaveLoan: getAaveLoan_(),
+    aaveHistory: lerHistoricoAave_(),
     integrationStatus: getIntegrationStatus()
   };
 }
@@ -2502,7 +2605,7 @@ function getDashboardData() {
 function readContributions_(ss) {
   var sheet = ss.getSheetByName(APP.SHEETS.CONTRIBUTIONS);
   if (!sheet || sheet.getLastRow() < 2) return [];
-  var values = sheet.getRange(2, 1, sheet.getLastRow() - 1, FX_COLUMN).getValues();
+  var values = sheet.getRange(2, 1, sheet.getLastRow() - 1, CREATED_COLUMN).getValues();
   var marcadas = lerIrpfFlag_();
   var rows = [];
   values.forEach(function (row, index) {
@@ -2524,6 +2627,7 @@ function readContributions_(ss) {
       origin: origin,
       originRaw: originRaw,
       usdBrl: cleanNumber_(row[8]),
+      createdAt: row[9] ? (row[9] instanceof Date ? row[9].toISOString() : String(row[9])) : '',
       isSupplyOut: supplyOut,
       isSupplyIn: supplyIn,
       isAdjustment: origin === CONTRIBUTION_ORIGIN.ADJUSTMENT || supplyIn,
@@ -4242,8 +4346,11 @@ function saveContribution_(payload, rowNumber) {
     // Origem só faz sentido para compras. Vendas são sempre 'Novo' (não vêm do caixa)
     // e alimentam o caixa por serem valores negativos.
     var origin = sign > 0 ? normalizeOrigin_(payload.origin) : CONTRIBUTION_ORIGIN.NEW;
-    // Ajuste não é criado por aqui; se vier, rebaixa para 'Novo' por segurança.
-    if (origin === CONTRIBUTION_ORIGIN.ADJUSTMENT) origin = CONTRIBUTION_ORIGIN.NEW;
+    // Cadastro comum aceita somente estas origens. Supply, Aave e ajustes têm
+    // fluxos próprios; não podem ser forjados por payload.
+    if ([CONTRIBUTION_ORIGIN.NEW, CONTRIBUTION_ORIGIN.CASH, CONTRIBUTION_ORIGIN.CASH_SPECIAL].indexOf(origin) < 0) {
+      throw new Error('Origem inválida para movimentação comum. Use Novo, Caixa ou Especial.');
+    }
     // Compra do caixa marcada como especial é gravada com origem 'Especial'
     // (consome o caixa como Caixa, mas não conta na cota semanal do DCA).
     var isSpecialBuy = sign > 0 && (payload.special === true || String(payload.special) === 'true');
@@ -4314,6 +4421,14 @@ function saveContribution_(payload, rowNumber) {
     });
     validateLedgerBalances_(candidateLedger);
 
+    // Toda edição precisa preservar caixa >= 0. Ex.: venda -> compra mudava o
+    // sinal da linha e podia deixar o caixa negativo sem passar pelos blocos
+    // específicos de venda/Caixa.
+    var cashGeral = calculateCash_(candidateLedger, market);
+    if (cashGeral.balanceUsd < -1e-6) {
+      throw new Error('A movimentação deixaria o caixa negativo em ' + formatMoney_(Math.abs(cashGeral.balanceUsd), 'USD') + '. Ajuste o caixa antes.');
+    }
+
     // Editar uma venda para um valor menor reduz o dinheiro que ela devolve ao
     // caixa. Se o caixa ficaria negativo, bloqueia em vez de deixar silencioso.
     if (sign < 0) {
@@ -4361,6 +4476,7 @@ function saveContribution_(payload, rowNumber) {
     sheet.getRange(targetRow, 1, 1, FX_COLUMN).setValues([[
       date, 'BTC', amountUsd, priceUsd, priceBrl, quantity, investor, origin, dolarDia
     ]]);
+    try { sheet.getRange(targetRow, CREATED_COLUMN).setValue(new Date()); } catch (eCreated2) {}
     formatContributionRow_(sheet, targetRow);
 
     // A reserva especial é uma propriedade, não uma linha do extrato. Ao editar
@@ -4430,7 +4546,7 @@ function deleteContribution(row, expected) {
     if (!sheet || row > sheet.getLastRow()) throw new Error('Registro não encontrado.');
     var rowValues = sheet.getRange(row, 1, 1, FX_COLUMN).getValues()[0];
     var origemDel = String(rowValues[7] || '').toLowerCase();
-    if (origemDel.indexOf('saida para supply') === 0 || origemDel.indexOf('saída para supply') === 0 || origemDel.indexOf('colateral aave') === 0 || origemDel.indexOf('entrada para supply') === 0) {
+    if (origemDel.indexOf('saida para supply') === 0 || origemDel.indexOf('saída para supply') === 0 || origemDel.indexOf('colateral aave') === 0 || origemDel.indexOf('entrada para supply') === 0 || origemDel.indexOf('emprestimo aave') === 0 || origemDel.indexOf('empréstimo aave') === 0) {
       throw new Error('Movimentação de colateral Aave é gerenciada pelo empréstimo; remova o lote no Aave para desfazer o par.');
     }
 
@@ -4635,9 +4751,11 @@ function validateLedgerBalances_(items) {
     // Correções (caixa/moeda) não são operações: não entram nesta validação.
     // Elas guardam a observação na coluna Investidor, então não podem ser
     // tratadas como se fossem um investidor com cotas negativas.
-    if (item.isAdjustment || item.isCoinAdjustment ||
+    // Ajuste de caixa e a ponta de ENTRADA do supply não são operações.
+    // Ajuste de BTC e a ponta de SAÍDA do supply movem BTC e entram na conta.
+    if ((item.isAdjustment && !item.isCoinAdjustment) ||
         item.origin === CONTRIBUTION_ORIGIN.ADJUSTMENT ||
-        item.origin === CONTRIBUTION_ORIGIN.COIN_ADJUSTMENT) return;
+        (item.origin === CONTRIBUTION_ORIGIN.SUPPLY_IN)) return;
     var investor = item.investor || 'Principal';
     balances[investor] = (balances[investor] || 0) + (Number(item.quantity) || 0);
     if (balances[investor] < -1e-10) {
@@ -5232,7 +5350,11 @@ function adjustCash(payload) {
       throw new Error('Informe o novo valor do caixa ou um ajuste.');
     }
 
-    if (!isFinite(deltaUsd) || Math.abs(deltaUsd) < 1e-9) {
+    if (!isFinite(deltaUsd)) throw new Error('Valor de caixa inválido.');
+    if (current.balanceUsd + deltaUsd < -1e-6) {
+      throw new Error('O saldo do caixa não pode ficar negativo. Disponível: ' + formatMoney_(Math.max(0, current.balanceUsd), 'USD') + '.');
+    }
+    if (Math.abs(deltaUsd) < 1e-9) {
       return { success: true, message: 'Caixa já estava com esse valor.', cash: current };
     }
 
@@ -5520,10 +5642,10 @@ function notificarAporte_(contributions, item) {
     var origem = normalizeOrigin_(item.origin);
     var pmA = Number(posAntes.averagePrice) || 0, pmD = Number(pos.averagePrice) || 0;
     var seta = pmD > pmA + 1e-9 ? ' ▲' : pmD < pmA - 1e-9 ? ' ▼' : '';
-    var meta = getGoalBtc_() > 0 ? getGoalBtc_() : 1;
+    var meta = getGoalBtc_() > 0 ? getGoalBtc_() : (Math.floor((Number(pos.quantityBtc) || 0) / 0.5 + 1e-9) + 1) * 0.5;
     var pctMeta = meta > 0 ? Math.min(100, pos.quantityBtc / meta * 100) : 0;
     var mes = String(item.date || '').slice(0, 7);
-    var vendidoMes = contributions.filter(function (c) { return String(c.date).slice(0, 7) === mes && !c.isAdjustment && !c.isCoinAdjustment && (c.amountUsd < 0 || c.quantity < 0); })
+    var vendidoMes = contributions.filter(function (c) { return String(c.date).slice(0, 7) === mes && String(c.investor || 'Principal') === String(item.investor || 'Principal') && !c.isAdjustment && !c.isCoinAdjustment && (c.amountUsd < 0 || c.quantity < 0); })
       .reduce(function (a, c) { return a + Math.abs(c.amountUsd) * cambialDaLinha_(c, fx); }, 0);
     var pt = function (v, d) { return numero_(v, d); };
     var t = [];
@@ -5780,9 +5902,19 @@ function cleanNumber_(value) {
   var str = String(value).trim().replace(/\s/g, '').replace(/R\$|US\$|\$/gi, '');
   var lastComma = str.lastIndexOf(',');
   var lastDot = str.lastIndexOf('.');
-  if (lastComma > lastDot) str = str.replace(/\./g, '').replace(',', '.');
-  else if (lastDot > lastComma && lastComma >= 0) str = str.replace(/,/g, '');
-  else if (lastComma >= 0) str = str.replace(',', '.');
+  if (lastComma > lastDot) {
+    // Formato brasileiro: ponto é milhar e vírgula é decimal.
+    str = str.replace(/\./g, '').replace(',', '.');
+  } else if (lastComma >= 0) {
+    // Formato inglês: vírgula é milhar e ponto é decimal.
+    str = str.replace(/,/g, '');
+  } else if (lastDot >= 0) {
+    // Só ponto: grupos de 3 são milhar (12.345 -> 12345; 1.234.567 -> 1234567).
+    // Fora disso, é decimal (0.0000001; 12.34).
+    var groupou = /^-?\d{1,3}(\.\d{3})+$/.test(str);
+    var pontos = (str.match(/\./g) || []).length;
+    if (groupou || pontos > 1) str = str.replace(/\./g, '');
+  }
   str = str.replace(/[^0-9.\-]/g, '');
   var number = Number(str);
   return isFinite(number) ? number : 0;

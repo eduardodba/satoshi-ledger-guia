@@ -19,6 +19,16 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.2.0 · 10/12/2026 — Bateria de correções + histórico Aave
+
+- **C1/C2**: validação inclui ajuste BTC/saída supply; toda edição exige caixa >= 0.
+- **C3/C4**: origem comum com whitelist; ajuste de caixa não aceita saldo negativo.
+- **C5/C6**: caixa do email ignora liquidação; limite fiscal por investidor; DCA ignora liquidação.
+- **C7/C8/C9**: milhar brasileiro; datas Aave/liquidação válidas; lote inválido/duplicado não some.
+- **C10/C12/C13**: taxa manual preservada; createdAt preservado/gravado; alerta usa oráculo.
+- **Histórico Aave**: nova aba “Aave Histórico”, modal com ciclos, colateral por origem, principal, juros, PM, equity, lucro BTC/US$ e ROI.
+- **Card**: “saldo próprio (origem)” x “saldo novo (origem)” no BTC.
+
 ## 3.1.21 · 10/12/2026 — Espaçamento dos rodapés do Aave
 
 - **LTV**: limite/uso do poder mais próximos.
