@@ -2295,10 +2295,9 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     if(state.investor==='all')return loan;
     const lots=(loan.lots||[]).filter(function(l){return (l.investor||loan.investor||'Principal')===state.investor});
     if(!lots.length)return null;
-    const usdOf=function(l){return n(l.usd)>0?n(l.usd):n(l.btc)*n(l.price)};
-    const totalUsd=(loan.lots||[]).reduce(function(s2,l){return s2+usdOf(l)},0);
-    const partUsd=lots.reduce(function(s2,l){return s2+usdOf(l)},0);
-    const ratio=totalUsd>0?Math.max(0,Math.min(1,partUsd/totalUsd)):1;
+    const totalBtc=(loan.lots||[]).reduce(function(s2,l){return s2+n(l.btc)},0);
+    const partBtc=lots.reduce(function(s2,l){return s2+n(l.btc)},0);
+    const ratio=totalBtc>0?Math.max(0,Math.min(1,partBtc/totalBtc)):1;
     const out=Object.assign({},loan,{lots:lots,investor:state.investor});
     out.borrowedUsd=n(loan.borrowedUsd)*ratio;
     out.debtUsd=n(loan.debtUsd)*ratio;
@@ -2358,12 +2357,18 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     if(sec)sec.classList.toggle('empty',!c);
     const act=$('aaveActions');
     const hist=((state.data&&state.data.aaveHistory)||[]);
-    if(act)act.style.display=state.investor==='all'?'flex':'none';
+    if(act)act.style.display=(state.investor==='all'||hist.length)?'flex':'none';
     if($('aaveHistoryBtn'))$('aaveHistoryBtn').style.display='inline-flex';
     if($('aaveEditBtn'))$('aaveEditBtn').style.display=c?'inline-flex':'none';
     if($('aavePayBtn'))$('aavePayBtn').style.display=c?'inline-flex':'none';
     if(!c){
       if(state.investor!=='all'){
+        if(hist.length){
+          if(sec)sec.classList.remove('hidden');
+          if(act)act.style.display='flex';
+          el.innerHTML='';
+          return;
+        }
         if(sec)sec.classList.add('hidden');
         if(act)act.style.display='none';
         el.innerHTML='';
@@ -2725,6 +2730,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
         toast('Lote '+(i+1)+': informe data, BTC e valor em US$.','error');return;
       }
       if(idVistos[l.id]){toast('Lote duplicado: '+l.id+'. Recarregue o empréstimo.','error');return;}
+      if((l.source||'novo')==='supply'&&!(n(l.price)>0)){toast('Lote '+(i+1)+': PM do investidor não encontrado. Cadastre uma compra ou use Saldo novo.','error');return;}
       idVistos[l.id]=true;
     }
     const lots=formLots.map(function(l){
@@ -4260,8 +4266,8 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
       if(op==='coin') return coin;
       if(adj||coin) return false;
       const buy=n(t.amountUsd)>=0, origin=normOrigin(t.origin);
-      if(op==='buy') return buy;
-      if(op==='sell') return !buy;
+      if(op==='buy') return buy&&origin!=='Liquidacao Aave';
+      if(op==='sell') return !buy&&origin!=='Liquidacao Aave';
       if(op==='new') return buy&&origin==='Novo';
       if(op==='cash') return buy&&origin==='Caixa';
       if(op==='special') return buy&&origin==='Especial';
@@ -4570,6 +4576,11 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   // Só entra aqui o que muda o USO: recurso novo, funcionalidade, regra de
   // cálculo. Ajuste de cor, botão, espaçamento e afins fica no CHANGELOG.
   const NOVIDADES=[
+    {v:'3.4.2',d:'10/12',t:'Correções da bateria 3.4.1',b:[
+      'Parcial idempotente: retry não duplica venda; histórico não é engolido.',
+      'Liquidação pendente bloqueia edição/remoção; registro no ledger obrigatório no servidor.',
+      'Parcial compra a parcela vendida (custo Aave), limita ao colateral e valida data.',
+      'Histórico total considera parciais; rateio por BTC; filtros e botão Histórico corrigidos.']},
     {v:'3.4.1',d:'10/12',t:'Novo visual da liquidação',b:[
       'Layout em dois painéis no PC e coluna única no celular.',
       '100% esconde dívida restante, health e LTV; registro no ledger é obrigatório.',

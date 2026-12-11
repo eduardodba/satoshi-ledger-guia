@@ -19,6 +19,16 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.4.2 · 10/12/2026 — Correções da bateria 3.4.1
+
+- **Parcial**: retry idempotente, histórico obrigatório, compra da parcela vendida, limite de colateral e data.
+- **Pendente**: bloqueia editar/remover empréstimo e iniciar parcial.
+- **Servidor**: registro no ledger obrigatório; edição/exclusão de linhas Aave bloqueada.
+- **Histórico**: equity/lucro consideram parciais; rateio por BTC; botão Histórico no filtro investidor.
+- **Fiscal**: remoção de par supply ajusta marcações; PM supply validado.
+- **Filtros**: compra/venda não incluem liquidação; Telegram não soma venda Aave na isenção.
+- **Email**: meta inclui equity Aave.
+
 ## 3.4.1 · 10/12/2026 — Novo visual da liquidação
 
 - **Layout**: dois painéis alinhados no PC; coluna única no celular.

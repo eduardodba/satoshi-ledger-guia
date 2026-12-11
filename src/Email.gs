@@ -170,7 +170,7 @@ function dadosDoMes_(mes) {
   } catch (ePlano) { plano = null; }
   var caixaEspecial = null;
   try { if (mes === mesFechadoAnterior_()) caixaEspecial = Math.min(caixaFim, getSpecialCashUsd_()); } catch (eEsp) {}
-  var aave = null;
+  var aave = null, aaveEquityBtc = 0;
   try {
     var loan = getAaveLoan_();
     if (loan && Number(loan.debtUsd) > 0 && Number(loan.collateralBtc) > 0) {
@@ -181,12 +181,15 @@ function dadosDoMes_(mes) {
       var debtData = debtFech > 0 ? ultimo.date : 'atual';
       var hf = debtUsada > 0 ? (col * preco * Thr / 100) / debtUsada : 0;
       var liq = col > 0 ? (debtUsada / (Thr / 100)) / col : 0;
-      aave = { col: col, debt: debtUsada, hf: hf, liq: liq, queda: preco > 0 ? Math.max(0, (1 - liq / preco) * 100) : 0, ltv: col * preco > 0 ? debtUsada / (col * preco) * 100 : 0, precoData: ultimo.date, debtData: debtData };
+      aaveEquityBtc = preco > 0 ? Math.max(0, col - debtUsada / preco) : 0;
+      aave = { col: col, debt: debtUsada, hf: hf, liq: liq, queda: preco > 0 ? Math.max(0, (1 - liq / preco) * 100) : 0, ltv: col * preco > 0 ? debtUsada / (col * preco) * 100 : 0, precoData: ultimo.date, debtData: debtData, equityBtc: aaveEquityBtc };
     }
   } catch (eAave) {}
+  var metaQtd = Number(ultimo.quantityBtc) + aaveEquityBtc;
+  var metaFinal = metaManual > 0 ? metaManual : (Math.floor(metaQtd / 0.5 + 1e-9) + 1) * 0.5;
   return {
     ok: true, mes: mes, ref: ultimo.date, inicio: anterior.date, fxFim: fxFim, fxIni: fxIni,
-    qtd: ultimo.quantityBtc, pmBrl: ultimo.averagePrice * fxFim, pmUsd: ultimo.averagePrice,
+    qtd: ultimo.quantityBtc, metaQtd: metaQtd, pmBrl: ultimo.averagePrice * fxFim, pmUsd: ultimo.averagePrice,
     valorBrl: ultimo.balanceBrl, valorUsd: ultimo.balanceUsd, caixaBrl: caixaFim * fxFim, caixaUsd: caixaFim,
     caixaBrlIni: caixaIni * fxIni, caixaNormalBrl: caixaEspecial === null ? null : (caixaFim - caixaEspecial) * fxFim, caixaEspecialBrl: caixaEspecial === null ? null : caixaEspecial * fxFim,
     ativosIni: ativosIni, ativosFim: ativosFim, varTotal: varTotal, retornoBrl: retorno.brl, retornoUsd: retorno.usd,
@@ -201,7 +204,7 @@ function dadosDoMes_(mes) {
       semana: plano ? (Number(plano.weeksDone) || 0) + 1 : 0, totalSemanas: plano ? (Number(plano.totalWeeks) || 0) : 0,
       pct: plano && Number(plano.totalWeeks) > 0 ? Math.min(100, (Number(plano.weeksDone) / Number(plano.totalWeeks)) * 100) : 0
     },
-    aave: aave, meta: metaEmail
+    aave: aave, meta: metaFinal
   };
 }
 
@@ -317,10 +320,10 @@ function montarEmailMensal_(d) {
       ])));
   }
   corpo.push(emailTitulo_('Meta atual'));
-  var pctMeta = d.meta > 0 ? Math.min(100, (d.qtd / d.meta) * 100) : 0;
+  var pctMeta = d.meta > 0 ? Math.min(100, ((d.metaQtd || d.qtd) / d.meta) * 100) : 0;
   corpo.push(emailCard_('Próxima meta',
     emailLinhas_([['Próxima meta', btc_(d.meta, 2) + ' BTC', 0, C.ambar]]) + emailBar_(pctMeta) +
-    '<div style="font-size:10.5px;color:' + C.mut + ';">' + btc_(d.qtd, 6) + ' de ' + btc_(d.meta, 2) + ' BTC · ' + numero_(pctMeta, 1) + '% · faltam ' + btc_(Math.max(0, d.meta - d.qtd), 6) + ' BTC</div>'));
+    '<div style="font-size:10.5px;color:' + C.mut + ';">' + btc_((d.metaQtd || d.qtd), 6) + ' de ' + btc_(d.meta, 2) + ' BTC · ' + numero_(pctMeta, 1) + '% · faltam ' + btc_(Math.max(0, d.meta - d.qtd), 6) + ' BTC</div>'));
 
   var html = emailShell_({
     assunto: assunto, header: header, corpo: corpo.join(''), cta: 'Abrir o dashboard',
