@@ -903,7 +903,7 @@
     .av-v.pos{color:var(--green)}.av-v.neg{color:var(--red)}.av-v.amber{color:var(--btc)}
     .av-slot{margin-top:7px}
     .av-sub{font-size:9px;color:var(--soft);white-space:nowrap;line-height:1.3}
-    .av-sub b{color:var(--text);font-weight:700}.av-row b,.av-sub b,.av-v{font-variant-numeric:tabular-nums}.av-row b{text-align:right}
+    .av-sub b{color:var(--text);font-weight:700}.av-sub b.pos{color:var(--green)}.av-sub b.neg{color:var(--red)}.av-btc-pnl{margin-top:2px}.av-row b,.av-sub b,.av-v{font-variant-numeric:tabular-nums}.av-row b{text-align:right}
     .av-pre{height:14px;display:flex;align-items:center;min-width:0}.av-split{display:grid;gap:2px;margin-top:5px;padding-top:5px;border-top:1px solid var(--border)}
     .av-row{display:flex;align-items:center;gap:7px;font-size:9px;color:var(--muted);white-space:nowrap;line-height:1.3}
     .av-row i{width:6px;height:6px;border-radius:2px;flex:none}
@@ -2456,6 +2456,9 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     }
     const q=t=>'<span class="av-q" data-tip="'+t+'" onclick="aaveTip(event,this)">?</span>';
     const price=c.price, paid=c.paid;
+    const btcPnl=price>0?c.resultUsd/price:null;
+    const btcPnlTxt=btcPnl===null?'—':(btcPnl>=0?'+':'-')+aaveQty_(Math.abs(btcPnl),7)+' BTC';
+    const btcPnlCls=btcPnl===null?'':(btcPnl>=0?'pos':'neg');
     const hf=c.debt>0&&c.thr>0?(c.colUsd*(c.thr/100))/c.debt:0;
     const hfTxt=hf>0?hf.toFixed(2).replace('.',','):'—';
     const hfPct=Math.max(1.5,Math.min(100,(hf/3)*100));
@@ -2479,6 +2482,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
         '<div class="av-c"><div class="av-lb">Resultado se quitar hoje (P&L) '+q('Como sai a conta\n\nBTC hoje: '+money(c.totalUsd,cur)+'\nCusto pago: '+money(c.costUsd,cur)+'\nVariação do BTC: '+money(c.varCol,cur)+'\n\nJuros: dívida de hoje '+money(c.debt,cur)+' menos o total emprestado '+money(c.borrowed,cur)+' = '+money(c.juros,cur)+'\n\nResultado: '+money(c.varCol,cur)+' − '+money(c.juros,cur)+' = '+money(c.resultUsd,cur))+'</div>'+
           '<div class="av-v big '+(c.resultUsd>=0?'pos':'neg')+'">'+money(c.resultUsd,cur)+'</div>'+
           '<div class="av-slot"><div class="av-pre"><div class="av-sub">'+(c.costUsd>0?((c.resultUsd/c.costUsd*100)>=0?'+':'')+(c.resultUsd/c.costUsd*100).toFixed(1).replace('.',',')+'% sobre o custo':'—')+'</div></div>'+
+          '<div class="av-sub av-btc-pnl">BTC <b class="'+btcPnlCls+'">'+btcPnlTxt+'</b></div>'+
             '<div class="av-split">'+
               '<div class="av-row"><i style="background:var(--blue)"></i><span>saldo alocado</span><b>'+money(Math.max(0,c.costUsd-c.borrowed),cur)+'</b></div>'+
               '<div class="av-row"><i style="background:var(--violet)"></i><span>empréstimo</span><b>'+money(c.borrowed,cur)+'</b></div>'+

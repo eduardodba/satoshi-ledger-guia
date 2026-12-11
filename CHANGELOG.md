@@ -19,6 +19,13 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.31 · 11/12/2026 — P&L em BTC no Aave
+
+- Linha de lucro/prejuízo em BTC abaixo do P&L em US$, no mesmo estilo do PM.
+- Verde para lucro e vermelho para prejuízo.
+- Respeita o modo privacidade.
+- Nenhum cálculo alterado.
+
 ## 3.5.30 · 11/12/2026 — Privacidade do número-herói
 
 - Número-herói do patrimônio com blur maior no modo privacidade.
