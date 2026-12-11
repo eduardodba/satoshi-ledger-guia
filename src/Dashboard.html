@@ -2357,7 +2357,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     if(sec)sec.classList.toggle('empty',!c);
     const act=$('aaveActions');
     const hist=((state.data&&state.data.aaveHistory)||[]);
-    if(act)act.style.display=(state.investor==='all'||hist.length)?'flex':'none';
+    if(act)act.style.display=(state.investor==='all'||c||hist.length)?'flex':'none';
     if($('aaveHistoryBtn'))$('aaveHistoryBtn').style.display='inline-flex';
     if($('aaveEditBtn'))$('aaveEditBtn').style.display=c?'inline-flex':'none';
     if($('aavePayBtn'))$('aavePayBtn').style.display=c?'inline-flex':'none';
@@ -2887,10 +2887,11 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     const remaining=Math.max(0,debt-Math.max(0,amount));
     const price=n(c.price),thr=n(c.thr)||85,borrowed=n(c.borrowed);
     const principalPart=debt>0?Math.min(borrowed,Math.max(0,amount)*borrowed/debt):0;
-    const hf=remaining>0&&price>0?(n(c.totalBtc)*price*thr/100)/remaining:0;
-    const ltv=remaining>0&&price>0?(remaining/(n(c.totalBtc)*price))*100:0;
     const salePrice=full?n(L.mercado):price;
     const sold=salePrice>0?Math.max(0,amount)/salePrice:0;
+    const collateralAfter=Math.max(0,n(c.totalBtc)-sold);
+    const hf=remaining>0&&price>0?(collateralAfter*price*thr/100)/remaining:0;
+    const ltv=remaining>0&&price>0?(remaining/(collateralAfter*price))*100:0;
     const after=$('aavePayPartialInfo'),fullBox=$('aavePayFullInfo');
     if(after)after.style.display=partial?'block':'none';
     if(fullBox)fullBox.style.display=full?'block':'none';
@@ -4576,6 +4577,11 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   // Só entra aqui o que muda o USO: recurso novo, funcionalidade, regra de
   // cálculo. Ajuste de cor, botão, espaçamento e afins fica no CHANGELOG.
   const NOVIDADES=[
+    {v:'3.4.3',d:'10/12',t:'Correções da bateria 3.4.2',b:[
+      'Histórico total sem NaN: equity/lucro/ROI calculados depois das parciais.',
+      'Parcial reduz os lotes/colateral vendidos; total posterior não duplica a parcela.',
+      'Compra da parcela usa o custo do investidor; preview HF/LTV com colateral restante.',
+      'PM supply: source corrigida; rateio BTC; ações do Aave no filtro investidor.']},
     {v:'3.4.2',d:'10/12',t:'Correções da bateria 3.4.1',b:[
       'Parcial idempotente: retry não duplica venda; histórico não é engolido.',
       'Liquidação pendente bloqueia edição/remoção; registro no ledger obrigatório no servidor.',

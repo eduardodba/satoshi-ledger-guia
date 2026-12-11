@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '3.4.2',
+  VERSION: '3.4.3',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -1081,6 +1081,8 @@ function normalizeAaveLoan_(raw) {
         id: String(p && p.id || ''), date: String(p && p.date || '').slice(0, 10),
         amountUsd: cleanNumber_(p && p.amountUsd), principalUsd: cleanNumber_(p && p.principalUsd), interestUsd: cleanNumber_(p && p.interestUsd),
         btcSold: cleanNumber_(p && p.btcSold), price: cleanNumber_(p && p.price), fx: cleanNumber_(p && p.fx),
+        custoSold: cleanNumber_(p && p.custoSold), btcProprio: cleanNumber_(p && p.btcProprio), btcNovo: cleanNumber_(p && p.btcNovo),
+        custoProprio: cleanNumber_(p && p.custoProprio), custoNovo: cleanNumber_(p && p.custoNovo),
         register: !!(p && p.register), irpf: !!(p && p.irpf), createdAt: p && p.createdAt || ''
       };
     }).filter(function (p) { return p.id && p.amountUsd > 0; }),
@@ -1109,7 +1111,7 @@ function aaveLoanBase_(loan) {
     investor: loan.investor,
     openedAt: loan.openedAt,
     partials: (loan.partials || []).map(function (p) {
-      return { id: p.id, date: p.date, amountUsd: p.amountUsd, principalUsd: p.principalUsd, interestUsd: p.interestUsd, btcSold: p.btcSold, price: p.price, fx: p.fx, register: !!p.register, irpf: !!p.irpf, createdAt: p.createdAt || '' };
+      return { id: p.id, date: p.date, amountUsd: p.amountUsd, principalUsd: p.principalUsd, interestUsd: p.interestUsd, btcSold: p.btcSold, price: p.price, fx: p.fx, custoSold: p.custoSold, btcProprio: p.btcProprio, btcNovo: p.btcNovo, custoProprio: p.custoProprio, custoNovo: p.custoNovo, register: !!p.register, irpf: !!p.irpf, createdAt: p.createdAt || '' };
     }),
     updatedAt: loan.updatedAt
   };
@@ -1800,11 +1802,12 @@ function settleAaveLoanPartial(payload) {
 
     var rows = [], meta = [], targetRow = sheet.getLastRow() + 1;
     if (register) {
-      var grupos = {};
+      var grupos = {}, gruposCusto = {};
       (loan.lots || []).forEach(function (l) {
         var inv = String(l.investor || loan.investor || 'Principal');
         if (!grupos[inv]) grupos[inv] = 0;
         grupos[inv] += cleanNumber_(l.btc);
+        gruposCusto[inv] = (gruposCusto[inv] || 0) + (cleanNumber_(l.usd) > 0 ? cleanNumber_(l.usd) : cleanNumber_(l.btc) * cleanNumber_(l.price));
       });
       var totalBtc = Object.keys(grupos).reduce(function (a, k) { return a + grupos[k]; }, 0);
       var chaves = Object.keys(grupos);
@@ -1819,7 +1822,7 @@ function settleAaveLoanPartial(payload) {
         var share = grupos[inv] / totalBtc;
         var q = ultimo ? btcSold - usadoQ : Math.round(btcSold * share * 1e8) / 1e8;
         var u = ultimo ? amount - usadoUsd : Math.round(amount * share * 100) / 100;
-        var c = ultimo ? custoTotal * (btcSold / totalBtc) - usadoCusto : Math.round(custoTotal * (q / totalBtc) * 100) / 100;
+        var c = ultimo ? custoTotal * (btcSold / totalBtc) - usadoCusto : Math.round((gruposCusto[inv] || 0) * (q / grupos[inv]) * 100) / 100;
         usadoQ += q; usadoUsd += u; usadoCusto += c;
         // Compra fictícia só da parcela vendida (custo da Aave) + venda dela.
         // Isso evita consumir BTC antigo do ledger e distorcer PM/fiscal.
@@ -1848,9 +1851,24 @@ function settleAaveLoanPartial(payload) {
     }
 
     var now = new Date().toISOString();
+    var fracVenda = totalBtc > 0 ? btcSold / totalBtc : 0;
+    var novosLotes = [], btcPropVend = 0, btcNovoVend = 0, custoPropVend = 0, custoNovoVend = 0, custoSoldTotal = 0;
+    (loan.lots || []).forEach(function (l) {
+      var b = cleanNumber_(l.btc), u = cleanNumber_(l.usd) > 0 ? cleanNumber_(l.usd) : b * cleanNumber_(l.price);
+      if (!(b > 0)) return;
+      var vendida = b * fracVenda, custoVend = u * fracVenda;
+      var sobra = b - vendida, custoSobra = u - custoVend;
+      custoSoldTotal += custoVend;
+      if (l.source === 'supply') { btcPropVend += vendida; custoPropVend += custoVend; }
+      else { btcNovoVend += vendida; custoNovoVend += custoVend; }
+      if (sobra > 1e-10) {
+        novosLotes.push({ id: l.id, date: l.date, btc: Math.round(sobra * 1e8) / 1e8, usd: Math.round(custoSobra * 100) / 100, price: l.price, investor: l.investor, source: l.source, supplyPairId: l.supplyPairId || '', createdAt: l.createdAt || '' });
+      }
+    });
     var partial = {
       id: requestId, date: dateIso, amountUsd: amount, principalUsd: principalPart, interestUsd: interestPart,
-      btcSold: btcSold, price: price, fx: fx, register: register, irpf: irpf, createdAt: now
+      btcSold: btcSold, price: price, fx: fx, register: register, irpf: irpf, createdAt: now,
+      custoSold: custoSoldTotal, btcProprio: btcPropVend, btcNovo: btcNovoVend, custoProprio: custoPropVend, custoNovo: custoNovoVend
     };
     var newBorrowed = Math.max(0, borrowed - principalPart);
     var newDebt = Math.max(0, debt - amount);
@@ -1858,7 +1876,7 @@ function settleAaveLoanPartial(payload) {
     var updated = Object.assign({}, loan, {
       schema: 4, borrowedUsd: newBorrowed, debtUsd: newDebt,
       debtCalibratedUsd: novaCalibrada, debtCalibratedAt: now, lastAccrualAt: now,
-      debtSource: 'calibrated', partials: existentesParciais.concat([partial]), updatedAt: now
+      debtSource: 'calibrated', partials: existentesParciais.concat([partial]), lots: novosLotes, updatedAt: now
     });
     var normalized = normalizeAaveLoan_(updated);
     if (!normalized) throw new Error('Empréstimo inválido após a parcial.');
@@ -2708,11 +2726,6 @@ function registrarCicloAave_(loan, ctx) {
   var debt = cleanNumber_(ctx && ctx.debt !== undefined ? ctx.debt : loan.debtUsd);
   var juros = Math.max(0, debt - principal);
   var price = cleanNumber_(ctx && ctx.price);
-  var equityBtc = price > 0 ? Math.max(0, btcTotal - debtCicloTotal / price) : 0;
-  var equityUsd = equityBtc * price;
-  var lucroBtc = equityBtc - btcProp;
-  var lucroUsd = equityUsd - custoProp;
-  var roi = custoProp > 0 ? (lucroUsd / custoProp) * 100 : 0;
   var abertura = String(loan.openedAt || (lots.map(function (l) { return l.date; }).filter(Boolean).sort()[0] || (ctx && ctx.dateIso) || '')).slice(0, 10);
   var parciais = loan.partials || [];
   var principalParcial = parciais.reduce(function (a, p) { return a + cleanNumber_(p.principalUsd); }, 0);
@@ -2723,14 +2736,29 @@ function registrarCicloAave_(loan, ctx) {
   var jurosTotal = juros + jurosParcial;
   var valorPagoTotal = debt + pagoParcial;
   var btcVendidoTotal = (price > 0 ? debt / price : 0) + btcParcial;
-  var debtCicloTotal = debt + pagoParcial;
+  var custoParcial = parciais.reduce(function (a, p) { return a + cleanNumber_(p.custoSold); }, 0);
+  var btcPropParcial = parciais.reduce(function (a, p) { return a + cleanNumber_(p.btcProprio); }, 0);
+  var btcNovoParcial = parciais.reduce(function (a, p) { return a + cleanNumber_(p.btcNovo); }, 0);
+  var custoPropParcial = parciais.reduce(function (a, p) { return a + cleanNumber_(p.custoProprio); }, 0);
+  var custoNovoParcial = parciais.reduce(function (a, p) { return a + cleanNumber_(p.custoNovo); }, 0);
+  var btcTotalOrig = btcTotal + btcParcial;
+  var btcPropOrig = btcProp + btcPropParcial;
+  var btcNovoOrig = btcNovo + btcNovoParcial;
+  var custoOrig = custo + custoParcial;
+  var custoPropOrig = custoProp + custoPropParcial;
+  var custoNovoOrig = custoNovo + custoNovoParcial;
+  var equityBtc = price > 0 ? Math.max(0, btcTotal - debt / price) : 0;
+  var equityUsd = equityBtc * price;
+  var lucroBtc = equityBtc - btcPropOrig;
+  var lucroUsd = equityUsd - custoPropOrig;
+  var roi = custoPropOrig > 0 ? (lucroUsd / custoPropOrig) * 100 : 0;
   var cycleId = 'cyc:' + (abertura || '') + ':' + (ctx.dateIso || '') + ':' + Math.round(principalTotal * 100) + ':' + Math.round(valorPagoTotal * 100);
   var existentes = lerHistoricoAave_();
   if (existentes.some(function (h) { return h.id === cycleId; })) return cycleId;
   var row = [
     cycleId, fromIsoDate_(ctx.dateIso), abertura ? fromIsoDate_(abertura) : '',
-    String(loan.investor || 'Principal'), btcTotal, btcProp, btcNovo, custo, custoProp, custoNovo,
-    principalTotal, debt, jurosTotal, btcTotal > 0 ? custo / btcTotal : 0, price, equityBtc, equityUsd,
+    String(loan.investor || 'Principal'), btcTotalOrig, btcPropOrig, btcNovoOrig, custoOrig, custoPropOrig, custoNovoOrig,
+    principalTotal, valorPagoTotal, jurosTotal, btcTotalOrig > 0 ? custoOrig / btcTotalOrig : 0, price, equityBtc, equityUsd,
     lucroBtc, lucroUsd, roi, cleanNumber_(loan.rate), 'Total', valorPagoTotal, btcVendidoTotal
   ];
   var ss = getSpreadsheet_();

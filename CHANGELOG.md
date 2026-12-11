@@ -19,6 +19,15 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.4.3 · 10/12/2026 — Histórico/colateral/PM
+
+- **Histórico total**: corrige NaN; equity/lucro/ROI consideram colateral e dívida restantes e parciais.
+- **Parcial**: reduz lotes/colateral vendidos; total posterior não duplica.
+- **Compra da parcela**: custo por investidor; preview HF/LTV com colateral restante.
+- **Supply**: ordem de `source` corrigida; PM zero recusado.
+- **Rateio**: BTC; ações do Aave visíveis no filtro investidor com empréstimo.
+- **Filtros**: liquidação fora de compra/venda.
+
 ## 3.4.2 · 10/12/2026 — Correções da bateria 3.4.1
 
 - **Parcial**: retry idempotente, histórico obrigatório, compra da parcela vendida, limite de colateral e data.
