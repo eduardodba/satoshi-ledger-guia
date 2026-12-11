@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '3.5.2',
+  VERSION: '3.5.3',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -2999,6 +2999,86 @@ function registrarParcialAave_(loan, partial) {
     ]);
   });
   return escritos;
+}
+
+/**
+ * Migra linhas de parcial antigas (gravadas como 'Liquidacao Aave') para
+ * 'Aave parcial'. Só reclassifica o par compra+venda que casa com uma linha
+ * Parcial do histórico (data, investidor, valor pago e BTC vendido).
+ * Sem confirm=true apenas devolve o preview; não altera nada.
+ */
+function migrarParciaisAave(payload) {
+  exigirDonoWeb_();
+  payload = payload || {};
+  var lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    var ss = getSpreadsheet_();
+    var sheet = ss.getSheetByName(APP.SHEETS.CONTRIBUTIONS);
+    if (!sheet) throw new Error('Aba "Aportes" não encontrada.');
+    var history = lerHistoricoAave_();
+    var parciais = history.filter(function (h) { return h.tipo === 'Parcial' && h.btcVendido > 0 && h.valorPago > 0; });
+    var contrib = readContributions_(ss);
+    var usados = {};
+    var matches = [];
+    parciais.forEach(function (h) {
+      var negs = contrib.filter(function (c) {
+        return normalizeOrigin_(c.origin) === CONTRIBUTION_ORIGIN.AAVE_SETTLEMENT &&
+          String(c.date) === String(h.liquidadoEm) &&
+          String(c.investor || 'Principal') === String(h.investor || 'Principal') &&
+          cleanNumber_(c.quantity) < 0 && cleanNumber_(c.amountUsd) < 0 &&
+          Math.abs(Math.abs(cleanNumber_(c.amountUsd)) - cleanNumber_(h.valorPago)) < 0.02 &&
+          Math.abs(Math.abs(cleanNumber_(c.quantity)) - cleanNumber_(h.btcVendido)) < 1e-8 &&
+          !usados[c.row];
+      });
+      negs.forEach(function (neg) {
+        var pos = contrib.filter(function (c) {
+          return Number(c.row) === Number(neg.row) - 1 &&
+            normalizeOrigin_(c.origin) === CONTRIBUTION_ORIGIN.AAVE_SETTLEMENT &&
+            String(c.date) === String(h.liquidadoEm) &&
+            String(c.investor || 'Principal') === String(h.investor || 'Principal') &&
+            cleanNumber_(c.amountUsd) > 0 && cleanNumber_(c.quantity) > 0 &&
+            Math.abs(cleanNumber_(c.quantity) - cleanNumber_(h.btcVendido)) < 1e-8;
+        })[0];
+        if (!pos) return;
+        if (usados[neg.row] || usados[pos.row]) return;
+        usados[neg.row] = true; usados[pos.row] = true;
+        matches.push({ rowBuy: pos.row, rowSell: neg.row, date: h.liquidadoEm, investor: h.investor, btc: h.btcVendido, pago: h.valorPago });
+      });
+    });
+    var price = cleanNumber_(getMarketSnapshot_().btcUsd);
+    var before = calculatePosition_(contrib, price);
+    var afterLedger = contrib.map(function (c) {
+      var m = matches.filter(function (x) { return x.rowBuy === c.row || x.rowSell === c.row; })[0];
+      if (!m) return c;
+      var copy = Object.assign({}, c);
+      copy.origin = CONTRIBUTION_ORIGIN.AAVE_PARTIAL;
+      return copy;
+    });
+    var after = calculatePosition_(afterLedger, price);
+    var result = {
+      success: true,
+      preview: true,
+      matches: matches.length,
+      rows: matches,
+      qtyBefore: before.quantityBtc, qtyAfter: after.quantityBtc,
+      pmBefore: before.averagePrice, pmAfter: after.averagePrice,
+      message: matches.length ? (matches.length + ' par(es) de parcial antiga encontrados. Quantidade ' + before.quantityBtc.toFixed(8) + ' -> ' + after.quantityBtc.toFixed(8) + ' BTC; PM US$ ' + before.averagePrice.toFixed(2) + ' -> ' + after.averagePrice.toFixed(2) + '.') : 'Nenhum par de parcial antiga para migrar.'
+    };
+    if (payload.confirm !== true && String(payload.confirm) !== 'true') return result;
+    if (!matches.length) return result;
+    var earliest = matches.map(function (m) { return m.date; }).sort()[0];
+    matches.forEach(function (m) {
+      sheet.getRange(m.rowBuy, 8).setValue(CONTRIBUTION_ORIGIN.AAVE_PARTIAL);
+      sheet.getRange(m.rowSell, 8).setValue(CONTRIBUTION_ORIGIN.AAVE_PARTIAL);
+    });
+    try { rebuildHistoriesFrom_(ss, earliest); } catch (eRbMig) { throw new Error('Parciais reclassificadas, mas o rebuild dos históricos falhou: ' + eRbMig.message); }
+    try { if (irpfTemDados_()) rebuildIrpfSheet_(ss); } catch (eIrpfMig) { throw new Error('Parciais reclassificadas, mas o IRPF falhou: ' + eIrpfMig.message); }
+    try { CacheService.getScriptCache().remove(APP.CACHE.AUTO_STATUS); } catch (eCacheMig) {}
+    result.preview = false;
+    result.message = matches.length + ' par(es) migrados para Aave parcial. PM corrigido de US$ ' + before.averagePrice.toFixed(2) + ' para US$ ' + after.averagePrice.toFixed(2) + '.';
+    return result;
+  } finally { lock.releaseLock(); }
 }
 
 /** Histórico de ciclos Aave (chamada dedicada para a tela). */

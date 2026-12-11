@@ -19,6 +19,13 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.3 · 11/12/2026 — Opção A
+
+- Migração assistida de parciais antigas (preview + confirmação).
+- Relatório Fiscal Aave separado no Histórico.
+- Testes do retry total, cancelamento e histórico parcial.
+- Parcial permanece fora do PM/realizado comum.
+
 ## 3.5.2 · 11/12/2026 — Parcial fora do PM comum
 
 - Parcial marcada como `Aave parcial`.

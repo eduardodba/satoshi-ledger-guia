@@ -2807,6 +2807,19 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
       await refreshData(true);
     }catch(e){toast(e.message,'error')}
   }
+  async function migrarParciaisAntigas(){
+    try{
+      const prev=await gas('migrarParciaisAave',{confirm:false});
+      if(!prev||!prev.matches){toast(prev&&prev.message?prev.message:'Nenhum par antigo encontrado.');return}
+      const ok=confirm(prev.message+'\n\nA migração reclassifica compra+venda para "Aave parcial" e corrige o PM. Confirmar?');
+      if(!ok)return;
+      const res=await gas('migrarParciaisAave',{confirm:true});
+      toast(res&&res.message?res.message:'Parciais migradas.');
+      await refreshData(true);
+      openAaveHistory();
+    }catch(e){toast(e.message,'error')}
+  }
+
   function openAaveHistory(){
     state.aaveHistoryCycle=state.aaveHistoryCycle||'all';
     state.aaveHistoryFetched=state.aaveHistoryFetched||false;
@@ -2839,8 +2852,8 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
       const d=(h.abertoEm||h.liquidadoEm||'');
       return d>=ciclo.start&&d<ciclo.end;
     }):todos;
-    const sel=usados.length?'<div class="av-hist-tools"><span>Filtrar por ciclo Bitcoin</span><select id="aaveHistoryCycle" onchange="state.aaveHistoryCycle=this.value;renderAaveHistory()"><option value="all"'+(state.aaveHistoryCycle==='all'?' selected':'')+'>Todos os ciclos</option>'+
-      usados.map(function(c){return '<option value="'+c.key+'"'+(state.aaveHistoryCycle===c.key?' selected':'')+'>'+esc(c.label)+'</option>'}).join('')+'</select></div>':'';
+    const sel='<div class="av-hist-tools"><span>'+(usados.length?'Filtrar por ciclo Bitcoin':'Fiscal Aave')+'</span><span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">'+(usados.length?'<select id="aaveHistoryCycle" onchange="state.aaveHistoryCycle=this.value;renderAaveHistory()"><option value="all"'+(state.aaveHistoryCycle==='all'?' selected':'')+'>Todos os ciclos</option>'+
+      usados.map(function(c){return '<option value="'+c.key+'"'+(state.aaveHistoryCycle===c.key?' selected':'')+'>'+esc(c.label)+'</option>'}).join('')+'</select>':'')+'<button class="soft-btn" type="button" onclick="migrarParciaisAntigas()" title="Reclassificar parciais antigas para Aave parcial">Migrar parciais antigas</button></span></div>';
     if(state.aaveHistoryLoading&&!todos.length){box.innerHTML='<div class="av-hist-empty">Carregando histórico…</div>';return;}
     if(!list.length){box.innerHTML=sel+'<div class="av-hist-empty">Nenhum ciclo encerrado'+(ciclo?' neste período':' ainda')+'. O histórico é gravado quando você liquida um empréstimo.</div>';return;}
     const cur=aaveCur_();
@@ -2866,7 +2879,26 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
         td('ROI',n(h.roi).toFixed(1).replace('.',',')+'%',lucro)+
       '</tr>';
     }).join('');
-    box.innerHTML=sel+'<table class="av-hist"><thead><tr><th>Tipo</th><th>Liquidado</th><th>Aberto</th><th>Investidor</th><th>BTC próprio</th><th>BTC novo</th><th>Aporte próprio</th><th>Principal</th><th>Juros</th><th>Pago</th><th>BTC vendido</th><th>PM retorno</th><th>Equity final</th><th>Lucro US$</th><th>Lucro BTC</th><th>ROI</th></tr></thead><tbody>'+linhas+'</tbody></table>';
+    var fiscal = todos.filter(function(h){return h.tipo==='Parcial';});
+    var fiscalHtml='';
+    if(fiscal.length){
+      var frows=fiscal.slice().sort(function(a,b){return String(b.liquidadoEm).localeCompare(String(a.liquidadoEm));}).map(function(h){
+        var custoVend = h.btcTotal>0 ? h.custoTotal*(h.btcVendido/h.btcTotal) : 0;
+        var lucroF = h.valorPago - custoVend;
+        var roiF = custoVend>0 ? lucroF/custoVend*100 : 0;
+        return '<tr>'+
+          td('Data',esc(h.liquidadoEm||''))+
+          td('Investidor',esc(h.investor||'Principal'))+
+          td('BTC vendido',aaveQty_(h.btcVendido,7))+
+          td('Pago',money(h.valorPago,cur))+
+          td('Custo vendido',money(custoVend,cur))+
+          td('Lucro',money(lucroF,cur),lucroF>=0?'pos':'neg')+
+          td('ROI',n(roiF).toFixed(1).replace('.',',')+'%',lucroF>=0?'pos':'neg')+
+        '</tr>';
+      }).join('');
+      fiscalHtml='<div style="margin-top:16px"><div class="av-hist-tools"><span><b>Fiscal Aave — parciais</b> · fora do R$ 35 mil comum</span></div><div class="av-hist-wrap"><table class="av-hist"><thead><tr><th>Data</th><th>Investidor</th><th>BTC vendido</th><th>Pago</th><th>Custo vendido</th><th>Lucro</th><th>ROI</th></tr></thead><tbody>'+frows+'</tbody></table></div></div>';
+    }
+    box.innerHTML=sel+'<table class="av-hist"><thead><tr><th>Tipo</th><th>Liquidado</th><th>Aberto</th><th>Investidor</th><th>BTC próprio</th><th>BTC novo</th><th>Aporte próprio</th><th>Principal</th><th>Juros</th><th>Pago</th><th>BTC vendido</th><th>PM retorno</th><th>Equity final</th><th>Lucro US$</th><th>Lucro BTC</th><th>ROI</th></tr></thead><tbody>'+linhas+'</tbody></table>'+fiscalHtml;
   }
 
   function openAavePayModal(){
@@ -4591,6 +4623,11 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   // Só entra aqui o que muda o USO: recurso novo, funcionalidade, regra de
   // cálculo. Ajuste de cor, botão, espaçamento e afins fica no CHANGELOG.
   const NOVIDADES=[
+    {v:'3.5.3',d:'11/12',t:'Opção A — migração + fiscal Aave',b:[
+      'Botão "Migrar parciais antigas" com preview de quantidade/PM.',
+      'Relatório Fiscal Aave separado no Histórico (pago, BTC vendido, custo, lucro, ROI).',
+      'Retry total, cancelamento e histórico parcial testados.',
+      'Parcial continua fora do PM/realizado comum.']},
     {v:'3.5.2',d:'11/12',t:'Parcial separada do PM comum',b:[
       'Linhas da parcial são Aave parcial: não entram no PM/realizado/caixa/R$35k comum.',
       'Resultado da parcial fica no histórico Aave com pago/BTC vendido.',
