@@ -19,6 +19,13 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.29 · 11/12/2026 — Privacidade no DCA e Aave
+
+- Modo privacidade esconde os valores do novo card do DCA.
+- Health factor e LTV do empréstimo borrados.
+- Histórico do empréstimo com valores borrados.
+- Nenhum cálculo alterado.
+
 ## 3.5.28 · 11/12/2026 — DCA compacto e venda no mesmo formato
 
 - Card da esquerda mais baixo (hero, grade e caixa especial compactos).
