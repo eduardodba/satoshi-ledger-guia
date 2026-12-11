@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '3.5.48',
+  VERSION: '3.5.49',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -4297,6 +4297,11 @@ function fetchJsonAll_(urls) {
 // -----------------------------------------------------------------------------
 
 function calculatePosition_(contributions, currentPrice) {
+  // Ordem cronológica SEMPRE: aporte retroativo precisa entrar antes das vendas
+  // que já existiam, mesmo que a linha tenha sido gravada no fim da planilha.
+  contributions = (contributions || []).slice().sort(function (a, b) {
+    return String(a.date || '').localeCompare(String(b.date || '')) || (Number(a.row) || 0) - (Number(b.row) || 0);
+  });
   var quantity = 0;
   var costBasis = 0;
   var costBasisBrl = 0;
@@ -5536,7 +5541,7 @@ function rebuildHistoriesFrom_(ss, fromIso) {
     if (!all[i][0]) continue;
     if (toIsoDate_(all[i][0]) >= fromIso) { startIdx = i; break; }
   }
-  if (startIdx < 0) return;                       // nenhum dia a partir da data
+  if (startIdx < 0) { rebuildMonthlyHistory_(ss); SpreadsheetApp.flush(); return; } // nenhum dia a partir da data
   var contributions = readContributions_(ss);
   var output = [];
   for (i = startIdx; i < all.length; i++) {
@@ -5665,6 +5670,9 @@ function validateLedgerBalances_(items) {
 
 /** Calcula o saldo do caixa em USD e BRL a partir das linhas da aba Aportes. */
 function calculateCash_(contributions, market) {
+  contributions = (contributions || []).slice().sort(function (a, b) {
+    return String(a.date || '').localeCompare(String(b.date || '')) || (Number(a.row) || 0) - (Number(b.row) || 0);
+  });
   var fxNow = market && market.usdBrl ? market.usdBrl : getExchangeRate_();
   var usd = 0;
   var brl = 0;

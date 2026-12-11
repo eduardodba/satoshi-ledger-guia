@@ -19,6 +19,14 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.49 · 11/12/2026 — Aporte retroativo em ordem
+
+- Posição e caixa sempre ordenados pela data antes de calcular.
+- Aporte retroativo entra antes das vendas e recalcula PM/aportado dali em diante.
+- Histórico diário e mensal reconstruídos a partir da data retroativa.
+- Lista de movimentações também ordenada por data.
+- Nenhum outro cálculo alterado.
+
 ## 3.5.48 · 11/12/2026 — Histórico Aave sem cortar Lucro/ROI
 
 - Tabela do histórico ganhou rolagem horizontal acessível em larguras intermediárias.
