@@ -19,6 +19,14 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.39 · 11/12/2026 — Custo fiscal pelo câmbio da compra
+
+- Custo em R$ usa o câmbio da data da compra.
+- Receita em R$ usa o câmbio da data da venda.
+- Lucro fiscal = receita da venda − custo da compra, cada perna no seu câmbio.
+- Detalhe fiscal mostra os câmbios, custo, receita e lucro por venda.
+- Nenhum outro cálculo alterado.
+
 ## 3.5.38 · 11/12/2026 — Parser único de números
 
 - Parser único pt-BR/en em movimentação, caixa e ajuste de BTC.
