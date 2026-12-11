@@ -19,6 +19,14 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.37 · 11/12/2026 — Edição USD/BRL sem distorcer custo
+
+- Coluna Moeda nos Aportes grava a moeda original do lançamento.
+- Edição abre na moeda original e converte ao alternar USD/BRL.
+- Câmbio original da movimentação é mantido e gravado junto.
+- Custo, quantidade e PM não são multiplicados/divididos ao salvar.
+- Nenhum outro cálculo alterado.
+
 ## 3.5.36 · 11/12/2026 — Câmbio da data no lançamento em BRL
 
 - Campo editável de câmbio R$/US$ no modal de movimentação.

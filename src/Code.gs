@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '3.5.36',
+  VERSION: '3.5.37',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -22,7 +22,7 @@ var APP = Object.freeze({
     AAVE_HISTORY: 'Aave Histórico'
   },
   HEADERS: {
-    CONTRIBUTIONS: ['Aporte', 'Token', 'Aporte $', 'Cotação $', 'Cotação R$', 'Qtd', 'Investidor', 'Origem', 'Dólar', 'Criado em', 'Observação'],
+    CONTRIBUTIONS: ['Aporte', 'Token', 'Aporte $', 'Cotação $', 'Cotação R$', 'Qtd', 'Investidor', 'Origem', 'Dólar', 'Criado em', 'Observação', 'Moeda'],
     DAILY: ['Data', 'Saldo USD', 'Saldo R$', 'QTD BTC', 'PM BTC', 'COTAÇÃO BTC'],
     MONTHLY: ['Mês', 'Saldo USD Primeiro Dia (Mês)', 'Saldo USD Último Dia (Mês)', 'Saldo R$ Primeiro Dia (Mês)', 'Saldo R$ Último Dia (Mês)', 'Aporte / Resgate'],
     CURRENCIES: ['Ativo', 'Cotação', 'Símbolo'],
@@ -84,6 +84,7 @@ var APP = Object.freeze({
 var FX_COLUMN = 9;
 var CREATED_COLUMN = 10;
 var NOTE_COLUMN = 11;
+var CURRENCY_COLUMN = 12;
 var FX_HEADER = 'Dólar R$';
 
 // DCA de venda: 20% da posição, diluída semanalmente entre 480 e 550 dias
@@ -645,7 +646,7 @@ var AAVE_HISTORY_FORMATS = [
 /** Formata uma única linha de aporte (usada ao salvar/editar). */
 function formatContributionRow_(sheet, row) {
   if (!sheet || !row || row < 2) return;
-  var rng = sheet.getRange(row, 1, 1, NOTE_COLUMN);
+  var rng = sheet.getRange(row, 1, 1, CURRENCY_COLUMN);
   rng.setFontFamily(SHEET_STD.font)
     .setFontSize(SHEET_STD.bodySize)
     .setVerticalAlignment('middle')
@@ -665,7 +666,7 @@ function formatSheets_(ss) {
   writeSheetHeaders_(ss);
   var aportes = ss.getSheetByName(APP.SHEETS.CONTRIBUTIONS);
   applySheetStandard_(aportes, {
-    columns: NOTE_COLUMN,
+    columns: CURRENCY_COLUMN,
     formats: [
       { col: 1, fmt: 'dd/MM/yyyy' },
       { col: 3, fmt: '$#,##0.00;-$#,##0.00' },
@@ -675,7 +676,7 @@ function formatSheets_(ss) {
       { col: FX_COLUMN, fmt: '"R$" #,##0.0000' },
       { col: CREATED_COLUMN, fmt: 'dd/MM/yyyy HH:mm' }
     ],
-    widths: [96, 62, 118, 112, 122, 122, 112, 96, 104, 120, 220]
+    widths: [96, 62, 118, 112, 122, 122, 112, 96, 104, 120, 220, 64]
   });
 
   var daily = ss.getSheetByName(APP.SHEETS.DAILY);
@@ -3372,7 +3373,7 @@ function getDashboardData() {
 function readContributions_(ss) {
   var sheet = ss.getSheetByName(APP.SHEETS.CONTRIBUTIONS);
   if (!sheet || sheet.getLastRow() < 2) return [];
-  var values = sheet.getRange(2, 1, sheet.getLastRow() - 1, NOTE_COLUMN).getValues();
+  var values = sheet.getRange(2, 1, sheet.getLastRow() - 1, CURRENCY_COLUMN).getValues();
   var marcadas = lerIrpfFlag_();
   var rows = [];
   values.forEach(function (row, index) {
@@ -3396,6 +3397,7 @@ function readContributions_(ss) {
       usdBrl: cleanNumber_(row[8]),
       createdAt: row[9] ? (row[9] instanceof Date ? row[9].toISOString() : String(row[9])) : '',
       note: String(row[10] || '').trim(),
+      currency: String(row[11] || 'USD').toUpperCase(),
       isSupplyOut: supplyOut,
       isSupplyIn: supplyIn,
       isAdjustment: origin === CONTRIBUTION_ORIGIN.ADJUSTMENT || supplyIn,
@@ -5115,6 +5117,8 @@ function saveContribution_(payload, rowNumber) {
     var ss = getSpreadsheet_();
     var sheet = ss.getSheetByName(APP.SHEETS.CONTRIBUTIONS);
     if (!sheet) throw new Error('Aba "Aportes" não encontrada. Execute setupProject().');
+    if (String(sheet.getRange(1, NOTE_COLUMN).getValue() || '').trim() !== 'Observação') sheet.getRange(1, NOTE_COLUMN).setValue('Observação').setFontWeight('bold');
+    if (String(sheet.getRange(1, CURRENCY_COLUMN).getValue() || '').trim() !== 'Moeda') sheet.getRange(1, CURRENCY_COLUMN).setValue('Moeda').setFontWeight('bold');
     if (rowNumber && rowNumber > sheet.getLastRow()) throw new Error('Registro não encontrado.');
 
     var market = getMarketSnapshot_();
@@ -5273,6 +5277,7 @@ function saveContribution_(payload, rowNumber) {
       date, 'BTC', amountUsd, priceUsd, priceBrl, quantity, investor, origin, dolarDia
     ]]);
     try { sheet.getRange(targetRow, CREATED_COLUMN).setValue(new Date()); } catch (eCreated2) {}
+    try { sheet.getRange(targetRow, CURRENCY_COLUMN).setValue(currency); } catch (eCur2) {}
     formatContributionRow_(sheet, targetRow);
 
     // A reserva especial é uma propriedade, não uma linha do extrato. Ao editar
@@ -5735,6 +5740,9 @@ function adjustCoin(payload) {
     if (String(sheet.getRange(1, NOTE_COLUMN).getValue() || '').trim() !== 'Observação') {
       sheet.getRange(1, NOTE_COLUMN).setValue('Observação').setFontWeight('bold');
     }
+    if (String(sheet.getRange(1, CURRENCY_COLUMN).getValue() || '').trim() !== 'Moeda') {
+      sheet.getRange(1, CURRENCY_COLUMN).setValue('Moeda').setFontWeight('bold');
+    }
     var pmAntes = atual.averagePrice;
     var custoAntes = atual.costBasisUsd;
     var custoDepois = pmAntes * (qtdAtual + deltaBtc);
@@ -5755,6 +5763,7 @@ function adjustCoin(payload) {
       fx
     ]]);
     try { sheet.getRange(targetRow, NOTE_COLUMN).setValue(nota); } catch (eNote) {}
+    try { sheet.getRange(targetRow, CURRENCY_COLUMN).setValue('BTC'); } catch (eCur) {}
     formatContributionRow_(sheet, targetRow);
 
     rebuildHistoriesFrom_(ss, dataAjuste);
