@@ -1,6 +1,6 @@
 # Bateria de testes — Satoshi Ledger
 
-**Versão alvo:** 3.4.0  
+**Versão alvo:** 3.4.1  
 **Última atualização:** 09/12/2026  
 **Tipo:** roteiro manual e semi-automatizado, para projeto de teste com dados fictícios.  
 **Estado:** documento de planejamento. Nenhum teste abaixo foi executado na criação deste arquivo.
@@ -165,7 +165,7 @@ Observações:
 |---|---|---|---|---|---|
 | T-1.01 | P0 | R | Cópia de teste | Copiar a planilha de produção para “Satoshi Ledger — TESTE”. Confirmar que o script está vinculado à cópia. | Produção intacta; cópia abre com os dados. |
 | T-1.02 | P0 | R | Backup inicial | Menu → Fazer backup agora. Abrir a pasta Backup. | Zip do dia criado; contém `dados.json`, `propriedades.json`, `planilha.xlsx` e código. |
-| T-1.03 | P0 | S | Versão e ambiente | Conferir `APP.VERSION`, web app e commit. | Versão `3.4.0`; link de teste; acesso “Somente eu”. |
+| T-1.03 | P0 | S | Versão e ambiente | Conferir `APP.VERSION`, web app e commit. | Versão `3.4.1`; link de teste; acesso “Somente eu”. |
 | T-1.04 | P0 | F | Abas obrigatórias | Conferir Aportes, Histórico Diário, Histórico Mensal, Moedas, IRPF, Aave Histórico, Execuções. | Todas existem; cabeçalhos legíveis; sem linhas quebradas. |
 | T-1.05 | P0 | F | Gatilhos | Abrir Configurações → Automações. Conferir a lista. | 7 jobs: Snapshot, Backup, DCA, Resumo semanal, Relatório mensal, Aave e Cotação do halving. |
 | T-1.06 | P0 | F | Gatilho do halving | Conferir o card “Cotação do halving”. | Agenda “A cada 15 min”; último status; sem botão “Executar agora”. |
@@ -1329,6 +1329,20 @@ Suspeita (arquivo/função):
 | T-63.04 | P0 | S | Parcial + total | Parcial e depois 100%. | Total agrega no histórico. |
 | T-63.05 | P0 | U | Meta | Antes/depois. | Equity recalculado; sem duplicar. |
 | T-63.06 | P1 | U | Modal | 25/50/75/100. | Valores e preview corretos. |
+
+
+
+---
+
+## 64. Visual da liquidação 3.4.1 — **NOVO**
+
+| ID | Pri. | Tipo | Cenário | Passos | Esperado |
+|---|---|---|---|---|---|
+| T-64.01 | P1 | U | PC | Abrir modal. | Dois painéis alinhados; sem excesso de cartões. |
+| T-64.02 | P0 | U | 100% | Abrir padrão. | Sem dívida restante/health/LTV; resumo total. |
+| T-64.03 | P0 | U | Parcial | 50%. | Indicadores e venda alinhados. |
+| T-64.04 | P0 | U | Registro | Ver modal. | Sem opção de não registrar; IRPF em switch. |
+| T-64.05 | P1 | U | Mobile | Abrir no celular. | Coluna única; botões no rodapé. |
 
 
 ---

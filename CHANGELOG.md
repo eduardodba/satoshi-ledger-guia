@@ -19,6 +19,14 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.4.1 · 10/12/2026 — Novo visual da liquidação
+
+- **Layout**: dois painéis alinhados no PC; coluna única no celular.
+- **100%**: sem dívida restante/health/LTV; resumo de compras, venda e saldo final.
+- **Registro**: obrigatório; opção “Registrar no ledger” removida.
+- **IRPF**: switch no lugar do checkbox.
+- **Atalhos**: 25/50/75/100 com estado ativo; tipografia e espaçamentos padronizados.
+
 ## 3.4.0 · 10/12/2026 — Liquidação parcial Aave
 
 - **Modal**: valor parcial, atalhos 25/50/75/100%, dívida restante, HF/LTV e BTC vendido.
