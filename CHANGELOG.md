@@ -19,6 +19,13 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.27 · 11/12/2026 — DCA com gráfico à direita
+
+- Card da esquerda reformulado como resumo (valor no ciclo, grade, caixa especial).
+- Gráfico e barra do ciclo da direita restaurados.
+- Eixo X de Performance em mm/yyyy mantido.
+- Nenhum cálculo alterado.
+
 ## 3.5.26 · 11/12/2026 — Card do DCA e eixo mm/yyyy
 
 - Card do DCA reformulado como resumo: valor no ciclo, pílula, grade e caixa especial.
