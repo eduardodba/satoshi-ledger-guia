@@ -19,6 +19,13 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.19 · 11/12/2026 — PM diário após total
+
+- `preencherHistoricoDiario_` exclui somente `Aave parcial`.
+- Liquidação total volta a entrar no cálculo, igual `calculatePosition_`.
+- PM diário = PM da tela após total com parcial prévia.
+- Nenhum outro cálculo alterado.
+
 ## 3.5.18 · 11/12/2026 — BTC novo/custo novo
 
 - Total e Parcial somam `btcNovo`/`custoNovo` das parciais.
