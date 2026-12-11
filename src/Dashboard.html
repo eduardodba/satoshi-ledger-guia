@@ -900,7 +900,7 @@
     .av-v{display:flex;align-items:flex-end;gap:4px;font-size:20px;font-weight:780;letter-spacing:-.7px;line-height:1.1;white-space:nowrap}
     .av-v.big{font-size:26px;letter-spacing:-1.1px}
     .av-v .u{font-size:10px;color:var(--soft);font-weight:700;letter-spacing:0}
-    .av-v.pos{color:var(--green)}.av-v.neg{color:var(--red)}.av-v.amber{color:var(--btc)}
+    .av-v.pos{color:var(--green)}.av-v.neg{color:var(--red)}.av-v.amber{color:var(--btc)}.av-inline-pct{font-size:11px;font-weight:800;letter-spacing:0;margin-left:8px;font-variant-numeric:tabular-nums;white-space:nowrap}.av-inline-pct.pos{color:var(--green)}.av-inline-pct.neg{color:var(--red)}.av-lbl{display:inline-block;margin-right:12px}.av-sep{margin:0 6px}.av-line{display:grid;grid-template-columns:38px minmax(0,1fr);column-gap:6px;align-items:baseline}.av-line .av-lbl{margin-right:0;display:block}.av-line-val{white-space:nowrap}.av-debt{display:grid;grid-template-columns:40px minmax(0,1fr);column-gap:4px}.av-debt .av-line{display:contents}.av-debt .av-lbl{grid-column:1;margin:0;font-weight:700}.av-debt .av-line-val{grid-column:2}.av-debt > .av-sub:not(.av-line){grid-column:1/-1}
     .av-slot{margin-top:7px}
     .av-sub{font-size:9px;color:var(--soft);white-space:nowrap;line-height:1.3}
     .av-sub b{color:var(--text);font-weight:700}.av-sub b.pos{color:var(--green)}.av-sub b.neg{color:var(--red)}.av-btc-pnl{margin-top:2px}.av-row b,.av-sub b,.av-v{font-variant-numeric:tabular-nums}.av-row b{text-align:right}
@@ -1193,6 +1193,16 @@
     .dca-summary-special.static:hover{border-color:color-mix(in srgb,var(--btc) 34%,transparent)}
     @media(max-width:820px){.dca-a.dca-new .dca-a-left{padding:16px}.dca-a.dca-new .dca-summary-hero{font-size:36px}.dca-a.dca-new .dca-summary-row{min-height:38px}}
     @media(max-width:520px){.dca-a.dca-new .dca-a-left{padding:16px 14px}.dca-a.dca-new .dca-summary-hero{font-size:32px}.dca-a.dca-new .dca-summary-row{min-height:36px}}
+  
+    @media(min-width:821px){
+      .av-c{padding-left:24px;padding-right:24px}
+      .av-c:first-child{padding-left:0}
+      .av-c:last-child{padding-right:0}
+      .av-row{gap:10px;padding:2px 0}
+      .av-sub{line-height:1.55}
+      .av-lb{letter-spacing:.9px}
+      .av-v{margin-top:2px}
+    }
   </style>
 </head>
 <body data-theme="dark">
@@ -2480,8 +2490,8 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
 
       '<div class="av-kpis">'+
         '<div class="av-c"><div class="av-lb">Resultado se quitar hoje (P&L) '+q('Como sai a conta\n\nBTC hoje: '+money(c.totalUsd,cur)+'\nCusto pago: '+money(c.costUsd,cur)+'\nVariação do BTC: '+money(c.varCol,cur)+'\n\nJuros: dívida de hoje '+money(c.debt,cur)+' menos o total emprestado '+money(c.borrowed,cur)+' = '+money(c.juros,cur)+'\n\nResultado: '+money(c.varCol,cur)+' − '+money(c.juros,cur)+' = '+money(c.resultUsd,cur))+'</div>'+
-          '<div class="av-v big '+(c.resultUsd>=0?'pos':'neg')+'">'+money(c.resultUsd,cur)+'</div>'+
-          '<div class="av-slot"><div class="av-pre"><div class="av-sub">'+(c.costUsd>0?((c.resultUsd/c.costUsd*100)>=0?'+':'')+(c.resultUsd/c.costUsd*100).toFixed(1).replace('.',',')+'% sobre o custo':'—')+'</div></div>'+
+          '<div class="av-v big '+(c.resultUsd>=0?'pos':'neg')+'">'+money(c.resultUsd,cur)+(c.costUsd>0?'<span class="av-inline-pct '+(c.resultUsd>=0?'pos':'neg')+'">'+((c.resultUsd/c.costUsd*100)>=0?'+':'')+(c.resultUsd/c.costUsd*100).toFixed(1).replace('.',',')+'%</span>':'')+'</div>'+
+          '<div class="av-slot">'+
           '<div class="av-sub av-btc-pnl">BTC <b class="'+btcPnlCls+'">'+btcPnlTxt+'</b></div>'+
             '<div class="av-split">'+
               '<div class="av-row"><i style="background:var(--blue)"></i><span>saldo alocado</span><b>'+money(Math.max(0,c.costUsd-c.borrowed),cur)+'</b></div>'+
@@ -2490,7 +2500,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
             '</div></div></div>'+
         '<div class="av-c"><div class="av-lb">BTC na operação '+q('Tudo o que está na lista é colateral (Supply). O Total emprestado é digitado no cadastro; o BTC comprado com o empréstimo é derivado dele pelo custo médio.')+'</div>'+
           '<div class="av-v">'+aaveQty_(c.totalBtc,7)+'<span class="u">BTC</span></div>'+
-          '<div class="av-slot"><div class="av-pre"><div class="av-sub">PM <b>'+aavePrice_(c.totalBtc>0?c.costUsd/c.totalBtc:paid)+'</b></div></div>'+
+          '<div class="av-slot"><div class="av-pre"><div class="av-sub"><span class="av-lbl">PM</span><b>'+aavePrice_(c.totalBtc>0?c.costUsd/c.totalBtc:paid)+'</b></div></div>'+
             '<div class="av-split">'+
               '<div class="av-row"><i style="background:var(--blue)"></i><span>saldo próprio (origem)</span><b>'+aaveQty_(c.supplyFromMov,7)+'</b></div>'+
               '<div class="av-row"><i style="background:var(--violet)"></i><span>saldo novo (origem)</span><b>'+aaveQty_(c.supplyNovo,7)+'</b></div>'+
@@ -2499,19 +2509,18 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
           '<div class="av-slot"><div class="av-hg"><svg viewBox="0 0 200 118" aria-hidden="true"><defs><linearGradient id="avHealthGrad" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fb6476"/><stop offset=".55" stop-color="#f59e0b"/><stop offset="1" stop-color="#20c997"/></linearGradient></defs><path class="av-hg-track" d="M20 100 A80 80 0 0 1 180 100"/><path class="av-hg-fill" style="stroke-dasharray:251;stroke-dashoffset:'+(251-251*hgPct/100)+'" d="M20 100 A80 80 0 0 1 180 100"/></svg><div class="av-hg-center"><div class="av-hg-value '+(hf>=1.5?'pos':(hf>=1?'amber':'neg'))+'">'+hfTxt+'</div></div><div class="av-hg-labels"><span>1,00</span><span>3,00</span></div></div></div></div>'+
         '<div class="av-c av-c-gauge"><div class="av-lb">LTV '+q('Dívida dividida pelo valor do colateral. O limite é 81% e a liquidação começa em 85%.')+'</div>'+
           '<div class="av-slot"><div class="av-hg"><svg viewBox="0 0 200 118" aria-hidden="true"><defs><linearGradient id="avLtvGrad" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f59e0b"/><stop offset="1" stop-color="#fbbf24"/></linearGradient></defs><path class="av-hg-track" d="M20 100 A80 80 0 0 1 180 100"/><path class="av-hg-fill" style="stroke:url(#avLtvGrad);stroke-dasharray:251;stroke-dashoffset:'+(251-251*ltvPct/100)+'" d="M20 100 A80 80 0 0 1 180 100"/></svg><div class="av-hg-center"><div class="av-hg-value amber">'+c.ltv.toFixed(2).replace('.',',')+'%</div></div><div class="av-hg-labels"><span>0%</span><span>'+c.thr.toFixed(0)+'%</span></div></div>'+
-            '<div class="av-split"><div class="av-sub">limite <b>'+n(c.loan.ltvMax).toFixed(0)+'%</b> · liq. <b>'+c.thr.toFixed(0)+'%</b></div>'+
-            '<div class="av-sub" style="white-space:normal">uso do poder <b>'+n(c.usoPoder).toFixed(1).replace('.',',')+'%</b></div></div></div></div>'+
+            '</div></div>'+
         '<div class="av-c"><div class="av-lb">Dívida estimada '+q('Dívida real calibrada por você + juros acumulados pela coleta horária da taxa pública USDT da Aave. Coleta: '+coletaTxt+'. Conferida: '+conferidaTxt+'.')+'</div>'+
           '<div class="av-v">'+aaveQty_(c.debt,2)+'</div>'+
-          '<div class="av-slot"><div class="av-pre"></div><div class="av-split"><div class="av-sub">USDT · <b>'+money(c.debt,cur)+'</b></div>'+
-            '<div class="av-sub">juros <b>'+money(c.juros,cur)+'</b> · <b>'+taxaTxt+'</b></div>'+
+          '<div class="av-slot"><div class="av-pre"></div><div class="av-split av-debt"><div class="av-sub av-line"><span class="av-lbl">USDT <span class="av-sep">·</span></span><span class="av-line-val"><b>'+money(c.debt,cur)+'</b></span></div>'+
+            '<div class="av-sub av-line"><span class="av-lbl">juros</span><span class="av-line-val"><b>'+money(c.juros,cur)+'</b></span></div>'+
             
             (stale?'<div class="av-sub" style="margin-top:5px;color:var(--red)">estimativa desatualizada'+(horasSem<999?' há '+Math.round(horasSem)+'h':'')+' — aguardando coleta</div>':'')+
             (calibDias>30?'<div class="av-sub" style="margin-top:5px;color:#f59e0b">conferência manual há '+calibDias+' dias — recalibre</div>':'')+
           '</div></div></div>'+
         '<div class="av-c"><div class="av-lb">Liquidação '+q('Preço do BTC que zera sua margem: (dívida ÷ limiar) ÷ BTC em garantia.')+'</div>'+
           '<div class="av-v neg">'+(c.liqPrice>0?aavePrice_(c.liqPrice):'—')+'</div>'+
-          '<div class="av-slot"><div class="av-pre"></div><div class="av-split"><div class="av-sub">BTC pode cair <b>'+c.drop.toFixed(1).replace('.',',')+'%</b></div></div></div></div>'+
+          '<div class="av-slot"><div class="av-pre"></div><div class="av-split"><div class="av-sub"><span class="av-lbl">BTC pode cair</span><b>'+c.drop.toFixed(1).replace('.',',')+'%</b></div></div></div></div>'+
       '</div>'+
       '<div class="av-rail">'+
         '<div class="av-rstage">'+

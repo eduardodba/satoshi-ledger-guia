@@ -19,6 +19,14 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.34 · 11/12/2026 — Ajustes finais do Aave
+
+- P&L com a % ao lado do valor e sem a linha “sobre o custo”.
+- LTV sem limite/liq., uso do poder e barra inferior.
+- USDT e juros alinhados no mesmo ponto; taxa anual removida da linha de juros.
+- Mais espaço entre PM, USDT, juros e BTC pode cair.
+- Nenhum cálculo alterado.
+
 ## 3.5.33 · 11/12/2026 — Rollback do alinhamento Aave
 
 - Cards do Aave restaurados ao estado da 3.5.31.
