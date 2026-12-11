@@ -4631,6 +4631,11 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   // Só entra aqui o que muda o USO: recurso novo, funcionalidade, regra de
   // cálculo. Ajuste de cor, botão, espaçamento e afins fica no CHANGELOG.
   const NOVIDADES=[
+    {v:'3.5.7',d:'11/12',t:'Migração segura no histórico',b:[
+      'Correção usa colateral/dívida do total do ciclo ou do empréstimo, não do restante da linha.',
+      'Aborta a linha se não há base segura; sanidade antes de gravar.',
+      'Preview só considera as 5 colunas zeradas.',
+      'Custo por investidor e mensal alinhados.']},
     {v:'3.5.6',d:'11/12',t:'Críticos finais da parcial',b:[
       'Correção de histórico usa colateral/dívida restantes reais e sanidade.',
       'Custo por investidor no Total e nas parciais, sem share.',

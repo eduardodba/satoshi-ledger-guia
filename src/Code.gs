@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '3.5.6',
+  VERSION: '3.5.7',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -3068,16 +3068,26 @@ function corrigirHistoricosParciaisAave_(ss) {
         originalDebt = cleanNumber_(loanAtual.debtUsd) + pagosDepois;
       }
     }
-    var btcRest = cleanNumber_(r[25]) > 0 ? cleanNumber_(r[25]) : Math.max(0, cleanNumber_(r[4]) - cumSold);
+    var originalBtc = totalCiclo ? cleanNumber_(totalCiclo[4]) : 0;
+    if (!(originalBtc > 0) && loanAtual && String(loanAtual.openedAt || '').slice(0, 10) === aberto) {
+      var vendidoDepois = 0;
+      values.forEach(function (p, j) {
+        if (j <= i || String(p[21] || '') !== 'Parcial') return;
+        if (String(p[3] || 'Principal') !== inv || String(p[2] || '') !== aberto) return;
+        vendidoDepois += cleanNumber_(p[23]);
+      });
+      originalBtc = (loanAtual.lots || []).reduce(function (a, l) { return String(l.investor || loanAtual.investor || 'Principal') === inv ? a + cleanNumber_(l.btc) : a; }, 0) + vendidoDepois;
+    }
+    var btcRest = cleanNumber_(r[25]) > 0 ? cleanNumber_(r[25]) : (originalBtc > 0 ? Math.max(0, originalBtc - cumSold) : NaN);
     var debtRest = cleanNumber_(r[26]) > 0 ? cleanNumber_(r[26]) : (originalDebt > 0 ? Math.max(0, originalDebt - cumPago) : NaN);
-    if (!isFinite(debtRest)) { abortadas.push(inv + ' ' + String(r[1] || '').slice(0, 10)); return; }
+    if (!isFinite(btcRest) || !isFinite(debtRest)) { abortadas.push(inv + ' ' + String(r[1] || '').slice(0, 10)); return; }
     var equityBtc = btcRest - debtRest / price;
     var equityUsd = equityBtc * price;
     var propBtc = cleanNumber_(r[5]);
     var custoProp = cleanNumber_(r[8]) > 0 ? cleanNumber_(r[8]) : cleanNumber_(r[7]);
     var lucroBtc = equityBtc - propBtc;
     var lucroUsd = equityUsd - custoProp;
-    var btcOrig = cleanNumber_(r[4]);
+    var btcOrig = originalBtc > 0 ? originalBtc : cleanNumber_(r[4]);
     if (Math.abs(equityBtc) > btcOrig + 1e-9 || Math.abs(lucroBtc) > btcOrig + 1e-9) {
       abortadas.push(inv + ' ' + String(r[1] || '').slice(0, 10) + ' (sanidade)');
       return;

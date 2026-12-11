@@ -19,6 +19,12 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.7 · 11/12/2026 — Migração segura
+
+- Correção de histórico usa colateral/dívida do total do ciclo ou do empréstimo.
+- Aborta linha sem base segura e valida sanidade.
+- Preview só com as 5 colunas zeradas.
+
 ## 3.5.6 · 11/12/2026 — Críticos finais
 
 - Correção de histórico com colateral/dívida restantes reais e asserts de sanidade.
