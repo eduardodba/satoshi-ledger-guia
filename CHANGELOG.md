@@ -19,6 +19,13 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.1 · 11/12/2026 — Bateria 3.5.0
+
+- Retry total corrigido (hash 7 campos); cancelamento com `deleted` retomável.
+- Pendente bloqueia adjustCoin/adjustCash; parcial com custo original.
+- Semanal separa equity da valorização; DCA sem efeito colateral; hidden all limpa mapas.
+- Supply/restauração, Caixa e testes locais.
+
 ## 3.5.0 · 11/12/2026 — Bateria 3.4.9
 
 - Parcial não reduz par supply; sem duplicação; cancelamento/retry com hash e rebuild.
