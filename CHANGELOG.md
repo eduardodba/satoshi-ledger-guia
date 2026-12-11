@@ -19,6 +19,14 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.43 · 11/12/2026 — Validação fiscal pela data da venda
+
+- Prévia de vendas do mês antes de salvar, usando a data da venda.
+- Aviso de cruzamento dos R$ 35.000 com o total do mês correto.
+- Data futura bloqueada no campo e antes de salvar.
+- Medidor de vendas passa a usar o mês da venda mais recente.
+- Nenhum outro cálculo alterado.
+
 ## 3.5.42 · 11/12/2026 — Caixa reconciliado após excluir/editar/liquidar
 
 - Excluir, editar e liquidar recalculam o caixa direto do ledger vigente.
