@@ -1243,6 +1243,16 @@
   .tax-detail-table td{font-size:10px;padding:7px 6px;border-bottom:1px solid var(--border);color:var(--text)}
   .tax-detail-table th.r,.tax-detail-table td.r{text-align:right}
   .tax-detail-table td.r{font-variant-numeric:tabular-nums;white-space:nowrap}
+
+  .privacy #taxAlert{filter:blur(9px)!important;-webkit-filter:blur(9px)!important;pointer-events:none;user-select:none}
+  .privacy #avTip,.privacy .av-q,.privacy .av-line-val,.privacy .av-line b,.privacy .av-debt b,.privacy .av-kv b{filter:blur(8px)!important;-webkit-filter:blur(8px)!important;pointer-events:none!important;user-select:none}
+  .privacy .modal .modal-box .form-grid,
+  .privacy .modal .modal-box .form-help,
+  .privacy .modal .modal-box .trade-note,
+  .privacy .modal .modal-box #taxDetailBody,
+  .privacy .modal .modal-box #dcaOriginBody,
+  .privacy .modal .modal-box .av-pay-layout,
+  .privacy .modal .modal-box .av-hist-wrap{filter:blur(8px)!important;-webkit-filter:blur(8px)!important;pointer-events:none;user-select:none}
 </style>
 </head>
 <body data-theme="dark">
@@ -3245,7 +3255,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   document.addEventListener('change',function(e){
     if(e.target&&e.target.id==='investorFilter'){const tb=document.getElementById('toolbar');if(tb)tb.classList.remove('open')}
   });
-  function render(){state.view=buildView();updateToolbarSummary();guardarSinal(n(state.view.position&&state.view.position.unreal));renderHero();renderKpis();renderOnchain();renderCharts();renderInsights();renderDca();renderAave();renderMonthly();renderTrades();updateBanditCount();if(document.getElementById('banditModal').classList.contains('open'))renderBandit();$('appVersion').textContent=state.data.version||'2';if($('brandVersion'))$('brandVersion').textContent='v'+(state.data.version||'—');document.body.classList.toggle('privacy',state.privacy)}
+  function render(){state.view=buildView();updateToolbarSummary();guardarSinal(n(state.view.position&&state.view.position.unreal));renderHero();renderKpis();renderOnchain();renderCharts();renderInsights();renderDca();renderAave();renderMonthly();renderTrades();updateBanditCount();if(document.getElementById('banditModal').classList.contains('open'))renderBandit();$('appVersion').textContent=state.data.version||'2';if($('brandVersion'))$('brandVersion').textContent='v'+(state.data.version||'—');document.body.classList.toggle('privacy',state.privacy);applyPrivacyTitles()}
   function aaveGoalEquity_(){
     const c=aaveCalc_(); if(!c||!(c.totalBtc>0))return null;
     const price=n(c.price),debt=n(c.debt),collateral=n(c.totalBtc);
@@ -4690,7 +4700,24 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   function openRangeModal(){const today=todayIso();$('rangeStart').value=state.rangeStart||( state.data&&state.data.contributions&&state.data.contributions.length?state.data.contributions[0].date:today);$('rangeEnd').value=state.rangeEnd||today;$('rangeHelp').textContent='Escolha o intervalo que deseja analisar.';openModal('rangeModal')}
   function applyCustomRange(){const start=$('rangeStart').value,end=$('rangeEnd').value;if(!start||!end){$('rangeHelp').textContent='Informe as duas datas.';return}if(start>end){$('rangeHelp').textContent='A data inicial deve ser anterior à final.';return}state.rangeStart=start;state.rangeEnd=end;state.period='custom';syncPeriodLabel();setActive('periodFilter','custom');closeModal('rangeModal');render()}
   function toggleTheme(){state.theme=state.theme==='dark'?'light':'dark';document.body.dataset.theme=state.theme;localStorage.setItem('satoshi-theme',state.theme);if(state.data)render()}
-  function togglePrivacy(){state.privacy=!state.privacy;document.body.classList.toggle('privacy',state.privacy);localStorage.setItem('satoshi-privacy',String(state.privacy))}
+  function applyPrivacyTitles(){
+    document.querySelectorAll('[title]').forEach(function(el){
+      if(state.privacy){
+        if(!el.hasAttribute('data-title-original')) el.setAttribute('data-title-original',el.getAttribute('title')||'');
+        el.removeAttribute('title');
+      }else if(el.hasAttribute('data-title-original')){
+        const v=el.getAttribute('data-title-original');
+        if(v)el.setAttribute('title',v);else el.removeAttribute('title');
+        el.removeAttribute('data-title-original');
+      }
+    });
+  }
+  function initPrivacyTitlesObserver(){
+    if(window.__privacyTitleObs)return;
+    window.__privacyTitleObs=new MutationObserver(function(){if(state.privacy)applyPrivacyTitles()});
+    window.__privacyTitleObs.observe(document.body,{subtree:true,attributes:true,attributeFilter:['title']});
+  }
+  function togglePrivacy(){state.privacy=!state.privacy;document.body.classList.toggle('privacy',state.privacy);localStorage.setItem('satoshi-privacy',String(state.privacy));applyPrivacyTitles()}
 
   function syncTradeFxFromDate(){const date=$('tradeDate').value;const fx=n(fxDaData_(date))||n(state.data&&state.data.market&&state.data.market.usdBrl)||0;const el=$('tradeFx');if(el)el.value=fx>0?fx.toFixed(4):'';updateEstimate()}
   function openTradeModal(){if(!state.data)return;$('tradeModalTitle').textContent='Nova movimentação';if($('tradeIrpf'))$('tradeIrpf').checked=false;$('tradeRow').value='';$('tradeDate').value=todayIso();$('tradeDate').max=todayIso();$('tradeType').value='buy';$('tradeCurrency').value=state.currency==='BRL'?'BRL':'USD';$('tradeInvestor').value=state.investor==='all'?'':state.investor;const brl=$('tradeCurrency').value==='BRL';const fxIni=n(fxDaData_(todayIso()))||n(state.data.market.usdBrl)||0;$('tradeFx').value=fxIni>0?fxIni.toFixed(4):'';$('tradePrice').value=(brl?state.data.market.btcBrl:state.data.market.btcUsd).toFixed(2);$('tradeAmount').value='';setTradeOrigin('Novo');$('tradePriceLabel').textContent='Cotação do BTC ('+(brl?'R$':'US$')+')';$('tradeAmountLabel').textContent='Valor da movimentação ('+(brl?'R$':'US$')+')';$('tradePrice').placeholder=brl?'Ex.: 350000':'Ex.: 65000';$('tradeAmount').placeholder=brl?'Ex.: 2500':'Ex.: 500';state.tradeRequestId=novoRequestId_();updateEstimate();openModal('tradeModal')}
@@ -5867,7 +5894,7 @@ let _settingsPrefetched = false;
     try{localStorage.setItem('satoshi-sinal',unreal>0?'pos':unreal<0?'neg':'')}catch(e){}
   }
 
-  async function init(){state.theme=localStorage.getItem('satoshi-theme')||'dark';state.privacy=localStorage.getItem('satoshi-privacy')==='true';document.body.dataset.theme=state.theme;bindControls();bindExplainers();bindSpecialModal();await refreshData()}
+  async function init(){state.theme=localStorage.getItem('satoshi-theme')||'dark';state.privacy=localStorage.getItem('satoshi-privacy')==='true';document.body.dataset.theme=state.theme;bindControls();bindExplainers();bindSpecialModal();initPrivacyTitlesObserver();await refreshData()}
 
   // Expõe no escopo global os handlers usados por onclick inline (necessário no iframe do Apps Script).
   Object.assign(window,{goToSection,openTradeModal,editTrade,askDelete,saveTrade,openCoinModal,updateCoinDelta,saveCoin,openBanditMode,newIrpfItem,editIrpfItem,updateIrpfHint,saveIrpfItem,removeIrpfItem,removeFiscalItem,hideIrpfItem,restoreIrpfHidden,editIrpfPm,saveIrpfPm,cancelIrpfPm,openModal,closeModal,modalBackdrop,toggleTheme,togglePrivacy,refreshData,updateEstimate,openTaxDetail,openDcaOriginModal,openRangeModal,applyCustomRange,openChartFull,closeChartFull,openCashModal,saveCash,setTradeOrigin,openDcaHelp,closeDcaHelp,openNotif,openSettings,prefetchSettings,setSettingsTab,loadNotifSettings,loadAutomations,renderAutomations,runAutomation,runAutomationConfirmed,reinstalarGatilhos,reinstalarGatilhosConfirmed,clearAutoNotice,saveNotif,onTradeCurrencyChange,sendTypeTest,sendDcaTest,openSpecialModal,openSpecialHelp,pickSpecialPreset,setSpecialType,updateSpecialPreview,saveSpecial});

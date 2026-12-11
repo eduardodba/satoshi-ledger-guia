@@ -19,6 +19,13 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.46 · 11/12/2026 — Privacidade sem vazamentos
+
+- Alerta fiscal, tooltip "?" do Aave e valores de dívida ficam desfocados.
+- Atributos title= são removidos enquanto a privacidade está ligada.
+- Modais de edição (movimentação, caixa, BTC, fiscal, Aave) ficam desfocados.
+- Nenhum outro cálculo alterado.
+
 ## 3.5.45 · 11/12/2026 — Lucro do ciclo Aave com parciais
 
 - Lucro US$ = equity final + parciais recebidas − aporte próprio.
