@@ -1217,6 +1217,22 @@
       .dca-special .k{font-size:9.5px}
       .dca-chart-legend{font-size:8.5px}
     }
+  
+    .dca-a-big{font-size:32px;color:var(--text);letter-spacing:-1.1px}
+    .dca-a-big.done{color:var(--text)}
+    .dca-pill{flex-direction:column;align-items:flex-start;gap:1px;border-radius:12px;padding:6px 10px;line-height:1.25}
+    .dca-pill b{font-size:11px}
+    .dca-pill span{font-size:10px}
+    .dca-grid-row .k{font-size:10.5px;text-transform:none;letter-spacing:0;font-weight:700;color:var(--soft)}
+    .dca-grid-row.plain .k{font-size:10.5px}
+    .dca-special{padding:1px 12px}
+    .dca-special .dca-grid-row{min-height:38px}
+    .dca-special .v{font-size:13px}
+    .dca-special .k{font-size:10.5px}
+    .dca-special .p{font-size:9px}
+    .dca-special .mini-btn[title^="Como"]{border:0;background:transparent;width:16px;height:16px;color:var(--muted);padding:0}
+    .dca-special .mini-btn[title^="Como"]:hover{background:transparent;color:var(--text)}
+    .dca-a-sparkhead{justify-content:flex-start}
   </style>
 </head>
 <body data-theme="dark">
@@ -3421,7 +3437,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     movimentos.forEach(p=>{p.raio=raioBolha_(p.volume,refVolume)});
     const opts=baseChartOptions();
     opts.interaction={mode:'index',intersect:false};
-    opts.layout={padding:window.innerWidth<=520?{left:8,right:14,top:4,bottom:0}:{left:6,right:18,top:4,bottom:0}};
+    opts.layout={padding:window.innerWidth<=520?{left:8,right:22,top:4,bottom:0}:{left:6,right:30,top:4,bottom:0}};
     opts.scales.x={type:'linear',min:0,max:Math.max(0,h.length-1),grid:{display:false},afterBuildTicks:perfDateTicks_(h),ticks:{color:chartColors().text,font:{size:10},maxTicksLimit:(window.innerWidth<=520?3:5),autoSkip:true,callback:function(v){const d=h[Math.round(v)];if(!d)return'';const dt=parseDate(d.date);return String(dt.getMonth()+1).padStart(2,'0')+'/'+String(dt.getFullYear()).slice(-2)}}};
     opts.scales.y.ticks.callback=v=>perfAxis_(v,curr);opts.scales.y.ticks.font={size:10};
     opts.plugins.legend={display:false};
@@ -3808,21 +3824,19 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
                 <button type="button" class="mini-btn" onclick="openSpecialModal()" title="Editar caixa especial" aria-label="Editar caixa especial">✎</button>
               </span>
             </div>
-            ${semCaixa?'<div class="dca-a-hint">sem caixa para a próxima semana</div>':''}
           </div>
           ${(somenteCiclo&&n(plan.afterWindowCount)>0)?`<div class="dca-a-hint">Depois da janela: <b>${n(plan.afterWindowCount)}</b> aporte${n(plan.afterWindowCount)===1?'':'s'} · ${money(n(plan.afterWindowUsd),cur)}${plan.afterWindowLastIso?' · último em '+fmtDate(plan.afterWindowLastIso):''}</div>`:''}
           ${(dcaV&&dcaV.closedBySaleIso)?`<div class="dca-a-hint">Ciclo encerrado pela 1ª venda em ${fmtDate(dcaV.closedBySaleIso)}</div>`:''}
           ${(dcaV&&dcaV.endIso)?`<div class="dca-a-hint">Valor em ${fmtDate(dcaV.endIso)}</div>`:''}
           ${(dcaV&&dcaV.endIso&&dcaV.precoEstimado)?'<div class="dca-a-hint">Sem cotação histórica no encerramento; usando o último preço disponível.</div>':''}
           ${(dcaV&&dcaV.endIso&&dcaV.fxEndIso&&dcaV.fxEndIso!==dcaV.endIso)?`<div class="dca-a-hint">Câmbio de ${fmtDate(dcaV.fxEndIso)}</div>`:''}
-          ${(dcaV&&!dcaV.endIso)?'<div class="dca-a-hint">Valor de hoje</div>':''}
         </div>
         <div class="dca-a-right">
           <div class="dca-a-head"><span>CICLO DE APORTES</span><em>${pctProg}%</em></div>
           <div class="dca-a-sub">Semana <b>${semanaAtual}</b> de ${total} · ${faltamTxt}${estimativa?'<span class="dca-est" title="Janela baseada na estimativa fixa do halving; o trigger de 15 min atualiza.">estimada</span>':''}</div>
           <div class="dca-a-ticks">${ticks}</div>
           <div class="dca-a-dates"><span>${dIni}</span><span>${dFim}</span></div>
-          <div class="dca-a-sparkhead"><span class="dca-chart-title">Aportado × Valor</span><span class="dca-chart-legend"><i class="l-val"></i>Valor <i class="l-ap"></i>Aportado</span><em class="${deltaPos?'positive':'negative'}">${deltaTxt}</em></div>
+          <div class="dca-a-sparkhead"><span class="dca-chart-legend"><i class="l-val"></i>Valor <i class="l-ap"></i>Aportado</span></div>
           <div class="dca-a-spark"><canvas id="dcaSpark" class="zoomable" ondblclick="openChartFull('dca')" title="Duplo clique para expandir"></canvas></div>
         </div>
       </article>`;
@@ -4236,13 +4250,14 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
       // sempre mostram exatamente o mesmo número.
       let pmSerie=hist.map(p=>n(p.pm)>0?n(p.pm):null);
       if(!pmSerie.some(v=>v!==null))pmSerie=null;
+      const xy=function(arr){return arr.map(function(v,i){return{x:i,y:v}})};
       const sets=[
-        {label:'Aportado',data:invested,borderColor:'#a78bfa',borderWidth:1.4,borderDash:[4,4],pointRadius:0,tension:.28,fill:false},
-        {label:'Valor atual',data:value,borderColor:'#f59e0b',borderWidth:2.2,pointRadius:0,tension:.32,fill:false},
+        {label:'Aportado',data:xy(invested),borderColor:'#a78bfa',borderWidth:1.4,borderDash:[4,4],pointRadius:0,tension:.28,fill:false},
+        {label:'Valor atual',data:xy(value),borderColor:'#f59e0b',borderWidth:2.2,pointRadius:0,tension:.32,fill:false},
         Object.assign({label:'_posInv',data:posInv},escondido),
-        Object.assign({label:'_posVal',data:posVal,fill:{target:2},backgroundColor:banda('rgba(32,201,151,ALPHA)')},escondido,{fill:{target:2}}),
+        Object.assign({label:'_posVal',data:xy(posVal),fill:{target:2},backgroundColor:banda('rgba(32,201,151,ALPHA)')},escondido,{fill:{target:2}}),
         Object.assign({label:'_negInv',data:negInv},escondido),
-        Object.assign({label:'_negVal',data:negVal,fill:{target:4},backgroundColor:banda('rgba(251,100,118,ALPHA)')},escondido,{fill:{target:4}})
+        Object.assign({label:'_negVal',data:xy(negVal),fill:{target:4},backgroundColor:banda('rgba(251,100,118,ALPHA)')},escondido,{fill:{target:4}})
       ];
       // Suaviza a linha do PM: só marca os dias em que houve compra (o PM muda), e o
       // traço liga os pontos em rampa — sem degraus que exageram a variação.
@@ -4299,7 +4314,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
               return ['Aportado: '+directMoney(inv,curr),'Valor: '+directMoney(val,curr),'Resultado: '+(d>=0?'+':'-')+directMoney(Math.abs(d),curr)+' ('+(p===null?'—':(p>=0?'+':'')+p.toFixed(1).replace('.',',')+'%')+')'];
             }}}
         },
-        scales:{x:{display:true,grid:{display:false},border:{display:true,color:'rgba(148,163,184,.28)'},afterBuildTicks:perfDateTicks_(hist),ticks:{color:chartColors().text,font:{size:9},maxTicksLimit:window.innerWidth<=520?3:5,autoSkip:true,callback:function(v){const d=hist[Math.round(v)];if(!d)return'';const dt=parseDate(d.date);return String(dt.getMonth()+1).padStart(2,'0')+'/'+String(dt.getFullYear()).slice(-2)}}},
+        scales:{x:{type:'linear',min:0,max:Math.max(0,hist.length-1),display:true,grid:{display:false},border:{display:true,color:'rgba(148,163,184,.28)'},afterBuildTicks:perfDateTicks_(hist),ticks:{color:chartColors().text,font:{size:9},maxTicksLimit:window.innerWidth<=520?3:5,autoSkip:true,callback:function(v){const d=hist[Math.round(v)];if(!d)return'';const dt=parseDate(d.date);return String(dt.getMonth()+1).padStart(2,'0')+'/'+String(dt.getFullYear()).slice(-2)}}},
           y:{display:false,beginAtZero:true,grace:'12%'},
           y1:(pmSuave&&pmFaixa)?{display:false,suggestedMin:pmFaixa.min,suggestedMax:pmFaixa.max}:undefined}}});
       return;
@@ -4505,7 +4520,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     const meta=FULL_META[key];if(!meta||!state.data)return;
     state.fullChart=key;
     if($('chartFullTitle'))$('chartFullTitle').textContent=meta.title;
-    if($('chartFullSub'))$('chartFullSub').textContent=meta.sub||'';
+    if($('chartFullSub')){$('chartFullSub').textContent=meta.sub||'';$('chartFullSub').style.display=meta.sub?'block':'none';}
     if($('chartFullLegend')){const cards=document.querySelectorAll('#performance .perf-legend');const idx=key==='wealth'?0:(key==='price'?1:-1);$('chartFullLegend').innerHTML=idx>=0&&cards[idx]?cards[idx].innerHTML:'';$('chartFullLegend').style.display=idx>=0?'flex':'none';}
     // Sincroniza o filtro de range do fullscreen com o período atual do dashboard.
     setActive('chartFullRange',state.period==='custom'?'all':state.period);

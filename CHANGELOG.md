@@ -19,6 +19,16 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.23 · 11/12/2026 — Ajustes DCA e bolhas
+
+- Valor no ciclo menor e neutro; pílula com % e valor em duas linhas.
+- Caixa especial compacta, mesma altura da grade; ajuda sem traço.
+- Removidos “Valor de hoje”, aviso de caixa especial e título do gráfico.
+- Resultado só na pílula; eixo do DCA com datas progressivas.
+- Rótulos da grade no mesmo tamanho de BTC/PM.
+- Performance: mais respiro à direita das bolhas; subtítulo do expandido oculto.
+- Nenhum cálculo alterado.
+
 ## 3.5.22 · 11/12/2026 — Layout do Meu DCA
 
 - DCA no visual do dashboard: sem azul/ciano, só laranja, roxo, verde e vermelho.
