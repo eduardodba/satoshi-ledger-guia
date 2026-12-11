@@ -19,6 +19,12 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.25 · 11/12/2026 — Rollback dos layouts
+
+- Dashboard restaurado ao estado anterior aos ajustes de layout (3.5.19).
+- Meu DCA e Crescimento com contexto voltam ao visual anterior.
+- Nenhum cálculo alterado.
+
 ## 3.5.24 · 11/12/2026 — Ajustes DCA (revisão)
 
 - Mantido o aviso de caixa especial quando não há caixa; removido apenas “Valor de hoje”.
