@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '3.5.7',
+  VERSION: '3.5.8',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -2930,6 +2930,10 @@ function registrarCicloAave_(loan, ctx) {
   var juros = Math.max(0, debt - principal);
   var abertura = String(loan.openedAt || (lots.map(function (l) { return l.date; }).filter(Boolean).sort()[0] || (ctx && ctx.dateIso) || '')).slice(0, 10);
   var parciais = loan.partials || [];
+  var totalPrincipalCiclo = principal + parciais.reduce(function (a, p) { return a + cleanNumber_(p.principalUsd); }, 0);
+  var totalJurosCiclo = juros + parciais.reduce(function (a, p) { return a + cleanNumber_(p.interestUsd); }, 0);
+  var totalPagoCiclo = debt + parciais.reduce(function (a, p) { return a + cleanNumber_(p.amountUsd); }, 0);
+  var totalBtcVendCiclo = (price > 0 ? debt / price : 0) + parciais.reduce(function (a, p) { return a + cleanNumber_(p.btcSold); }, 0);
   var totalBtc = lots.reduce(function (a, l) { return a + cleanNumber_(l.btc); }, 0);
   var totalCusto = lots.reduce(function (a, l) { return a + (cleanNumber_(l.usd) > 0 ? cleanNumber_(l.usd) : cleanNumber_(l.btc) * cleanNumber_(l.price)); }, 0);
   var grupos = {};
@@ -2954,10 +2958,10 @@ function registrarCicloAave_(loan, ctx) {
     var propCustoI = g.propCusto + prev.custo;
     var novoBtcI = g.novoBtc;
     var novoCustoI = g.novoCusto;
-    var principalI = principal + (prev.last ? cleanNumber_(prev.last.principal) : 0);
-    var jurosI = juros + (prev.last ? cleanNumber_(prev.last.juros) : 0);
-    var pagoI = debt + (prev.last ? cleanNumber_(prev.last.divida) : 0);
-    var btcVendI = (price > 0 ? debt / price : 0) + prev.btc;
+    var principalI = totalPrincipalCiclo * share;
+    var jurosI = totalJurosCiclo * share;
+    var pagoI = totalPagoCiclo * share;
+    var btcVendI = totalBtcVendCiclo * share;
     var equityI = price > 0 ? Math.max(0, g.btc - (debt * share) / price) : 0;
     var equityUsdI = equityI * price;
     var lucroBtcI = equityI - propBtcI;

@@ -19,6 +19,12 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.8 · 11/12/2026 — Total do histórico
+
+- Total do ciclo por investidor: principal/juros/pago/vendido = total do ciclo × share.
+- Corrige a soma dupla com as parciais anteriores.
+- Teste: principal US$ 100 / pago US$ 101.
+
 ## 3.5.7 · 11/12/2026 — Migração segura
 
 - Correção de histórico usa colateral/dívida do total do ciclo ou do empréstimo.
