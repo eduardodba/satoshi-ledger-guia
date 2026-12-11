@@ -19,6 +19,13 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.17 · 11/12/2026 — Histórico de 701–1000px
+
+- Breakpoint do cartão do Histórico Aave passou de 700px para 1000px.
+- Faixa 701–983px sem corte/rolagem lateral; ROI legível.
+- PC 1408px continua tabela; 390px continua cartão.
+- Nenhum cálculo alterado.
+
 ## 3.5.16 · 11/12/2026 — Ciclos idênticos no mesmo dia
 
 - Empréstimo ganhou `uid` estável persistido.
