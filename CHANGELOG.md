@@ -19,6 +19,12 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.3.2 · 10/12/2026 — Histórico mais direto
+
+- **Ciclos**: seletor mostra apenas ciclos Bitcoin com empréstimo Aave; sem histórico, sem seletor.
+- **Abertura**: modal abre na hora e a lista carrega em segundo plano; sem clique repetido.
+- **Card**: removida a barra azul “Equity na meta” do card Aave.
+
 ## 3.3.1 · 10/12/2026 — Histórico acessível e retry
 
 - **Botão Histórico**: sempre visível no card Aave, inclusive no estado vazio e no celular.

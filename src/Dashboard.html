@@ -920,7 +920,6 @@
     .av-q:hover{color:var(--text);border-color:var(--btc)}
     .av-tip{position:fixed;z-index:200;width:300px;background:var(--surface-2);border:1px solid var(--border-strong);border-radius:11px;padding:10px 12px;font-size:10px;line-height:1.6;color:var(--muted);box-shadow:0 16px 40px rgba(0,0,0,.35);display:none;white-space:pre-line}
     .av-tip.open{display:block}
-    .av-goal-eq{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;padding:7px 10px;border:1px solid rgba(59,130,246,.28);border-radius:9px;background:rgba(59,130,246,.07);font-size:9.5px;color:var(--muted)}.av-goal-eq b{color:var(--blue);font-size:11px;font-variant-numeric:tabular-nums}.av-goal-eq small{color:var(--soft);font-size:8.5px}.av-goal-eq.neg{border-color:rgba(251,100,118,.35);background:rgba(251,100,118,.07)}.av-goal-eq.neg b{color:var(--red)}
     .av-rail{margin-top:12px;padding-top:10px;border-top:1px solid var(--border)}
     .av-railhead{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:14px;gap:12px;flex-wrap:wrap}
     .av-railhead .l{font-size:8.5px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);font-weight:800;display:flex;align-items:center;gap:6px}
@@ -2352,7 +2351,6 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     const sec=$('aave'),el=$('aaveBody');if(!el)return;
     if(sec)sec.classList.remove('hidden');
     const c=aaveCalc_();
-    const aq=aaveGoalEquity_();
     const cur=aaveCur_();
     if(sec)sec.classList.toggle('empty',!c);
     const act=$('aaveActions');
@@ -2428,7 +2426,6 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
           '<div class="av-v neg">'+(c.liqPrice>0?aavePrice_(c.liqPrice):'—')+'</div>'+
           '<div class="av-slot"><div class="av-pre"></div><div class="av-split"><div class="av-sub">BTC pode cair <b>'+c.drop.toFixed(1).replace('.',',')+'%</b></div></div></div></div>'+
       '</div>'+
-      (aq?'<div class="av-goal-eq'+(aq.raw<0?' neg':'')+'"><span>Equity na meta</span><b>'+aaveQty_(aq.raw,7)+' BTC</b><small>colateral '+aaveQty_(aq.collateral,7)+' − dívida '+aaveQty_(aq.debtBtc,7)+' BTC</small></div>':'')+
       '<div class="av-rail">'+
         '<div class="av-rstage">'+
           '<div class="av-rtrk"><span class="dz" style="width:'+liqPct+'%"></span><span class="sz" style="left:'+liqPct+'%"></span></div>'+
@@ -2790,27 +2787,43 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     {key:'2024',label:'Ciclo 2024–2028',start:'2024-04-20',end:'2028-04-20'},
     {key:'2028',label:'Ciclo 2028–2032',start:'2028-04-20',end:'2032-04-20'}
   ];
-  async function openAaveHistory(){
+  function openAaveHistory(){
     state.aaveHistoryCycle=state.aaveHistoryCycle||'all';
-    let list=((state.data&&state.data.aaveHistory)||[]);
-    if(!list.length){
-      try{
-        const res=await gas('getAaveHistory');
-        if(res&&res.history){state.data.aaveHistory=res.history;list=res.history;}
-      }catch(e){}
-    }
+    state.aaveHistoryFetched=state.aaveHistoryFetched||false;
     renderAaveHistory();
     openModal('aaveHistoryModal');
+    const atual=((state.data&&state.data.aaveHistory)||[]);
+    if(!atual.length&&!state.aaveHistoryLoading&&!state.aaveHistoryFetched){
+      state.aaveHistoryLoading=true;
+      state.aaveHistoryFetched=true;
+      renderAaveHistory();
+      gas('getAaveHistory').then(function(res){
+        if(res&&res.history){state.data.aaveHistory=res.history;}
+      }).catch(function(){state.aaveHistoryFetched=false;}).finally(function(){
+        state.aaveHistoryLoading=false;
+        renderAaveHistory();
+      });
+    }
   }
   function renderAaveHistory(){
     const box=$('aaveHistoryBody'); if(!box)return;
     const todos=((state.data&&state.data.aaveHistory)||[]).slice();
-    const cyc=AAVE_HISTORY_CYCLES.filter(function(c){return c.key===state.aaveHistoryCycle})[0];
-    const list=cyc?todos.filter(function(h){return h.liquidadoEm>=cyc.start&&h.liquidadoEm<cyc.end}):todos;
-    const opts='<option value="all"'+(state.aaveHistoryCycle==='all'?' selected':'')+'>Todos os ciclos</option>'+
-      AAVE_HISTORY_CYCLES.map(function(c){return '<option value="'+c.key+'"'+(state.aaveHistoryCycle===c.key?' selected':'')+'>'+esc(c.label)+'</option>'}).join('');
-    const sel='<div class="av-hist-tools"><span>Filtrar por ciclo Bitcoin</span><select id="aaveHistoryCycle" onchange="state.aaveHistoryCycle=this.value;renderAaveHistory()">'+opts+'</select></div>';
-    if(!list.length){box.innerHTML=sel+'<div class="av-hist-empty">Nenhum ciclo encerrado'+(cyc?' neste período':' ainda')+'. O histórico é gravado quando você liquida um empréstimo.</div>';return;}
+    const usados=AAVE_HISTORY_CYCLES.filter(function(c){
+      return todos.some(function(h){
+        const d=(h.abertoEm||h.liquidadoEm||'');
+        return d>=c.start&&d<c.end;
+      });
+    });
+    let ciclo=usados.filter(function(c){return c.key===state.aaveHistoryCycle})[0]||null;
+    if(!ciclo&&state.aaveHistoryCycle!=='all')state.aaveHistoryCycle='all';
+    const list=ciclo?todos.filter(function(h){
+      const d=(h.abertoEm||h.liquidadoEm||'');
+      return d>=ciclo.start&&d<ciclo.end;
+    }):todos;
+    const sel=usados.length?'<div class="av-hist-tools"><span>Filtrar por ciclo Bitcoin</span><select id="aaveHistoryCycle" onchange="state.aaveHistoryCycle=this.value;renderAaveHistory()"><option value="all"'+(state.aaveHistoryCycle==='all'?' selected':'')+'>Todos os ciclos</option>'+
+      usados.map(function(c){return '<option value="'+c.key+'"'+(state.aaveHistoryCycle===c.key?' selected':'')+'>'+esc(c.label)+'</option>'}).join('')+'</select></div>':'';
+    if(state.aaveHistoryLoading&&!todos.length){box.innerHTML='<div class="av-hist-empty">Carregando histórico…</div>';return;}
+    if(!list.length){box.innerHTML=sel+'<div class="av-hist-empty">Nenhum ciclo encerrado'+(ciclo?' neste período':' ainda')+'. O histórico é gravado quando você liquida um empréstimo.</div>';return;}
     const cur=aaveCur_();
     const td=(label,value,cls)=>'<td data-label="'+label+'"'+(cls?' class="'+cls+'"':'')+'>'+value+'</td>';
     const linhas=list.map(function(h){
@@ -4519,6 +4532,10 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   // Só entra aqui o que muda o USO: recurso novo, funcionalidade, regra de
   // cálculo. Ajuste de cor, botão, espaçamento e afins fica no CHANGELOG.
   const NOVIDADES=[
+    {v:'3.3.2',d:'10/12',t:'Histórico mais direto',b:[
+      'Só aparecem ciclos Bitcoin em que houve empréstimo Aave.',
+      'Modal abre imediatamente; histórico carrega em segundo plano.',
+      'Removida a barra azul “Equity na meta” do card Aave.']},
     {v:'3.3.1',d:'10/12',t:'Histórico sempre acessível e retry',b:[
       'Botão Histórico sempre visível no card Aave (PC/celular) e no estado vazio.',
       'Retry de liquidação pendente também grava o ciclo antes de apagar o empréstimo.',
