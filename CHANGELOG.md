@@ -19,6 +19,11 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.30 · 11/12/2026 — Privacidade do número-herói
+
+- Número-herói do patrimônio com blur maior no modo privacidade.
+- Nenhum cálculo alterado.
+
 ## 3.5.29 · 11/12/2026 — Privacidade no DCA e Aave
 
 - Modo privacidade esconde os valores do novo card do DCA.
