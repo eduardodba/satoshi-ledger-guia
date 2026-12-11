@@ -2366,7 +2366,10 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     el.textContent=(preco>0&&q>0)?('Valor pago: '+money(preco*q,'USD')+' ('+money(preco,'USD')+' × '+q.toFixed(8)+' BTC)'):'';
   }
   function irpfFormValues(){
-    const price=n($('irpfEditPrice').value),qty=n($('irpfEditQty').value);
+    const priceP=parseNum_($('irpfEditPrice').value),qtyP=parseNum_($('irpfEditQty').value);
+    if(!priceP.ok){toast('Cotação fiscal: '+priceP.error,'error');return null}
+    if(!qtyP.ok){toast('Quantidade fiscal: '+qtyP.error,'error');return null}
+    const price=priceP.value,qty=qtyP.value;
     if(!(price>0)){toast('Informe a cotação do BTC.','error');return null}
     if(!(qty>0)){toast('Informe a quantidade comprada.','error');return null}
     const investor=($('irpfEditInvestor').value||'').trim()||(state.investor!=='all'?state.investor:'Principal');
@@ -2443,7 +2446,10 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   function editIrpfPm(){const box=$('bpPm');if(!box)return;box.classList.add('editing');const i=$('bpPmInput');if(i){i.focus();i.select&&i.select()}}
   function cancelIrpfPm(){const box=$('bpPm');if(box)box.classList.remove('editing')}
   async function saveIrpfPm(){
-    const v=$('bpPmInput').value;const box=$('bpPm');
+    const raw=$('bpPmInput').value;const box=$('bpPm');
+    const parsed=parseNum_(raw);
+    if(!parsed.ok&&!parsed.empty){toast('PM fiscal: '+parsed.error,'error');return}
+    const v=parsed.empty?'':parsed.value;
     try{const res=await gas('setIrpfPm',v,state.investor);state.data.irpfPm=n(res.irpfPm);state.data.irpfPmMap=res.irpfPmMap||state.data.irpfPmMap||{};toast(res.message);if(box)box.classList.remove('editing');renderBandit()}
     catch(e){toast(e.message,'error')}
   }
@@ -2982,14 +2988,20 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
       }
     });
     if(faltaSaldo){toast(faltaSaldo,'error');return}
-    const rateEl=$('aaveRate'), rate=n(rateEl.value);
-    const borrowedUsd=brNum_($('aaveBorrowed').value);
+    const rateEl=$('aaveRate'), rateP=parseNum_(rateEl.value);
+    if(!rateP.ok&&!rateP.empty){toast('Taxa da dívida: '+rateP.error,'error');return}
+    const rate=rateP.empty?0:rateP.value;
+    const borrowedP=parseNum_($('aaveBorrowed').value);
+    if(!borrowedP.ok&&!borrowedP.empty){toast('Principal emprestado: '+borrowedP.error,'error');return}
+    const borrowedUsd=borrowedP.empty?0:borrowedP.value;
     if(borrowedUsd>0&&!(rate>0)){
       toast('Informe a taxa da dívida para calcular os juros.','error');return;
     }
     const debtRealRaw=$('aaveDebtReal').value;
     if(borrowedUsd>0&&String(debtRealRaw).trim()===''){toast('Informe a dívida real atual conferida na Aave.','error');return}
-    const debtReal=brNum_(debtRealRaw);
+    const debtP=parseNum_(debtRealRaw);
+    if(!debtP.ok&&!debtP.empty){toast('Dívida atual: '+debtP.error,'error');return}
+    const debtReal=debtP.empty?0:debtP.value;
     if(borrowedUsd>0&&!(debtReal>0)){toast('Dívida real inválida. Confira o valor conferido na Aave.','error');return}
     const debtEdited=$('aaveDebtReal').dataset.edited==='1';
     const payload={lots:lots,rate:rate,borrowedUsd:borrowedUsd,
@@ -3148,7 +3160,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   function updateAavePayPreview(){
     const c=aaveCalc_();if(!c)return;
     const L=aaveLiquido_(c);
-    const cur=aaveCur_(),debt=n(c.debt),amount=brNum_($('aavePayAmount').value);
+    const cur=aaveCur_(),debt=n(c.debt),amountP=parseNum_($('aavePayAmount').value),amount=amountP.ok?amountP.value:0;
     const full=amount>=debt-0.005;
     const valid=amount>0&&amount<=debt+0.005;
     const partial=valid&&!full;
@@ -3192,7 +3204,9 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     const irpf=$('aavePayIrpf').checked;
     const reg=true;
     const date=$('aavePayDate').value||todayIso();
-    const amount=brNum_($('aavePayAmount').value);
+    const amountP=parseNum_($('aavePayAmount').value);
+    if(!amountP.ok){toast('Valor a quitar: '+amountP.error,'error');return}
+    const amount=amountP.value;
     if(!(amount>0)){toast('Informe o valor parcial a quitar.','error');return}
     if(amount>n(c.debt)+0.005){toast('O valor não pode ser maior que a dívida atual.','error');return}
     const full=amount>=n(c.debt)-0.005;

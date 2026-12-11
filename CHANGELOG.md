@@ -19,6 +19,14 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.52 · 11/12/2026 — Parser único também no fiscal e Aave
+
+- PM fiscal usa o mesmo parser único (não remove mais pontos cegamente).
+- Compra fiscal, dívida/principal/taxa Aave e liquidação parcial validam com o parser.
+- "60000.50" vira 60.000,50; "57.230,12" vira 57.230,12; "1.234" é bloqueado.
+- Movimentação, caixa e ajuste já usavam o mesmo parser.
+- Nenhum outro cálculo alterado.
+
 ## 3.5.51 · 11/12/2026 — Retroativo não reescreve realizado
 
 - Aportado passa a somar o valor efetivo das compras, não o custo remanescente.

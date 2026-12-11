@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '3.5.51',
+  VERSION: '3.5.52',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -1415,9 +1415,9 @@ function saveAaveLoan_(payload) {
   var lots = [];
   if (Object.prototype.toString.call(payload.lots) === '[object Array]') {
     payload.lots.slice(0, AAVE_LIMITS.MAX_LOTS).forEach(function (item, index) {
-      var btcBruto = cleanNumber_(item && item.btc);
-      var usdBruto = cleanNumber_(item && item.usd);
-      var price = cleanNumber_(item && item.price);
+      var btcBruto = payloadNumber_(item && item.btc, 'Lote ' + (index + 1) + ': BTC', true);
+      var usdBruto = payloadNumber_(item && item.usd, 'Lote ' + (index + 1) + ': custo US$', true);
+      var price = payloadNumber_(item && item.price, 'Lote ' + (index + 1) + ': cotação US$', true);
       if (!(usdBruto > 0) && btcBruto > 0 && price > 0) usdBruto = btcBruto * price;
       // Preserva a cotação enviada (o supply manda o PM travado). Só deriva
       // USD/BTC quando o cliente não mandou uma cotação válida.
@@ -1456,9 +1456,9 @@ function saveAaveLoan_(payload) {
     idsLotes[l.id] = true;
   });
 
-  var rate = cleanNumber_(payload.rate);
+  var rate = payloadNumber_(payload.rate, 'Taxa da dívida', true);
   if (!(rate >= 0) || rate > AAVE_LIMITS.MAX_RATE) throw new Error('Taxa da dívida inválida.');
-  var borrowedUsd = cleanNumber_(payload.borrowedUsd);
+  var borrowedUsd = payloadNumber_(payload.borrowedUsd, 'Principal emprestado', true);
   if (borrowedUsd < 0 || borrowedUsd > AAVE_LIMITS.MAX_USD) throw new Error('Total emprestado inválido.');
 
   var investor = String(payload.investor || (lots[0] && lots[0].investor) || '').slice(0, 50).trim() || 'Principal';
@@ -1469,7 +1469,7 @@ function saveAaveLoan_(payload) {
 
   var existente = getAaveLoan_(true);
   var temDebtPayload = payload.debtUsd !== undefined && payload.debtUsd !== null && String(payload.debtUsd).trim() !== '';
-  var debtReal = temDebtPayload ? cleanNumber_(payload.debtUsd) : cleanNumber_(existente && existente.debtUsd);
+  var debtReal = temDebtPayload ? payloadNumber_(payload.debtUsd, 'Dívida atual') : cleanNumber_(existente && existente.debtUsd);
   if (debtReal < 0 || debtReal > AAVE_LIMITS.MAX_USD) throw new Error('Dívida real inválida.');
   var debtCheckedAt = aaveCheckedIso_(payload.debtCheckedAt) ||
     (existente && existente.debtCalibratedAt) || new Date().toISOString();
@@ -2005,7 +2005,7 @@ function settleAaveLoanPartial(payload) {
       return { success: true, already: true, message: 'Liquidação parcial já registrada.', aaveLoan: loan };
     }
     var debt = cleanNumber_(loan.debtUsd);
-    var amount = cleanNumber_(payload.amountUsd);
+    var amount = payloadNumber_(payload.amountUsd, 'Valor a quitar');
     if (!(amount > 0)) throw new Error('Informe o valor parcial a quitar.');
     if (amount > debt + 1e-6) throw new Error('O valor parcial não pode ser maior que a dívida atual.');
     if (amount >= debt - 0.005) throw new Error('Para 100% da dívida, use a liquidação total.');
@@ -6031,9 +6031,9 @@ function setIrpfOverride(payload) {
   var atual = mapa[String(row)] || {};
   var prox = {
     date: payload.date ? String(payload.date) : atual.date,
-    amountUsd: payload.amountUsd !== undefined && payload.amountUsd !== '' ? cleanNumber_(payload.amountUsd) : atual.amountUsd,
-    priceUsd: payload.priceUsd !== undefined && payload.priceUsd !== '' ? cleanNumber_(payload.priceUsd) : atual.priceUsd,
-    quantity: payload.quantity !== undefined && payload.quantity !== '' ? cleanNumber_(payload.quantity) : atual.quantity,
+    amountUsd: payload.amountUsd !== undefined && payload.amountUsd !== '' ? payloadNumber_(payload.amountUsd, 'Valor fiscal') : atual.amountUsd,
+    priceUsd: payload.priceUsd !== undefined && payload.priceUsd !== '' ? payloadNumber_(payload.priceUsd, 'Cotação fiscal') : atual.priceUsd,
+    quantity: payload.quantity !== undefined && payload.quantity !== '' ? payloadNumber_(payload.quantity, 'Quantidade fiscal') : atual.quantity,
     note: payload.note !== undefined ? sanitizeText_(payload.note, 60) : atual.note
   };
   mapa[String(row)] = prox;
@@ -6090,8 +6090,8 @@ function saveIrpfExtra_(payload) {
       }
     } catch (eReq) { if (eReq && /já foi (concluída|iniciada)/.test(eReq.message)) throw eReq; }
   }
-  var preco = cleanNumber_(payload.priceUsd);
-  var qtd = cleanNumber_(payload.quantity);
+  var preco = payloadNumber_(payload.priceUsd, 'Cotação fiscal');
+  var qtd = payloadNumber_(payload.quantity, 'Quantidade fiscal');
   if (!(preco > 0)) throw new Error('Informe a cotação do BTC.');
   if (!(qtd > 0)) throw new Error('Informe a quantidade comprada.');
   // O valor pago é sempre derivado: cotação × quantidade.
@@ -6265,8 +6265,11 @@ function setIrpfPm_(value, investor) {
   var inv = String(investor || 'all').trim() || 'all';
   var props = PropertiesService.getScriptProperties();
   var limpo = String(value === undefined || value === null ? '' : value).trim();
-  var numero = cleanNumber_(limpo.replace(/\./g, '').replace(',', '.'));
-  if (limpo !== '' && !(numero > 0)) throw new Error('Informe um preço médio válido.');
+  var numero = 0;
+  if (limpo !== '') {
+    numero = payloadNumber_(limpo, 'PM fiscal');
+    if (!(numero > 0)) throw new Error('Informe um preço médio válido.');
+  }
   if (inv === 'all') {
     if (limpo === '') props.deleteProperty('IRPF_PM'); else props.setProperty('IRPF_PM', String(numero));
   } else {
@@ -6934,6 +6937,16 @@ function parseNumberInput_(value) {
   }
   if (!/^[0-9]+$/.test(s)) return invalid;
   return { ok: true, value: sign * Number(s) };
+}
+
+/** Converte campo de formulário com o parser único; erro claro e sem fallback silencioso. */
+function payloadNumber_(value, label, optional) {
+  var parsed = parseNumberInput_(value);
+  if (!parsed.ok) {
+    if (optional && parsed.empty) return 0;
+    throw new Error((label ? label + ': ' : '') + parsed.error);
+  }
+  return parsed.value;
 }
 
 function cleanNumber_(value) {
