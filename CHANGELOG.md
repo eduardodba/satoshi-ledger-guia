@@ -19,6 +19,12 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.18 · 11/12/2026 — BTC novo/custo novo
+
+- Total e Parcial somam `btcNovo`/`custoNovo` das parciais.
+- Lote novo 1 BTC/US$ 50.000 com parcial de 0,1 grava 1 BTC/US$ 50.000.
+- Nenhum outro cálculo alterado.
+
 ## 3.5.17 · 11/12/2026 — Histórico de 701–1000px
 
 - Breakpoint do cartão do Histórico Aave passou de 700px para 1000px.

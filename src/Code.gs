@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '3.5.17',
+  VERSION: '3.5.18',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -3016,6 +3016,8 @@ function registrarCicloAave_(loan, ctx) {
   var juros = Math.max(0, debt - principal);
   var abertura = String(loan.openedAt || (lots.map(function (l) { return l.date; }).filter(Boolean).sort()[0] || (ctx && ctx.dateIso) || '')).slice(0, 10);
   var parciais = loan.partials || [];
+  var pNovoBtc = parciais.reduce(function (a, p) { return a + cleanNumber_(p.btcNovo); }, 0);
+  var pNovoCusto = parciais.reduce(function (a, p) { return a + cleanNumber_(p.custoNovo); }, 0);
   var totalPrincipalCiclo = principal + parciais.reduce(function (a, p) { return a + cleanNumber_(p.principalUsd); }, 0);
   var totalJurosCiclo = juros + parciais.reduce(function (a, p) { return a + cleanNumber_(p.interestUsd); }, 0);
   var totalPagoCiclo = debt + parciais.reduce(function (a, p) { return a + cleanNumber_(p.amountUsd); }, 0);
@@ -3042,8 +3044,8 @@ function registrarCicloAave_(loan, ctx) {
     var custoI = g.custo + prev.custo;
     var propBtcI = g.propBtc + prev.btc;
     var propCustoI = g.propCusto + prev.custo;
-    var novoBtcI = g.novoBtc;
-    var novoCustoI = g.novoCusto;
+    var novoBtcI = g.novoBtc + pNovoBtc * share;
+    var novoCustoI = g.novoCusto + pNovoCusto * share;
     var principalI = totalPrincipalCiclo * share;
     var jurosI = totalJurosCiclo * share;
     var pagoI = totalPagoCiclo * share;
@@ -3089,6 +3091,9 @@ function registrarParcialAave_(loan, partial) {
     if (l.source !== 'supply') { grupos[inv].novoBtc += cleanNumber_(l.btc); grupos[inv].novoCusto += u; }
   });
   var existentes = lerHistoricoAave_();
+  var anterioresParc = (loan.partials || []).filter(function (p) { return p && p.id !== partial.id; });
+  var prevNovo = anterioresParc.reduce(function (a, p) { return a + cleanNumber_(p.btcNovo); }, 0);
+  var prevNovoCusto = anterioresParc.reduce(function (a, p) { return a + cleanNumber_(p.custoNovo); }, 0);
   var escritos = [];
   Object.keys(grupos).forEach(function (inv) {
     var g = grupos[inv];
@@ -3100,8 +3105,8 @@ function registrarParcialAave_(loan, partial) {
     var custoCicloI = g.custo + prev.custo + custoSoldI;
     var propBtcI = g.propBtc + prev.btc + soldBtcI;
     var propCustoI = g.propCusto + prev.custo + custoSoldI;
-    var novoBtcI = g.novoBtc;
-    var novoCustoI = g.novoCusto;
+    var novoBtcI = g.novoBtc + (prevNovo + cleanNumber_(partial.btcNovo)) * share;
+    var novoCustoI = g.novoCusto + (prevNovoCusto + cleanNumber_(partial.custoNovo)) * share;
     var equityI = price > 0 ? Math.max(0, g.btc - (debt * share) / price) : 0;
     var equityUsdI = equityI * price;
     var lucroBtcI = equityI - propBtcI;
