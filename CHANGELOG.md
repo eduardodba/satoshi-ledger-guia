@@ -19,6 +19,12 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.13 · 11/12/2026 — Grid Ajuste BTC
+
+- Linha de Ajuste BTC com as 9 colunas da tabela, alinhada às demais.
+- Colunas vazias viram travessão; quantidade e ações nas posições corretas.
+- Card mobile do ajuste com investidor e ações.
+
 ## 3.5.12 · 11/12/2026 — Migração de histórico antigo
 
 - Datas normalizadas com `toIsoDate_`.

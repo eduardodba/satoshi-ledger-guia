@@ -4381,11 +4381,11 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
       }
       if(coin){
         const delta=n(t.quantity),pos=delta>=0;
-        return`<tr><td>${fmtDate(t.date)}</td><td class="private">${esc(t.investor)}</td><td><span class="trade-badge adjust">Ajuste BTC</span></td><td class="align-right">—</td><td class="align-right">—</td><td class="align-right private ${pos?'positive':'negative'}">${pos?'+':''}${delta.toFixed(8)}</td><td class="align-right">—</td><td>${acoes(t,true)}</td></tr>`;
+        return`<tr><td>${fmtDate(t.date)}</td><td class="private">${esc(t.investor)}</td><td><span class="trade-badge adjust">Ajuste BTC</span></td><td class="align-right">—</td><td class="align-right">—</td><td class="align-right fx-cell">—</td><td class="align-right private ${pos?'positive':'negative'}">${pos?'+':''}${delta.toFixed(8)}</td><td class="align-right">—</td><td>${acoes(t,true)}</td></tr>`;
       }
       if(adj){
         const pos=n(t.amountUsd)>=0;
-        return`<tr><td>${fmtDate(t.date)}</td><td class="private">${esc(t.investor)}</td><td><span class="trade-badge adjust">Ajuste caixa</span></td><td class="align-right private ${pos?'positive':'negative'}">${pos?'+':'-'}${money(Math.abs(t.amountUsd),'USD')}</td><td class="align-right">—</td><td class="align-right">—</td><td class="align-right">—</td><td>${acoes(t,true)}</td></tr>`;
+        return`<tr><td>${fmtDate(t.date)}</td><td class="private">${esc(t.investor)}</td><td><span class="trade-badge adjust">Ajuste caixa</span></td><td class="align-right private ${pos?'positive':'negative'}">${pos?'+':'-'}${money(Math.abs(t.amountUsd),'USD')}</td><td class="align-right">—</td><td class="align-right fx-cell">—</td><td class="align-right">—</td><td class="align-right">—</td><td>${acoes(t,true)}</td></tr>`;
       }
       if(t.colateral){
         const fx=fxDaData_(t.date), v=variacaoVsHoje(t.priceUsd);
@@ -4409,7 +4409,8 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
       }
       if(coin){
         const delta=n(t.quantity),pos=delta>=0;
-        return`<div class="mv-row"><div class="mv-top"><span class="mv-date">${fmtDate(t.date)}</span><span class="trade-badge adjust">Ajuste BTC</span><span class="mv-var ${pos?'positive':'negative'}">${pos?'+':'−'}${qtdCurta(delta)} BTC</span></div></div>`;
+        return`<div class="mv-row"><div class="mv-top"><span class="mv-date">${fmtDate(t.date)}</span><span class="trade-badge adjust">Ajuste BTC</span><span class="mv-var ${pos?'positive':'negative'}">${pos?'+':'−'}${qtdCurta(delta)} BTC</span></div>
+          <div class="mv-sub"><span>${esc(t.investor)} <i>·</i> — USD</span><span class="mv-acts">${acoes(t,true)}</span></div></div>`;
       }
       if(adj){
         const pos=n(t.amountUsd)>=0;
