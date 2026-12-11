@@ -19,6 +19,12 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.9 · 11/12/2026 — Ciclos no mesmo dia
+
+- Parciais anteriores filtradas pelos IDs do empréstimo, não por data/investidor.
+- Total e Parcial sem contaminar ciclos abertos no mesmo dia.
+- Teste: principal US$ 100, pago US$ 101, aporte US$ 1.682,91.
+
 ## 3.5.8 · 11/12/2026 — Total do histórico
 
 - Total do ciclo por investidor: principal/juros/pago/vendido = total do ciclo × share.

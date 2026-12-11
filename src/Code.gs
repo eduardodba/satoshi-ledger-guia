@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '3.5.8',
+  VERSION: '3.5.9',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -2903,12 +2903,16 @@ function appendAaveHistoryRow_(row) {
   return r;
 }
 
-/** Soma as parciais anteriores de UM investidor no mesmo ciclo. */
-function aavePriorPartialByInv_(historico, aberto, inv, excludeId) {
+/** Soma as parciais anteriores de UM investidor DESTE empréstimo (por id da parcial). */
+function aavePriorPartialByInv_(historico, loanPartials, inv, excludeId) {
+  var ids = {};
+  (loanPartials || []).forEach(function (p) {
+    if (p && p.id && String(p.id) !== String(excludeId)) ids[String(p.id)] = true;
+  });
   var rows = (historico || []).filter(function (h) {
-    return h && h.tipo === 'Parcial' && h.id !== excludeId &&
-      String(h.investor || 'Principal') === String(inv || 'Principal') &&
-      String(h.abertoEm || '') === String(aberto || '');
+    if (!h || h.tipo !== 'Parcial' || String(h.investor || 'Principal') !== String(inv || 'Principal')) return false;
+    var id = String(h.id || '');
+    return Object.keys(ids).some(function (pid) { return id === 'par:' + pid || id.indexOf('par:' + pid + ':') === 0; });
   }).sort(function (a, b) { return String(a.liquidadoEm).localeCompare(String(b.liquidadoEm)); });
   var btc = 0, custo = 0, last = null;
   rows.forEach(function (h) {
@@ -2951,7 +2955,7 @@ function registrarCicloAave_(loan, ctx) {
   Object.keys(grupos).forEach(function (inv) {
     var g = grupos[inv];
     var share = totalBtc > 0 ? g.btc / totalBtc : 0;
-    var prev = aavePriorPartialByInv_(existentes, abertura, inv, '');
+    var prev = aavePriorPartialByInv_(existentes, loan.partials, inv, '');
     var btcI = g.btc + prev.btc;
     var custoI = g.custo + prev.custo;
     var propBtcI = g.propBtc + prev.btc;
@@ -3006,7 +3010,7 @@ function registrarParcialAave_(loan, partial) {
   Object.keys(grupos).forEach(function (inv) {
     var g = grupos[inv];
     var share = totalBtc > 0 ? g.btc / totalBtc : 0;
-    var prev = aavePriorPartialByInv_(existentes, abertura, inv, partial.id);
+    var prev = aavePriorPartialByInv_(existentes, loan.partials, inv, partial.id);
     var soldBtcI = cleanNumber_(partial.btcSold) * share;
     var custoSoldI = totalBtc > 0 ? g.custo * (cleanNumber_(partial.btcSold) / totalBtc) : 0;
     var btcCicloI = g.btc + prev.btc + soldBtcI;
