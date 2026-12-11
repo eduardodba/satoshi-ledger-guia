@@ -77,7 +77,7 @@ function gravarHistoricoMensal() {
       //  - "Caixa": compra paga com o caixa (capital reciclado, já contabilizado na
       //    venda que abasteceu o caixa) — não é dinheiro novo entrando na carteira.
       const origem = String(dadosAportes[i][7] || "").trim().toLowerCase();
-      if (origem === "ajuste" || origem === "caixa") continue;
+      if (origem === "ajuste" || origem === "caixa" || origem === "aave parcial" || origem === "liquidacao aave" || origem === "liquidação aave") continue;
 
       const data = new Date(dataAporte);
 

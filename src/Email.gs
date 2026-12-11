@@ -223,7 +223,7 @@ function caixaAte_(contribuicoes, iso) {
   contribuicoes.forEach(function (c) {
     if (c.date > iso) return;
     if (c.isCoinAdjustment) return;
-    if (normalizeOrigin_(c.origin) === 'Liquidacao Aave') return;
+    if (normalizeOrigin_(c.origin) === 'Liquidacao Aave' || normalizeOrigin_(c.origin) === 'Aave parcial') return;
     if (c.isAdjustment) saldo += c.amountUsd;
     else if (c.amountUsd < 0) saldo += Math.abs(c.amountUsd);
     else if (normalizeOrigin_(c.origin) === 'Caixa' || normalizeOrigin_(c.origin) === 'Especial') saldo -= c.amountUsd;

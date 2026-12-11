@@ -19,6 +19,14 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.5 · 11/12/2026 — Vazamentos da parcial
+
+- Caixa mensal/semanal, mensal do servidor, gráfico, DCA e isenção ignoram Aave parcial.
+- Correção de histórico com lucro BTC em unidade correta.
+- Custo vendido real por investidor no histórico/fiscal.
+- IRPF comum e retry total ajustados.
+- Migração com preview em modal e correção do histórico.
+
 ## 3.5.4 · 11/12/2026 — Opção A completa
 
 - Cliente ignora `Aave parcial` em posição, PM, realizado, meta, mensal, XIRR, isenção, DCA e plano de venda.

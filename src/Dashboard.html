@@ -1780,7 +1780,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   const PEN_ICON='<svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
   const TRASH_ICON='<svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 10v6M14 10v6"/></svg>';
   function irpfItems(){
-    const base=(state.data&&state.data.contributions?state.data.contributions:[]).filter(t=>t.irpf&&!isAdjustment(t)&&!isCoinAdjustment(t)&&(state.investor==='all'||t.investor===state.investor));
+    const base=(state.data&&state.data.contributions?state.data.contributions:[]).filter(t=>t.irpf&&!isAdjustment(t)&&!isCoinAdjustment(t)&&normOrigin(t.origin)!=='Aave parcial'&&(state.investor==='all'||t.investor===state.investor));
     const hidBase=state.investor==='all'?((state.data&&state.data.irpfHidden)||[]):(((state.data&&state.data.irpfHiddenMap)||{})[state.investor]||[]);
     const ov=(state.data&&state.data.irpfOverrides)||{},hid=hidBase.map(Number);
     const doLedger=base.filter(t=>hid.indexOf(t.row)<0).map(function(t){
@@ -2809,14 +2809,21 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   }
   async function migrarParciaisAntigas(){
     try{
-      const prev=await gas('migrarParciaisAave',{confirm:false});
+      const prev=await gas('migrarParciaisAave',{confirm:false,investor:state.investor});
       if(!prev||(!prev.matches&&!prev.historyZero)){toast(prev&&prev.message?prev.message:'Nenhum par antigo encontrado.');return}
-      const ok=confirm(prev.message+'\n\nA migração reclassifica compra+venda para "Aave parcial" e corrige o PM. Confirmar?');
-      if(!ok)return;
-      const res=await gas('migrarParciaisAave',{confirm:true});
-      toast(res&&res.message?res.message:'Parciais migradas.');
-      await refreshData(true);
-      openAaveHistory();
+      $('confirmTitle').textContent='Migrar parciais antigas';
+      $('confirmText').textContent=prev.message+' A migração reclassifica compra+venda para Aave parcial e corrige o PM. Confirmar?';
+      const b=$('confirmDeleteBtn'); b.textContent='Migrar'; b.disabled=false;
+      b.onclick=async function(){
+        closeModal('confirmModal');
+        try{
+          const res=await gas('migrarParciaisAave',{confirm:true,investor:state.investor});
+          toast(res&&res.message?res.message:'Parciais migradas.');
+          await refreshData(true);
+          openAaveHistory();
+        }catch(err){toast(err.message,'error')}
+      };
+      openModal('confirmModal');
     }catch(e){toast(e.message,'error')}
   }
 
@@ -2883,7 +2890,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     var fiscalHtml='';
     if(fiscal.length){
       var frows=fiscal.slice().sort(function(a,b){return String(b.liquidadoEm).localeCompare(String(a.liquidadoEm));}).map(function(h){
-        var custoVend = h.btcTotal>0 ? h.custoTotal*(h.btcVendido/h.btcTotal) : 0;
+        var custoVend = h.custoSold>0 ? h.custoSold : (h.btcTotal>0 ? h.custoTotal*(h.btcVendido/h.btcTotal) : 0);
         var lucroF = h.valorPago - custoVend;
         var roiF = custoVend>0 ? lucroF/custoVend*100 : 0;
         return '<tr>'+
@@ -2976,7 +2983,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     const L=aaveLiquido_(c);
     if(full&&reg&&!(L.liquido>0)){toast('A dívida consome toda a garantia: não há BTC a registrar.','error');return}
     if(reg&&!(L.mercado>0)){toast('Sem cotação do BTC para converter a dívida.','error');return}
-    if(reg&&!bypass){
+    if(reg&&!bypass&&full){
       const mes=date.slice(0,7),fx=n(fxDaData_(date)||n(state.data.market.usdBrl))||1;
       const loan=state.data.aaveLoan||{},lots=(loan.lots||[]).filter(l=>n(l.btc)>0);
       const porInv={};let totalBtc=0;
@@ -3216,7 +3223,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   function raioPonto_(ctx){
     return (ctx.raw && ctx.raw.raio) || (window.innerWidth<=520?3:BOLHA_MIN);
   }
-  function renderPriceChart(target){const key=target?'full':'price';destroyChart(key);const h=state.view.history,idx={},curr=state.currency==='BRL'?'BRL':'USD',mult=curr==='BRL'?state.data.market.usdBrl:1;h.forEach((d,i)=>idx[d.date]=i);const buys=[],sells=[];(function(){const g={};state.view.transactions.forEach(function(t){if(idx[t.date]===undefined)return;if(isAdjustment(t)||isCoinAdjustment(t))return;const q=Math.abs(n(t.quantity)),preco=n(t.priceUsd),amt=Math.abs(n(t.amountUsd));if(!(q>0)&&!(preco>0))return;const k=(n(t.amountUsd)>=0?'b':'s')+'|'+t.date;const a=g[k]||(g[k]={date:t.date,buy:n(t.amountUsd)>=0,valor:0,qtd:0,count:0,precoSoma:0,precoN:0});a.valor+=amt;a.qtd+=q;a.count++;if(preco>0){a.precoSoma+=preco;a.precoN++}});Object.keys(g).forEach(function(k){const a=g[k];const preco=a.qtd>0?a.valor/a.qtd:(a.precoN>0?a.precoSoma/a.precoN:0);if(!(preco>0))return;const ponto={x:idx[a.date],y:preco*mult,tx:{amountUsd:a.valor||preco*a.qtd,quantity:a.qtd,count:a.count,date:a.date},volume:a.valor||preco*a.qtd};(a.buy?buys:sells).push(ponto)})})();const colat=(function(){const loan=state.data&&state.data.aaveLoan;if(!loan||!loan.lots)return [];const g={};loan.lots.forEach(function(l){if(state.investor!=='all'&&(l.investor||loan.investor)!==state.investor)return;if(!l.date||idx[l.date]===undefined||!(n(l.btc)>0&&(n(l.usd)>0||n(l.price)>0)))return;const a=g[l.date]||(g[l.date]={date:l.date,btc:0,valor:0,count:0});a.btc+=n(l.btc);a.valor+=n(l.usd)>0?n(l.usd):n(l.btc)*n(l.price);a.count++});return Object.keys(g).map(function(d){const a=g[d];return {x:idx[a.date],y:(a.valor/a.btc)*mult,tx:null,colat:true,qty:a.btc,volume:a.valor,count:a.count}});})();const pmSerie=(function(){if(!state.view.transactions||!state.view.transactions.length)return h.map(function(d){return n(d.averagePrice)?n(d.averagePrice)*mult:null});const txs=state.view.transactions.filter(function(t){return !isAdjustment(t)}).slice().sort(function(a,b){return a.date.localeCompare(b.date)||(a.row||0)-(b.row||0)});let qtd=0,custo=0,pi=0;return h.map(function(d){while(pi<txs.length&&txs[pi].date<=d.date){const t=txs[pi++];if(isCoinAdjustment(t)){const pm=qtd>0?custo/qtd:0;qtd=Math.max(0,qtd+n(t.quantity));custo=pm*qtd;continue}const q=n(t.quantity),amt=n(t.amountUsd);if(q>0&&amt>0){qtd+=q;custo+=amt}else if(q<0||amt<0){const sq=Math.min(Math.abs(q),Math.max(0,qtd));const ac=qtd>0?custo/qtd:0;qtd=Math.max(0,qtd-sq);custo=Math.max(0,custo-ac*sq)}}return qtd>0?custo/qtd*mult:null});})();const movimentos=buys.concat(sells).concat(colat),refVolume=mediana_(movimentos.map(p=>p.volume));movimentos.forEach(p=>{p.raio=raioBolha_(p.volume,refVolume)});const opts=baseChartOptions();opts.interaction={mode:'nearest',intersect:false};if(window.innerWidth<=520)opts.layout={padding:{left:14,right:14,top:4,bottom:0}};opts.scales.x={type:'linear',min:0,max:Math.max(0,h.length-1),grid:{display:false},ticks:{color:chartColors().text,font:{size:9},maxTicksLimit:(window.innerWidth<=520?4:8),callback:v=>h[Math.round(v)]?fmtDate(h[Math.round(v)].date):''}};opts.scales.y.ticks.callback=v=>compactDirect(v,curr);opts.plugins.legend={display:false};opts.plugins.tooltip.callbacks={title:items=>{const i=Math.round(items[0].parsed.x);return h[i]?fmtDate(h[i].date):''},label:ctx=>{if(ctx.raw.tx)return['Total: '+money(Math.abs(ctx.raw.tx.amountUsd),curr),'Quantidade: '+Math.abs(ctx.raw.tx.quantity).toFixed(8)+' BTC','PM pago: '+directMoney(ctx.parsed.y,curr)].concat(ctx.raw.tx.count>1?[ctx.raw.tx.count+' registros no dia']:[]);if(ctx.raw.colat)return['Colateral: '+money(ctx.raw.volume,curr),'Quantidade: '+ctx.raw.qty.toFixed(8)+' BTC','PM pago: '+directMoney(ctx.parsed.y,curr),'vira compra quando liquidar'].concat(ctx.raw.count>1?[ctx.raw.count+' lotes no dia']:[]);return ctx.dataset.label+': '+directMoney(ctx.parsed.y,curr)}};const datasets=[{label:'BTC',data:h.map((d,i)=>({x:i,y:n(d.btcPrice)*mult})),borderColor:'#f59e0b',backgroundColor:'rgba(245,158,11,.06)',fill:true,pointRadius:0,borderWidth:2,tension:.25},{label:'Preço médio',data:h.map((d,i)=>({x:i,y:pmSerie[i]})),borderColor:'#a78bfa',borderDash:[5,5],pointRadius:0,borderWidth:1.6},{label:'Compra',type:'scatter',data:buys,clip:false,backgroundColor:'#20c997',borderColor:'#fff',borderWidth:1.5,pointRadius:raioPonto_,pointHoverRadius:ctx=>raioPonto_(ctx)+3,pointHitRadius:6},{label:'Venda',type:'scatter',data:sells,clip:false,backgroundColor:'#fb6476',borderColor:'#fff',borderWidth:1.5,pointRadius:raioPonto_,pointHoverRadius:ctx=>raioPonto_(ctx)+3,pointHitRadius:6},{label:'Colateral',type:'scatter',data:colat,clip:false,backgroundColor:'#a78bfa',borderColor:'#fff',borderWidth:1.5,pointRadius:raioPonto_,pointHoverRadius:ctx=>raioPonto_(ctx)+3,pointHitRadius:6}];const lg=$('priceLegendColl');if(lg&&!target)lg.style.display=colat.length?'':'none';state.charts[key]=new Chart($(target||'priceChart'),{type:'line',data:{datasets},plugins:target?[RULER_PLUGIN]:[],options:opts});
+  function renderPriceChart(target){const key=target?'full':'price';destroyChart(key);const h=state.view.history,idx={},curr=state.currency==='BRL'?'BRL':'USD',mult=curr==='BRL'?state.data.market.usdBrl:1;h.forEach((d,i)=>idx[d.date]=i);const buys=[],sells=[];(function(){const g={};state.view.transactions.forEach(function(t){if(idx[t.date]===undefined)return;if(isAdjustment(t)||isCoinAdjustment(t)||normOrigin(t.origin)==='Aave parcial')return;const q=Math.abs(n(t.quantity)),preco=n(t.priceUsd),amt=Math.abs(n(t.amountUsd));if(!(q>0)&&!(preco>0))return;const k=(n(t.amountUsd)>=0?'b':'s')+'|'+t.date;const a=g[k]||(g[k]={date:t.date,buy:n(t.amountUsd)>=0,valor:0,qtd:0,count:0,precoSoma:0,precoN:0});a.valor+=amt;a.qtd+=q;a.count++;if(preco>0){a.precoSoma+=preco;a.precoN++}});Object.keys(g).forEach(function(k){const a=g[k];const preco=a.qtd>0?a.valor/a.qtd:(a.precoN>0?a.precoSoma/a.precoN:0);if(!(preco>0))return;const ponto={x:idx[a.date],y:preco*mult,tx:{amountUsd:a.valor||preco*a.qtd,quantity:a.qtd,count:a.count,date:a.date},volume:a.valor||preco*a.qtd};(a.buy?buys:sells).push(ponto)})})();const colat=(function(){const loan=state.data&&state.data.aaveLoan;if(!loan||!loan.lots)return [];const g={};loan.lots.forEach(function(l){if(state.investor!=='all'&&(l.investor||loan.investor)!==state.investor)return;if(!l.date||idx[l.date]===undefined||!(n(l.btc)>0&&(n(l.usd)>0||n(l.price)>0)))return;const a=g[l.date]||(g[l.date]={date:l.date,btc:0,valor:0,count:0});a.btc+=n(l.btc);a.valor+=n(l.usd)>0?n(l.usd):n(l.btc)*n(l.price);a.count++});return Object.keys(g).map(function(d){const a=g[d];return {x:idx[a.date],y:(a.valor/a.btc)*mult,tx:null,colat:true,qty:a.btc,volume:a.valor,count:a.count}});})();const pmSerie=(function(){if(!state.view.transactions||!state.view.transactions.length)return h.map(function(d){return n(d.averagePrice)?n(d.averagePrice)*mult:null});const txs=state.view.transactions.filter(function(t){return !isAdjustment(t)&&normOrigin(t.origin)!=='Aave parcial'}).slice().sort(function(a,b){return a.date.localeCompare(b.date)||(a.row||0)-(b.row||0)});let qtd=0,custo=0,pi=0;return h.map(function(d){while(pi<txs.length&&txs[pi].date<=d.date){const t=txs[pi++];if(isCoinAdjustment(t)){const pm=qtd>0?custo/qtd:0;qtd=Math.max(0,qtd+n(t.quantity));custo=pm*qtd;continue}const q=n(t.quantity),amt=n(t.amountUsd);if(q>0&&amt>0){qtd+=q;custo+=amt}else if(q<0||amt<0){const sq=Math.min(Math.abs(q),Math.max(0,qtd));const ac=qtd>0?custo/qtd:0;qtd=Math.max(0,qtd-sq);custo=Math.max(0,custo-ac*sq)}}return qtd>0?custo/qtd*mult:null});})();const movimentos=buys.concat(sells).concat(colat),refVolume=mediana_(movimentos.map(p=>p.volume));movimentos.forEach(p=>{p.raio=raioBolha_(p.volume,refVolume)});const opts=baseChartOptions();opts.interaction={mode:'nearest',intersect:false};if(window.innerWidth<=520)opts.layout={padding:{left:14,right:14,top:4,bottom:0}};opts.scales.x={type:'linear',min:0,max:Math.max(0,h.length-1),grid:{display:false},ticks:{color:chartColors().text,font:{size:9},maxTicksLimit:(window.innerWidth<=520?4:8),callback:v=>h[Math.round(v)]?fmtDate(h[Math.round(v)].date):''}};opts.scales.y.ticks.callback=v=>compactDirect(v,curr);opts.plugins.legend={display:false};opts.plugins.tooltip.callbacks={title:items=>{const i=Math.round(items[0].parsed.x);return h[i]?fmtDate(h[i].date):''},label:ctx=>{if(ctx.raw.tx)return['Total: '+money(Math.abs(ctx.raw.tx.amountUsd),curr),'Quantidade: '+Math.abs(ctx.raw.tx.quantity).toFixed(8)+' BTC','PM pago: '+directMoney(ctx.parsed.y,curr)].concat(ctx.raw.tx.count>1?[ctx.raw.tx.count+' registros no dia']:[]);if(ctx.raw.colat)return['Colateral: '+money(ctx.raw.volume,curr),'Quantidade: '+ctx.raw.qty.toFixed(8)+' BTC','PM pago: '+directMoney(ctx.parsed.y,curr),'vira compra quando liquidar'].concat(ctx.raw.count>1?[ctx.raw.count+' lotes no dia']:[]);return ctx.dataset.label+': '+directMoney(ctx.parsed.y,curr)}};const datasets=[{label:'BTC',data:h.map((d,i)=>({x:i,y:n(d.btcPrice)*mult})),borderColor:'#f59e0b',backgroundColor:'rgba(245,158,11,.06)',fill:true,pointRadius:0,borderWidth:2,tension:.25},{label:'Preço médio',data:h.map((d,i)=>({x:i,y:pmSerie[i]})),borderColor:'#a78bfa',borderDash:[5,5],pointRadius:0,borderWidth:1.6},{label:'Compra',type:'scatter',data:buys,clip:false,backgroundColor:'#20c997',borderColor:'#fff',borderWidth:1.5,pointRadius:raioPonto_,pointHoverRadius:ctx=>raioPonto_(ctx)+3,pointHitRadius:6},{label:'Venda',type:'scatter',data:sells,clip:false,backgroundColor:'#fb6476',borderColor:'#fff',borderWidth:1.5,pointRadius:raioPonto_,pointHoverRadius:ctx=>raioPonto_(ctx)+3,pointHitRadius:6},{label:'Colateral',type:'scatter',data:colat,clip:false,backgroundColor:'#a78bfa',borderColor:'#fff',borderWidth:1.5,pointRadius:raioPonto_,pointHoverRadius:ctx=>raioPonto_(ctx)+3,pointHitRadius:6}];const lg=$('priceLegendColl');if(lg&&!target)lg.style.display=colat.length?'':'none';state.charts[key]=new Chart($(target||'priceChart'),{type:'line',data:{datasets},plugins:target?[RULER_PLUGIN]:[],options:opts});
     if(target){const ch=state.charts[key];ch.$dates=h.map(d=>fmtDate(d.date));ch.$tipo='preco';ligarRegua_(ch);if(state.ruler.on){opts.plugins.tooltip.enabled=false;ch.options.plugins.tooltip.enabled=false;ch.update('none');}}}
   function renderMonthlyChart(target){const key='full';destroyChart(key);const m=monthlyInRange(state.view.monthly),opts=baseChartOptions();opts.scales.y.ticks.callback=v=>v.toFixed(0)+'%';opts.plugins.tooltip.callbacks={label:ctx=>'Retorno: '+pct(ctx.parsed.y)};state.charts[key]=new Chart($(target||'monthlyChart'),{type:'bar',data:{labels:m.map(x=>monthName(x.month,true)),datasets:[{data:m.map(x=>x.ret||0),backgroundColor:m.map(x=>n(x.ret)>=0?'rgba(32,201,151,.72)':'rgba(251,100,118,.72)'),borderColor:m.map(x=>n(x.ret)>=0?'#20c997':'#fb6476'),borderWidth:1,borderRadius:6}]},options:opts})}
 
@@ -3491,7 +3498,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     const iniCiclo=plan.windowStartIso?parseDate(plan.windowStartIso):null;
     const porSemana=[];
     if(iniCiclo){
-      const compras=(state.view.transactions||[]).filter(t=>n(t.amountUsd)>0&&n(t.quantity)>0&&!isAdjustment(t)&&!isCoinAdjustment(t));
+      const compras=(state.view.transactions||[]).filter(t=>n(t.amountUsd)>0&&n(t.quantity)>0&&!isAdjustment(t)&&!isCoinAdjustment(t)&&!isAaveOrigin(normOrigin(t.origin)));
       for(let i=0;i<Math.max(1,total);i++){
         const a=new Date(iniCiclo.getTime()+i*semanaMs), b=new Date(iniCiclo.getTime()+(i+1)*semanaMs-86400000);
         const isoA=dcaIso(a), isoB=dcaIso(b);
@@ -3680,7 +3687,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     const iniSemana=parseDate(sp.windowStartIso);
 
     // vendas reais dentro da janela, agrupadas por semana
-    const vendas=(state.view.transactions||[]).filter(t=>!isAdjustment(t)&&!isCoinAdjustment(t)&&(n(t.quantity)<0||n(t.amountUsd)<0))
+    const vendas=(state.view.transactions||[]).filter(t=>!isAdjustment(t)&&!isCoinAdjustment(t)&&!isAaveOrigin(normOrigin(t.origin))&&(n(t.quantity)<0||n(t.amountUsd)<0))
       .filter(t=>t.date>=sp.windowStartIso&&t.date<=sp.windowEndIso);
     const porSemana=Array(total).fill(0);
     vendas.forEach(t=>{
@@ -3870,7 +3877,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
 
   function dcaPlanForInvestor_(plan){
     if(!plan||state.investor==='all')return plan;
-    const txs=(state.data.contributions||[]).filter(function(t){return t.investor===state.investor&&!isAdjustment(t)&&!isCoinAdjustment(t)});
+    const txs=(state.data.contributions||[]).filter(function(t){return t.investor===state.investor&&!isAdjustment(t)&&!isCoinAdjustment(t)&&!isAaveOrigin(normOrigin(t.origin))});
     const end=plan.windowEndIso||'';
     const after=txs.filter(function(t){return n(t.amountUsd)>0&&n(t.quantity)>0&&(!end||t.date>end)});
     return Object.assign({},plan,{
@@ -3882,7 +3889,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   }
   function dcaSellPlanForInvestor_(sp){
     if(!sp||state.investor==='all')return sp;
-    const tx=(state.view&&state.view.transactions||[]).filter(function(t){return !isAdjustment(t)&&!isCoinAdjustment(t)});
+    const tx=(state.view&&state.view.transactions||[]).filter(function(t){return !isAdjustment(t)&&!isCoinAdjustment(t)&&!isAaveOrigin(normOrigin(t.origin))});
     const pos=n(state.view&&state.view.position&&state.view.position.qty);
     const posAtStart=sp.windowStartIso?dcaPositionAt_(tx,sp.windowStartIso).quantityBtc:pos;
     const target=Math.max(0,posAtStart*0.20);
@@ -4624,6 +4631,11 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   // Só entra aqui o que muda o USO: recurso novo, funcionalidade, regra de
   // cálculo. Ajuste de cor, botão, espaçamento e afins fica no CHANGELOG.
   const NOVIDADES=[
+    {v:'3.5.5',d:'11/12',t:'Vazamentos da parcial fechados',b:[
+      'Caixa/mensal/gráfico/DCA/isenção não enxergam Aave parcial.',
+      'Histórico zerado corrigido com unidade BTC; custo real por investidor.',
+      'IRPF comum exclui parcial; retry total mantém preço original.',
+      'Migração abre preview em modal e corrige histórico.']},
     {v:'3.5.4',d:'11/12',t:'Opção A na tela e no histórico',b:[
       'Tela ignora Aave parcial em posição/PM/realizado/meta/mensal/XIRR/isenção.',
       'Caixa, DCA e plano de venda sem a parcial.',
