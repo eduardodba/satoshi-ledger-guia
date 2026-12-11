@@ -19,6 +19,17 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.21 · 11/12/2026 — Acabamento dos gráficos Performance
+
+- Linhas visualmente suavizadas; tooltip com valor real do dia.
+- Bolhas menores, translúcidas e com borda fina.
+- Área verde/vermelha mais suave; contraste no tema claro.
+- Legenda e eixos maiores; eixo X com datas e data atual na borda.
+- Tooltip com marcadores coloridos por série.
+- Expandido sem subtítulo antigo e com legenda.
+- BRL: PM e distância sem dupla conversão; total do dia convertido.
+- Nenhum cálculo do ledger alterado.
+
 ## 3.5.20 · 11/12/2026 — Layout dos gráficos Performance
 
 - Cards com título + legenda à esquerda, sem subtítulo.
