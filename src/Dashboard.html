@@ -63,6 +63,7 @@
     .goal-edit{display:inline-grid;place-items:center;width:16px;height:16px;margin-left:5px;padding:0;border:0;background:none;color:var(--soft);cursor:pointer;opacity:.55;transition:opacity .15s,color .15s;flex:none}
     .goal-edit svg{width:11px;height:11px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
     .goal-edit:hover{opacity:1;color:var(--btc)}
+.goal-comp{margin-top:9px;padding-top:8px;border-top:1px solid var(--border);display:grid;gap:4px;font-size:10px;color:var(--muted)}.goal-comp-row{display:flex;align-items:center;justify-content:space-between;gap:8px}.goal-comp-row b{color:var(--text);font-variant-numeric:tabular-nums;font-size:10.5px}.goal-comp-row.aave b{color:var(--blue)}.goal-comp-row.aave.neg b{color:var(--red)}.goal-comp-row.total{border-top:1px dashed var(--border);padding-top:5px;margin-top:2px;color:var(--text);font-weight:700}.goal-comp-row.total b{font-size:11.5px}.goal-comp-dot{width:6px;height:6px;border-radius:2px;display:inline-block;margin-right:6px;background:var(--btc)}.goal-comp-dot.aave{background:var(--blue)}.goal-comp-sub{font-size:8.5px;color:var(--soft);padding-left:12px;margin-top:-2px}.goal-comp-alert{margin-top:2px;padding:5px 7px;border:1px solid rgba(251,100,118,.35);border-radius:7px;background:rgba(251,100,118,.08);color:var(--red);font-size:8.5px;line-height:1.35}
     .goal-fiat{display:block;margin-top:2px;font-size:10px;font-weight:600;color:var(--muted)}
     .goal-block{display:flex;flex-direction:column}.goal-scope{font-size:8px;color:var(--soft);text-transform:none;letter-spacing:0;font-weight:600;margin-left:3px}.goal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
     .gauge{position:relative;width:100%;max-width:280px;margin:2px auto 4px}.gauge-svg{display:block;width:100%;height:auto;overflow:visible}
@@ -919,6 +920,7 @@
     .av-q:hover{color:var(--text);border-color:var(--btc)}
     .av-tip{position:fixed;z-index:200;width:300px;background:var(--surface-2);border:1px solid var(--border-strong);border-radius:11px;padding:10px 12px;font-size:10px;line-height:1.6;color:var(--muted);box-shadow:0 16px 40px rgba(0,0,0,.35);display:none;white-space:pre-line}
     .av-tip.open{display:block}
+    .av-goal-eq{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;padding:7px 10px;border:1px solid rgba(59,130,246,.28);border-radius:9px;background:rgba(59,130,246,.07);font-size:9.5px;color:var(--muted)}.av-goal-eq b{color:var(--blue);font-size:11px;font-variant-numeric:tabular-nums}.av-goal-eq small{color:var(--soft);font-size:8.5px}.av-goal-eq.neg{border-color:rgba(251,100,118,.35);background:rgba(251,100,118,.07)}.av-goal-eq.neg b{color:var(--red)}
     .av-rail{margin-top:12px;padding-top:10px;border-top:1px solid var(--border)}
     .av-railhead{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:14px;gap:12px;flex-wrap:wrap}
     .av-railhead .l{font-size:8.5px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);font-weight:800;display:flex;align-items:center;gap:6px}
@@ -1194,7 +1196,7 @@
                 <span class="gauge-tick gauge-tick-start">0</span>
                 <span class="gauge-tick gauge-tick-end private" id="goalTitle">1</span>
               </div>
-              <div class="goal-meta"><span class="private" id="goalRemaining">Faltam —</span></div>
+              <div class="goal-meta"><span class="private" id="goalRemaining">Faltam —</span></div><div class="goal-comp private" id="goalComposition"></div>
             </div>
             <div><div class="side-divider"></div><div class="quote-row"><div><div class="eyebrow">Bitcoin agora</div><div class="price" id="btcQuote">—</div></div><small id="marketSource">Calculando halving…</small></div></div>
           </aside>
@@ -2350,6 +2352,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     const sec=$('aave'),el=$('aaveBody');if(!el)return;
     if(sec)sec.classList.remove('hidden');
     const c=aaveCalc_();
+    const aq=aaveGoalEquity_();
     const cur=aaveCur_();
     if(sec)sec.classList.toggle('empty',!c);
     const act=$('aaveActions');
@@ -2425,6 +2428,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
           '<div class="av-v neg">'+(c.liqPrice>0?aavePrice_(c.liqPrice):'—')+'</div>'+
           '<div class="av-slot"><div class="av-pre"></div><div class="av-split"><div class="av-sub">BTC pode cair <b>'+c.drop.toFixed(1).replace('.',',')+'%</b></div></div></div></div>'+
       '</div>'+
+      (aq?'<div class="av-goal-eq'+(aq.raw<0?' neg':'')+'"><span>Equity na meta</span><b>'+aaveQty_(aq.raw,7)+' BTC</b><small>colateral '+aaveQty_(aq.collateral,7)+' − dívida '+aaveQty_(aq.debtBtc,7)+' BTC</small></div>':'')+
       '<div class="av-rail">'+
         '<div class="av-rstage">'+
           '<div class="av-rtrk"><span class="dz" style="width:'+liqPct+'%"></span><span class="sz" style="left:'+liqPct+'%"></span></div>'+
@@ -2940,8 +2944,31 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     if(e.target&&e.target.id==='investorFilter'){const tb=document.getElementById('toolbar');if(tb)tb.classList.remove('open')}
   });
   function render(){state.view=buildView();updateToolbarSummary();guardarSinal(n(state.view.position&&state.view.position.unreal));renderHero();renderKpis();renderOnchain();renderCharts();renderInsights();renderDca();renderAave();renderMonthly();renderTrades();updateBanditCount();if(document.getElementById('banditModal').classList.contains('open'))renderBandit();$('appVersion').textContent=state.data.version||'2';if($('brandVersion'))$('brandVersion').textContent='v'+(state.data.version||'—');document.body.classList.toggle('privacy',state.privacy)}
+  function aaveGoalEquity_(){
+    const c=aaveCalc_(); if(!c||!(c.totalBtc>0))return null;
+    const price=n(c.price),debt=n(c.debt),collateral=n(c.totalBtc);
+    if(!(price>0))return {has:true,collateral,debt,debtBtc:0,raw:0,positive:0,price:0};
+    const debtBtc=debt/price,raw=collateral-debtBtc;
+    return {has:true,collateral,debt,debtBtc,raw,positive:Math.max(0,raw),price};
+  }
+  function renderGoalComposition_(ledger,aq){
+    const el=$('goalComposition'); if(!el)return;
+    el.style.display=aq?'grid':'none';
+    if(!aq){el.innerHTML='';return;}
+    const fmt=v=>Math.abs(v).toFixed(6).replace(/\.?0+$/,'').replace('.',',');
+    const sinal=v=>v<0?'−':'';
+    const neg=aq.raw<0;
+    el.innerHTML='<div class="goal-comp-row"><span><i class="goal-comp-dot"></i>Movimentações</span><b>'+fmt(ledger)+' BTC</b></div>'+
+      '<div class="goal-comp-row aave'+(neg?' neg':'')+'"><span><i class="goal-comp-dot aave"></i>Equity Aave</span><b>'+sinal(aq.raw)+fmt(aq.raw)+' BTC</b></div>'+
+      '<div class="goal-comp-sub">colateral '+fmt(aq.collateral)+' − dívida '+fmt(aq.debtBtc)+' BTC</div>'+
+      '<div class="goal-comp-row total"><span>Total na meta</span><b>'+fmt(ledger+aq.positive)+' BTC</b></div>'+
+      (neg?'<div class="goal-comp-alert">Dívida maior que o colateral: equity negativo. A meta usa 0 deste saldo.</div>':'');
+  }
   function renderHero(){
-    const p=state.view.position,goal=nextGoal(p.qty),goalPct=Math.min(100,goal>0?p.qty/goal*100:0),remaining=Math.max(0,goal-p.qty),up=p.unreal>=0,quoteCurrency=state.currency==='BTC'?'USD':state.currency;
+    const p=state.view.position;
+    const aq=aaveGoalEquity_(),aqGoal=aq?aq.positive:0;
+    const goalQty=p.qty+aqGoal;
+    const goal=nextGoal(goalQty),goalPct=Math.min(100,goal>0?goalQty/goal*100:0),remaining=Math.max(0,goal-goalQty),up=p.unreal>=0,quoteCurrency=state.currency==='BTC'?'USD':state.currency;
     // Patrimônio total = valor de mercado dos BTC + caixa disponível (em USD).
     // Em modo BTC o total em dinheiro não se aplica, então mostramos a quantidade.
     const cashUsdHero=state.data.cash?n(state.data.cash.balanceUsd):0;
@@ -2984,7 +3011,8 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
         taxAlert.innerHTML='';
       }
     }
-    renderGoalGauge(p.qty,goal,goalPct,remaining);
+    renderGoalGauge(goalQty,goal,goalPct,remaining);
+    renderGoalComposition_(p.qty,aq);
     $('btcQuote').textContent=money(state.data.market.btcUsd,quoteCurrency);
     $('livePrice').textContent='BTC '+money(state.data.market.btcUsd,'USD');
     $('marketSource').textContent=halvingLabel(state.data.halving);
@@ -4484,6 +4512,10 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   // Só entra aqui o que muda o USO: recurso novo, funcionalidade, regra de
   // cálculo. Ajuste de cor, botão, espaçamento e afins fica no CHANGELOG.
   const NOVIDADES=[
+    {v:'3.3.0',d:'10/12',t:'Equity da Aave entra na meta',b:[
+      'Meta soma saldo das movimentações + equity Aave (colateral − dívida em BTC).',
+      'Equity varia com BTC, dívida e juros; negativo fica vermelho e entra como zero.',
+      'Composição no card da meta e no card Aave; sem duplicar na liquidação.']},
     {v:'3.2.1',d:'10/12',t:'Correções críticas da liquidação e histórico',b:[
       'IRPF volta a ter 9 colunas; liquidação conclui e o empréstimo é removido.',
       'Histórico gravado antes de apagar o empréstimo, com retry idempotente.',

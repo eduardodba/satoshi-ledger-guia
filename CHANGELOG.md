@@ -19,6 +19,14 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.3.0 · 10/12/2026 — Equity Aave na meta
+
+- **Meta**: saldo das movimentações + equity Aave (colateral − dívida ÷ preço).
+- **Composição**: movimentações, equity Aave, total; Aave identificado em azul.
+- **Negativo**: equity negativo fica vermelho, entra como zero e mostra alerta.
+- **Liquidação**: equity dinâmico sai quando o empréstimo é encerrado; o saldo real entra nas movimentações, sem duplicar.
+- **Atualização**: BTC, dívida e juros recalculam o equity a cada refresh.
+
 ## 3.2.1 · 10/12/2026 — Liquidação e histórico
 
 - **IRPF**: cabeçalho volta a 9 colunas; corrige “colunas 11 vs 9” e permite a liquidação concluir.
