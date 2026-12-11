@@ -3824,6 +3824,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
                 <button type="button" class="mini-btn" onclick="openSpecialModal()" title="Editar caixa especial" aria-label="Editar caixa especial">✎</button>
               </span>
             </div>
+            ${semCaixa?'<div class="dca-a-hint">sem caixa para a próxima semana</div>':''}
           </div>
           ${(somenteCiclo&&n(plan.afterWindowCount)>0)?`<div class="dca-a-hint">Depois da janela: <b>${n(plan.afterWindowCount)}</b> aporte${n(plan.afterWindowCount)===1?'':'s'} · ${money(n(plan.afterWindowUsd),cur)}${plan.afterWindowLastIso?' · último em '+fmtDate(plan.afterWindowLastIso):''}</div>`:''}
           ${(dcaV&&dcaV.closedBySaleIso)?`<div class="dca-a-hint">Ciclo encerrado pela 1ª venda em ${fmtDate(dcaV.closedBySaleIso)}</div>`:''}

@@ -19,6 +19,12 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.24 · 11/12/2026 — Ajustes DCA (revisão)
+
+- Mantido o aviso de caixa especial quando não há caixa; removido apenas “Valor de hoje”.
+- Demais ajustes da 3.5.23 mantidos.
+- Nenhum cálculo alterado.
+
 ## 3.5.23 · 11/12/2026 — Ajustes DCA e bolhas
 
 - Valor no ciclo menor e neutro; pílula com % e valor em duas linhas.
