@@ -1550,8 +1550,8 @@
     return Object.keys(groups).sort().map(month=>{
       const rows=groups[month].sort((a,b)=>a.date.localeCompare(b.date));
       const first=rows[0],last=rows.at(-1);
-      const flows=tx.filter(t=>t.date.slice(0,7)===month&&!isAdjustment(t)&&!isCoinAdjustment(t)&&normOrigin(t.origin)!=='Aave parcial');
-      const initialFlows=tx.filter(t=>t.date<=first.date&&!isAdjustment(t)&&!isCoinAdjustment(t)&&normOrigin(t.origin)!=='Aave parcial').reduce((s,t)=>s+n(t.amountUsd),0);
+      const flows=tx.filter(t=>t.date.slice(0,7)===month&&!isAdjustment(t)&&!isCoinAdjustment(t)&&!isAaveOrigin(normOrigin(t.origin)));
+      const initialFlows=tx.filter(t=>t.date<=first.date&&!isAdjustment(t)&&!isCoinAdjustment(t)&&!isAaveOrigin(normOrigin(t.origin))).reduce((s,t)=>s+n(t.amountUsd),0);
       const start=previous===null?Math.max(0,n(first.balanceUsd)-initialFlows):previous;
       const net=flows.reduce((s,t)=>s+n(t.amountUsd),0);
       const buys=flows.filter(t=>n(t.amountUsd)>0).reduce((s,t)=>s+n(t.amountUsd),0);
@@ -4631,6 +4631,11 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   // Só entra aqui o que muda o USO: recurso novo, funcionalidade, regra de
   // cálculo. Ajuste de cor, botão, espaçamento e afins fica no CHANGELOG.
   const NOVIDADES=[
+    {v:'3.5.6',d:'11/12',t:'Críticos finais da parcial',b:[
+      'Correção de histórico usa colateral/dívida restantes reais e sanidade.',
+      'Custo por investidor no Total e nas parciais, sem share.',
+      'Mensal cliente = servidor; retry antigo usa preço da data.',
+      'Migração só corrige as 5 colunas zeradas e abre em modal.']},
     {v:'3.5.5',d:'11/12',t:'Vazamentos da parcial fechados',b:[
       'Caixa/mensal/gráfico/DCA/isenção não enxergam Aave parcial.',
       'Histórico zerado corrigido com unidade BTC; custo real por investidor.',

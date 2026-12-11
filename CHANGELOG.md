@@ -19,6 +19,13 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.6 · 11/12/2026 — Críticos finais
+
+- Correção de histórico com colateral/dívida restantes reais e asserts de sanidade.
+- Custo por investidor no Total e nas parciais (sem share).
+- Mensal cliente e servidor alinhados; retry antigo usa preço da data.
+- Migração com critério AND e preview em modal.
+
 ## 3.5.5 · 11/12/2026 — Vazamentos da parcial
 
 - Caixa mensal/semanal, mensal do servidor, gráfico, DCA e isenção ignoram Aave parcial.
