@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '3.3.0',
+  VERSION: '3.3.1',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -1585,6 +1585,13 @@ function settleAaveLoan(payload) {
         try { if (pendente.irpf || irpfTemDados_()) rebuildIrpfSheet_(ss); } catch (eIrpfEx) {
           return { success: false, message: 'Liquidação gravada, mas o IRPF falhou. Tente novamente: ' + eIrpfEx.message };
         }
+        // Retry de uma liquidação pendente TAMBÉM precisa gravar o ciclo.
+        // Sem isso, o empréstimo seria apagado e o histórico se perderia.
+        try {
+          registrarCicloAave_(loan, { dateIso: dateIso, price: price, debt: debt, fx: fxNow });
+        } catch (eHistPend) {
+          return { success: false, message: 'Liquidação já gravada, mas o histórico Aave falhou. O empréstimo foi mantido; tente novamente: ' + eHistPend.message };
+        }
         props.deleteProperty(APP.PROPERTIES.AAVE_LOAN);
         props.deleteProperty('AAVE_SETTLEMENT_PENDING');
         try { CacheService.getScriptCache().remove(APP.CACHE.AUTO_STATUS); } catch (eCacheP) {}
@@ -2552,6 +2559,12 @@ function registrarCicloAave_(loan, ctx) {
   sheet.getRange(r, 19, 1, 2).setNumberFormat('$#,##0.00');
   sheet.getRange(r, 20, 1, 2).setNumberFormat('0.00');
   return row;
+}
+
+/** Histórico de ciclos Aave (chamada dedicada para a tela). */
+function getAaveHistory() {
+  exigirDonoWeb_();
+  return { success: true, history: lerHistoricoAave_() };
 }
 
 // -----------------------------------------------------------------------------

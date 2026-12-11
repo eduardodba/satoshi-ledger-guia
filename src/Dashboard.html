@@ -2357,8 +2357,8 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     if(sec)sec.classList.toggle('empty',!c);
     const act=$('aaveActions');
     const hist=((state.data&&state.data.aaveHistory)||[]);
-    if(act)act.style.display=((c&&state.investor==='all')||hist.length)?'flex':'none';
-    if($('aaveHistoryBtn'))$('aaveHistoryBtn').style.display=hist.length?'inline-flex':'none';
+    if(act)act.style.display=state.investor==='all'?'flex':'none';
+    if($('aaveHistoryBtn'))$('aaveHistoryBtn').style.display='inline-flex';
     if($('aaveEditBtn'))$('aaveEditBtn').style.display=c?'inline-flex':'none';
     if($('aavePayBtn'))$('aavePayBtn').style.display=c?'inline-flex':'none';
     if(!c){
@@ -2370,7 +2370,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
       }
       if(sec)sec.classList.remove('hidden');
       const orfaos=(state.data.contributions||[]).some(function(t){return t.isSupplyOut===true});
-      el.innerHTML='<article class="card av-empty"><div class="av-empty-tx"><strong>Empréstimo Aave <button type="button" class="aave-help-btn" onclick="openAaveHelp()" title="Como funciona o empréstimo" aria-label="Como funciona o empréstimo">?</button></strong><span>Tudo o que está na Aave é colateral. Informe cada aporte com data, BTC, valor em US$ e escolha a origem: Saldo novo ou Saldo existente. O resto é calculado.</span></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="soft-btn" onclick="openAaveModal()">Cadastrar empréstimo</button>'+(orfaos?'<button class="soft-btn" onclick="restaurarSupplyOrfao()">Restaurar colateral de supply</button>':'')+'</div></article>';
+      el.innerHTML='<article class="card av-empty"><div class="av-empty-tx"><strong>Empréstimo Aave <button type="button" class="aave-help-btn" onclick="openAaveHelp()" title="Como funciona o empréstimo" aria-label="Como funciona o empréstimo">?</button></strong><span>Tudo o que está na Aave é colateral. Informe cada aporte com data, BTC, valor em US$ e escolha a origem: Saldo novo ou Saldo existente. O resto é calculado.</span></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="soft-btn" onclick="openAaveModal()">Cadastrar empréstimo</button><button class="soft-btn" onclick="openAaveHistory()">Histórico</button>'+(orfaos?'<button class="soft-btn" onclick="restaurarSupplyOrfao()">Restaurar colateral de supply</button>':'')+'</div></article>';
       return;
     }
     const q=t=>'<span class="av-q" data-tip="'+t+'" onclick="aaveTip(event,this)">?</span>';
@@ -2790,8 +2790,15 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     {key:'2024',label:'Ciclo 2024–2028',start:'2024-04-20',end:'2028-04-20'},
     {key:'2028',label:'Ciclo 2028–2032',start:'2028-04-20',end:'2032-04-20'}
   ];
-  function openAaveHistory(){
+  async function openAaveHistory(){
     state.aaveHistoryCycle=state.aaveHistoryCycle||'all';
+    let list=((state.data&&state.data.aaveHistory)||[]);
+    if(!list.length){
+      try{
+        const res=await gas('getAaveHistory');
+        if(res&&res.history){state.data.aaveHistory=res.history;list=res.history;}
+      }catch(e){}
+    }
     renderAaveHistory();
     openModal('aaveHistoryModal');
   }
@@ -4512,6 +4519,10 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   // Só entra aqui o que muda o USO: recurso novo, funcionalidade, regra de
   // cálculo. Ajuste de cor, botão, espaçamento e afins fica no CHANGELOG.
   const NOVIDADES=[
+    {v:'3.3.1',d:'10/12',t:'Histórico sempre acessível e retry',b:[
+      'Botão Histórico sempre visível no card Aave (PC/celular) e no estado vazio.',
+      'Retry de liquidação pendente também grava o ciclo antes de apagar o empréstimo.',
+      'Abertura do histórico busca a lista no servidor se a tela ainda não tiver carregado.']},
     {v:'3.3.0',d:'10/12',t:'Equity da Aave entra na meta',b:[
       'Meta soma saldo das movimentações + equity Aave (colateral − dívida em BTC).',
       'Equity varia com BTC, dívida e juros; negativo fica vermelho e entra como zero.',

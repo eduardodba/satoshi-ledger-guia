@@ -19,6 +19,13 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.3.1 · 10/12/2026 — Histórico acessível e retry
+
+- **Botão Histórico**: sempre visível no card Aave, inclusive no estado vazio e no celular.
+- **Fallback**: ao abrir, busca `getAaveHistory` se a lista ainda não estiver na tela.
+- **Retry**: liquidação pendente também grava o ciclo antes de apagar o empréstimo.
+- **Sem duplicar**: chave determinística mantida.
+
 ## 3.3.0 · 10/12/2026 — Equity Aave na meta
 
 - **Meta**: saldo das movimentações + equity Aave (colateral − dívida ÷ preço).
