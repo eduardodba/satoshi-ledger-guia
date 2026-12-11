@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '3.5.54',
+  VERSION: '3.5.55',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -3371,6 +3371,7 @@ function getDashboardData() {
     irpfHidden: lerIrpfHidden_(),
     irpfHiddenMap: lerIrpfHiddenMap_(),
     irpfExtra: lerIrpfExtra_(),
+    irpfMissingDates: irpfMissingDates_(),
     accumulationPlan: plan,
     aaveLoan: getAaveLoan_(),
     aaveHistory: lerHistoricoAave_(),
@@ -5925,6 +5926,21 @@ function adjustCoin(payload) {
 // data, observação) e as linhas ocultadas. Nada disso entra em calculatePosition_,
 // calculateCash_ ou em qualquer outro cálculo da carteira.
 // ---------------------------------------------------------------------------
+/** Linhas marcadas para IRPF que estão sem data na planilha (não entram no relatório). */
+function irpfMissingDates_() {
+  try {
+    var sheet = getSpreadsheet_().getSheetByName(APP.SHEETS.CONTRIBUTIONS);
+    if (!sheet || sheet.getLastRow() < 2) return [];
+    var flags = lerIrpfFlag_();
+    var values = sheet.getRange(2, 1, sheet.getLastRow() - 1, 1).getValues();
+    var out = [];
+    values.forEach(function (row, i) {
+      if (!row[0] && flags.indexOf(i + 2) >= 0) out.push(i + 2);
+    });
+    return out;
+  } catch (e) { return []; }
+}
+
 function lerIrpfFlag_() {
   var raw = PropertiesService.getScriptProperties().getProperty('IRPF_FLAG');
   if (!raw) return [];

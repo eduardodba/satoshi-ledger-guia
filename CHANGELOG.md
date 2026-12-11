@@ -19,6 +19,14 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.55 · 11/12/2026 — Fiscal e privacidade: pontos menores
+
+- Prévia fiscal recalcula com data/câmbio/valor e limpa quando inválida.
+- Detalhe fiscal abre o mês do medidor, não o mês atual.
+- Linha marcada para IRPF sem data gera aviso visível.
+- Rodapé de fluxo mensal fica borrado no modo privacidade.
+- Nenhum outro cálculo alterado.
+
 ## 3.5.54 · 11/12/2026 — DCA histórico: origem e alvo de venda
 
 - Série histórica lê a origem corretamente (novo/caixa/especial).

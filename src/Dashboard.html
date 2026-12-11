@@ -1249,6 +1249,7 @@
   .tax-detail-table td.r{font-variant-numeric:tabular-nums;white-space:nowrap}
 
   .privacy #taxAlert{filter:blur(9px)!important;-webkit-filter:blur(9px)!important;pointer-events:none;user-select:none}
+  .privacy .heat-foot{filter:blur(8px)!important;-webkit-filter:blur(8px)!important;pointer-events:none;user-select:none}
   .privacy #avTip,.privacy .av-q,.privacy .av-line-val,.privacy .av-line b,.privacy .av-debt b,.privacy .av-kv b{filter:blur(8px)!important;-webkit-filter:blur(8px)!important;pointer-events:none!important;user-select:none}
   .privacy .modal .modal-box .form-grid,
   .privacy .modal .modal-box .form-help,
@@ -1533,7 +1534,7 @@
     <p class="form-help" style="margin:0 0 14px" id="irpfEditIntro">Este ajuste vale <b>só para o modo bandido</b>. A compra no seu ledger, o saldo e o preço médio da carteira continuam iguais.</p>
     <input type="hidden" id="irpfEditKey">
     <div class="form-grid">
-      <div class="field"><label>Data</label><input type="date" id="irpfEditDate"></div>
+      <div class="field"><label>Data</label><input type="date" id="irpfEditDate" onchange="updateIrpfHint()"></div>
       <div class="field"><label>Investidor</label><input id="irpfEditInvestor" maxlength="50" placeholder="Principal"></div>
       <div class="field"><label>Cotação do BTC (US$)</label><input type="number" id="irpfEditPrice" step="any" min="0" oninput="updateIrpfHint()"></div>
       <div class="field full"><label>Quantidade comprada (BTC)</label><input type="number" id="irpfEditQty" step="0.00000001" min="0" oninput="updateIrpfHint()"></div>
@@ -2275,8 +2276,10 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
       ? it.length+(it.length===1?' movimentação':' movimentações')+' · '+fmtDate(it[0].date)+' → '+fmtDate(it[it.length-1].date)+' · não entra em nenhum outro cálculo'
       : 'Controle separado do que você vai reportar · não afeta saldo, PM nem patrimônio');
     const toolbar='<div class="bp-toolbar"><button type="button" class="bp-add" onclick="newIrpfItem()">+ Nova compra</button><span class="bp-hint">compras só do caderno fiscal</span></div>';
+    const missing=(state.data.irpfMissingDates||[]).length;
+    const missingWarn=missing?'<div class="form-help tax-warn" style="margin:0 0 10px">⚠ '+missing+' linha(s) marcada(s) para IRPF sem data na planilha. Não entram no relatório; corrija a data na aba Aportes.</div>':'';
     if(!it.length){
-      $('banditBody').innerHTML=toolbar+'<div class="bp-empty"><div class="ico">'+BANDIT_ICON+'</div>'+
+      $('banditBody').innerHTML=missingWarn+toolbar+'<div class="bp-empty"><div class="ico">'+BANDIT_ICON+'</div>'+
         '<b>Nenhuma compra marcada ainda</b>'+
         '<p>Cadastre aqui uma compra informativa ou marque<br>uma compra do ledger com “Reportar para a Receita”.</p>'+
         '<button type="button" onclick="closeModal(\'banditModal\');goToSection(\'activity\')">Ir para Movimentações</button></div>';
@@ -2299,7 +2302,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
         '<td class="a"><div class="acts"><button type="button" class="ibtn" onclick="editIrpfItem(&quot;'+t.key+'&quot;)" title="Ajustar valores fiscais">'+PEN_ICON+'</button>'+
         '<button type="button" class="ibtn del" onclick="removeFiscalItem(&quot;'+t.key+'&quot;)" title="Ocultar da visão fiscal">'+TRASH_ICON+'</button></div></td></tr>';
     }).join('');
-    $('banditBody').innerHTML=
+    $('banditBody').innerHTML=missingWarn+
       '<div class="bp-strip">'+
         '<div class="bp-cell bp-hero"><div class="bp-k">BTC declarado</div>'+
           '<div class="bp-v private">'+qty.toFixed(8)+'</div>'+
@@ -2361,9 +2364,17 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     openModal('irpfEditModal');
   }
   function updateIrpfHint(){
-    const preco=n($('irpfEditPrice').value),q=n($('irpfEditQty').value),el=$('irpfEditPriceHint');
-    if(!el)return;
-    el.textContent=(preco>0&&q>0)?('Valor pago: '+money(preco*q,'USD')+' ('+money(preco,'USD')+' × '+q.toFixed(8)+' BTC)'):'';
+    const el=$('irpfEditPriceHint');if(!el)return;
+    const date=$('irpfEditDate').value;
+    if(!date){el.textContent='';el.className='form-help';return}
+    const priceP=parseNum_($('irpfEditPrice').value),qtyP=parseNum_($('irpfEditQty').value);
+    if(!priceP.ok||!qtyP.ok||!(priceP.value>0)||!(qtyP.value>0)){el.textContent='';el.className='form-help';return}
+    const preco=priceP.value,q=qtyP.value;
+    const fx=n(fxDaDataHistory_(date))||n(fxDaData_(date))||0;
+    const brl=preco*q*fx;
+    el.className='form-help '+(fx>0?'':'tax-warn');
+    el.textContent='Valor pago: '+money(preco*q,'USD')+' ('+money(preco,'USD')+' × '+q.toFixed(8)+' BTC)'
+      +(fx>0?(' · câmbio R$ '+fx.toFixed(4).replace('.',',')+' · custo '+directMoney(brl,'BRL')):' · câmbio da data indisponível');
   }
   function irpfFormValues(){
     const priceP=parseNum_($('irpfEditPrice').value),qtyP=parseNum_($('irpfEditQty').value);
@@ -2372,6 +2383,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     const price=priceP.value,qty=qtyP.value;
     if(!(price>0)){toast('Informe a cotação do BTC.','error');return null}
     if(!(qty>0)){toast('Informe a quantidade comprada.','error');return null}
+    if(!$('irpfEditDate').value){toast('Informe a data da compra fiscal.','error');return null}
     const investor=($('irpfEditInvestor').value||'').trim()||(state.investor!=='all'?state.investor:'Principal');
     return {date:$('irpfEditDate').value,priceUsd:price,quantity:qty,amountUsd:price*qty,note:$('irpfEditNote').value,investor:investor};
   }
@@ -3360,7 +3372,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
       metrics.push({label:'Vendas em '+monthName(taxMonth)+(state.investor!=='all'?' · '+state.investor:(tax.worstInvestor?' · maior: '+tax.worstInvestor:'')),value:directMoney(tax.salesBrl,'BRL'),cls:tax.over?'negative':(tax.pct>=80?'amber':''),
         sub:tax.over?'excedeu '+directMoney(tax.excedente,'BRL'):'faltam '+directMoney(tax.restante,'BRL'),
         bar:{pct:Math.min(100,tax.pct),estado:estado},
-        action:'<button class="hm-gear" onclick="openTaxDetail()" title="Ver câmbios, custo e lucro por venda" aria-label="Detalhe fiscal">?</button>',
+        action:'<button class="hm-gear" onclick="openTaxDetail(\''+taxMonth+'\')" title="Ver câmbios, custo e lucro por venda" aria-label="Detalhe fiscal">?</button>',
         title:'Inclui vendas marcadas para IRPF e liquidação Aave. IRPF '+directMoney(tax.irpfBrl,'BRL')+' · Aave '+directMoney(tax.aaveBrl,'BRL')+'.'});
     }
     $('heroMetrics').innerHTML=metrics.map(m=>`<div class="hero-metric"${m.title?` title="${esc(m.title)}"`:''}><div class="hm-label">${esc(m.label)}${m.action||''}</div><div class="hm-wrap"><div class="hm-value private ${m.cls}">${m.value}</div>${m.sub?`<div class="hm-sub private">${m.sub}</div>`:''}${m.bar?`<div class="tax-mini"><i class="${m.bar.estado}" style="width:${m.bar.pct.toFixed(1)}%"></i></div>`:''}</div></div>`).join('');
