@@ -19,6 +19,13 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.32 · 11/12/2026 — Alinhamento dos cards Aave
+
+- Traço dos cards alinhado na mesma altura.
+- Saldo alocado/empréstimo/vale hoje, saldo próprio/novo, LTV, dívida e liquidação alinhados.
+- Espaçamento de limite/liq., uso do poder, USDT/juros e BTC pode cair ajustado.
+- Nenhum cálculo alterado.
+
 ## 3.5.31 · 11/12/2026 — P&L em BTC no Aave
 
 - Linha de lucro/prejuízo em BTC abaixo do P&L em US$, no mesmo estilo do PM.
