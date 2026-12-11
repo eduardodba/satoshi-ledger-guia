@@ -351,7 +351,7 @@ function textoTelegramMensal_(d) {
   t.push('Sem os aportes, a carteira rendeu ' + pct_(d.retornoBrl, 1) + '.');
   t.push('');
   t.push('📥 Aportes: <b>' + brl_(d.aportesBrl, 0) + '</b> (' + d.aportesN + ' compra' + (d.aportesN === 1 ? '' : 's') + ')');
-  if (!d.resgatesN) t.push('📤 Vendas: <b>nenhuma</b> · isenção de R$ 35.000 intacta');
+  if (!d.resgatesN && !(d.vendidoBrl > 0)) t.push('📤 Vendas: <b>nenhuma</b> · isenção de R$ 35.000 intacta');
   else if (d.vendidoBrl > 35000) { t.push('📤 Vendas: <b>' + brl_(d.vendidoBrl, 0) + '</b> · acima da isenção'); t.push('Excedeu em R$ ' + numero_(d.excessoBrl, 0) + '.'); }
   else { t.push('📤 Vendas: <b>' + brl_(d.vendidoBrl, 0) + '</b> · dentro da isenção'); t.push('Ainda podia vender R$ ' + numero_(d.restanteBrl, 0) + ' no mês.'); }
   t.push('₿ Bitcoin: <b>' + pct_(d.btcBrlVar, 1) + '</b> · carteira ' + pp_(d.retornoBrl - d.btcBrlVar, 1) + ' vs BTC');

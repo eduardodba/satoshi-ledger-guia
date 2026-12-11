@@ -19,6 +19,14 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.0 · 11/12/2026 — Bateria 3.4.9
+
+- Parcial não reduz par supply; sem duplicação; cancelamento/retry com hash e rebuild.
+- Pendente bloqueia ledger; erros de rebuild não são engolidos.
+- Supply PM da data; restauração intercalada e fiscal; Caixa editável.
+- Histórico com próprio total, pago/vendido e refresh; email/Telegram/semanal alinhados.
+- Testes locais completos.
+
 ## 3.4.9 · 11/12/2026 — Atomicidade e bordas
 
 - Pendente antes de mutar; retry por requestId; cancelar restaura par supply e rebuilda.

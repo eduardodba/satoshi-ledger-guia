@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '3.4.9',
+  VERSION: '3.5.0',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -1459,15 +1459,8 @@ function saveAaveLoan_(payload) {
     if (l && l.source === 'supply' && l.supplyPairId && !idsNovos[l.id]) { removidosSupply.push(l); if (!rebuildDe || (l.date && l.date < rebuildDe)) rebuildDe = l.date; }
   });
 
-  // O colateral vindo das movimentações entra pelo custo médio atual, não
-  // pela cotação do dia. O servidor força isso mesmo que o cliente envie outro.
-  novosSupply.forEach(function (l) {
-    var pm = precoMedioAave_(ss, l.investor);
-    if (pm > 0) {
-      l.price = pm;
-      l.usd = Math.round(l.btc * pm * 100) / 100;
-    }
-  });
+  // O PM é resolvido dentro de criarParSupplyAave_: PM da data para lote novo,
+  // PM original quando o lote existing mantém keepPrice. Nunca usa o PM atual.
 
   var criados = [];
   try {
@@ -1479,7 +1472,7 @@ function saveAaveLoan_(payload) {
     });
   } catch (ePair) {
     criados.forEach(function (pid) { removerParSupplyAave_(ss, pid); });
-    removidosSupply.forEach(function (l) { try { criarParSupplyAave_(ss, l); } catch (eRe) { console.warn('Recreate supply pair: ' + eRe.message); } });
+    removidosSupply.forEach(function (l) { try { l.keepPrice = true; criarParSupplyAave_(ss, l); } catch (eRe) { console.warn('Recreate supply pair: ' + eRe.message); } });
     throw ePair;
   }
 
@@ -1563,23 +1556,28 @@ function restaurarParesSupplyOrfaos() {
       if (!m) return;
       (grupos[m[1]] = grupos[m[1]] || []).push(c);
     });
-    var removidos = 0, preservados = 0, rebuild = null, rowsRemovidas = [];
+    var removidos = 0, preservados = 0, rebuild = null, rowsRemovidas = [], aRemover = [];
     Object.keys(grupos).forEach(function (pid) {
       var rows = grupos[pid];
       var out = rows.filter(function (c) { return c.isSupplyOut; })[0];
-      if (!out) { rows.forEach(function (c) { try { ss.getSheetByName(APP.SHEETS.CONTRIBUTIONS).deleteRow(c.row); removidos++; rowsRemovidas.push(c.row); } catch (e) {} }); return; }
+      if (!out) { rows.forEach(function (c) { aRemover.push(c); }); return; }
       var btc = Math.abs(cleanNumber_(out.quantity));
-      var liquidado = todas.some(function (c) {
-        return c.origin === CONTRIBUTION_ORIGIN.AAVE_SETTLEMENT && c.quantity > 0 && Math.abs(c.quantity - btc) < 1e-8 && c.date >= out.date && (!out.priceUsd || Math.abs(cleanNumber_(c.priceUsd) - cleanNumber_(out.priceUsd)) < 0.02);
+      var invOut = String(out.investor || 'Principal');
+      var comprasLiq = todas.filter(function (c) {
+        return c.origin === CONTRIBUTION_ORIGIN.AAVE_SETTLEMENT && c.quantity > 0 && String(c.investor || 'Principal') === invOut && c.date >= out.date && (!out.priceUsd || Math.abs(cleanNumber_(c.priceUsd) - cleanNumber_(out.priceUsd)) < 0.02);
       });
+      var btcComprasLiq = comprasLiq.reduce(function (a, c) { return a + cleanNumber_(c.quantity); }, 0);
+      var liquidado = btcComprasLiq + 1e-8 >= btc;
       if (liquidado) { preservados++; return; }
       if (!rebuild || out.date < rebuild) rebuild = out.date;
-      var sheet = ss.getSheetByName(APP.SHEETS.CONTRIBUTIONS);
-      rows.sort(function (a, b) { return b.row - a.row; }).forEach(function (c) { try { sheet.deleteRow(c.row); removidos++; rowsRemovidas.push(c.row); } catch (e) { throw e; } });
+      rows.forEach(function (c) { aRemover.push(c); });
     });
+    aRemover.sort(function (a, b) { return b.row - a.row; });
+    var sheetDel = ss.getSheetByName(APP.SHEETS.CONTRIBUTIONS);
+    aRemover.forEach(function (c) { try { sheetDel.deleteRow(c.row); removidos++; rowsRemovidas.push(c.row); } catch (e) { throw e; } });
     if (rowsRemovidas.length) ajustarFiscalAposRemoverLinhas_(rowsRemovidas);
-    if (rebuild) { try { rebuildHistoriesFrom_(ss, rebuild); } catch (eRbOrf) { console.warn('Rebuild orfaos: ' + eRbOrf.message); } }
-    if (rowsRemovidas.length) { try { rebuildIrpfSheet_(ss); } catch (eIrpfOrf) { console.warn('IRPF orfaos: ' + eIrpfOrf.message); } }
+    if (rebuild) { try { rebuildHistoriesFrom_(ss, rebuild); } catch (eRbOrf) { throw new Error('Pares removidos, mas o rebuild dos históricos falhou: ' + eRbOrf.message); } }
+    if (rowsRemovidas.length) { try { rebuildIrpfSheet_(ss); } catch (eIrpfOrf) { throw new Error('Pares removidos, mas a aba IRPF falhou: ' + eIrpfOrf.message); } }
     try { CacheService.getScriptCache().remove(APP.CACHE.AUTO_STATUS); } catch (eCacheOrf) {}
     return {
       success: true,
@@ -1759,7 +1757,7 @@ function settleAaveLoan(payload) {
     // estas vendas são desta liquidação e completa IRPF/rebuild/remoção.
     var lotsBtcPend = meta.filter(function (m) { return m.quantity > 0; }).reduce(function (s2, m) { return s2 + m.quantity; }, 0);
     var lotsUsdPend = meta.filter(function (m) { return m.quantity > 0; }).reduce(function (s2, m) { return s2 + Math.abs(m.amountUsd); }, 0);
-    var rowsHashPend = JSON.stringify(meta.map(function (m) { return [m.date, m.amountUsd, m.quantity, m.investor, m.origin]; }));
+    var rowsHashPend = JSON.stringify(rows.map(function (r) { return [toIsoDate_(r[0]), Number(r[2]), Number(r[3]), Number(r[5]), String(r[6]), normalizeOrigin_(r[7]), Number(r[8])]; }));
     props.setProperty('AAVE_SETTLEMENT_PENDING', JSON.stringify({
       date: dateIso, debt: debt, targetRow: targetRow, rows: rows.length, earliest: earliest,
       irpf: !!(payload.irpf === true || String(payload.irpf) === 'true'), lotsBtc: lotsBtcPend, lotsUsd: lotsUsdPend, rowsHash: rowsHashPend
@@ -1820,7 +1818,8 @@ function cancelarAavePendente() {
     var loan = getAaveLoan_(true);
     var parcialRaw = props.getProperty('AAVE_PARTIAL_PENDING');
     if (parcialRaw) {
-      var pp = JSON.parse(parcialRaw);
+      var pp;
+      try { pp = JSON.parse(parcialRaw); } catch (ePpJson) { props.deleteProperty('AAVE_PARTIAL_PENDING'); return { success: false, message: 'Marcador de parcial pendente corrompido; foi removido. Confira as Movimentações antes de repetir.' }; }
       var temParcial = ((loan && loan.partials) || []).some(function (p) { return p.id === pp.id; });
       var parcialAplicada = temParcial;
       if (temParcial) {
@@ -1834,37 +1833,39 @@ function cancelarAavePendente() {
         var temLinhasP = rowsP.some(function (r) { return !!r[0]; });
         var todosAave = !temLinhasP || rowsP.every(function (r) { return !r[0] || normalizeOrigin_(r[7]) === CONTRIBUTION_ORIGIN.AAVE_SETTLEMENT; });
         if (!todosAave) throw new Error('As linhas do pendente não são todas Aave; não cancelei para não apagar dados errados.');
-        var hashP = JSON.stringify(rowsP.map(function (r) { return [Number(r[2]), Number(r[5]), String(r[6]), normalizeOrigin_(r[7])]; }));
-        if (temLinhasP && pp.rowsHash && hashP !== pp.rowsHash) throw new Error('As linhas mudaram desde o pendente; não cancelei para não apagar o bloco errado.');
+        var hashP = JSON.stringify(rowsP.map(function (r) { return [String(toIsoDate_(r[0])), Number(r[2]), Number(r[3]), Number(r[5]), String(r[6]), normalizeOrigin_(r[7]), Number(r[8])]; }));
+        if (temLinhasP && !pp.rowsHash) throw new Error('Pendente sem assinatura das linhas; não cancelei. Recarregue e tente novamente.');
+        if (temLinhasP && hashP !== pp.rowsHash) throw new Error('As linhas mudaram desde o pendente; não cancelei para não apagar o bloco errado.');
         if (temLinhasP) {
           for (var i = rowsP.length - 1; i >= 0; i--) sheet.deleteRow(Number(pp.targetRow) + i);
           ajustarFiscalAposRemoverLinhas_(rowsP.map(function (_, i) { return Number(pp.targetRow) + i; }));
         }
       }
-      (pp.pairReductions || []).forEach(function (x) { try { restaurarParSupplyParcial_(ss, x.pairId, x.btc); } catch (ePairRestore) {} });
-      try { rebuildHistoriesFrom_(ss, pp.date); } catch (eRbPend) {}
-      try { if (pp.irpf || irpfTemDados_()) rebuildIrpfSheet_(ss); } catch (eIrpfPend) {}
+      try { rebuildHistoriesFrom_(ss, pp.date); } catch (eRbPend) { throw new Error('Linhas removidas, mas o rebuild dos históricos falhou. O pendente foi mantido: ' + eRbPend.message); }
+      try { if (pp.irpf || irpfTemDados_()) rebuildIrpfSheet_(ss); } catch (eIrpfPend) { throw new Error('Históricos refeitos, mas a aba IRPF falhou. O pendente foi mantido: ' + eIrpfPend.message); }
       props.deleteProperty('AAVE_PARTIAL_PENDING');
       try { CacheService.getScriptCache().remove(APP.CACHE.AUTO_STATUS); } catch (eC) {}
       return { success: true, message: parcialAplicada ? 'Parcial já aplicada; pós-processamento e histórico concluídos.' : 'Parcial pendente cancelada e históricos reconstruídos.', aaveLoan: getAaveLoan_() };
     }
     var totalRaw = props.getProperty('AAVE_SETTLEMENT_PENDING');
     if (totalRaw) {
-      var tp = JSON.parse(totalRaw);
+      var tp;
+      try { tp = JSON.parse(totalRaw); } catch (eTpJson) { props.deleteProperty('AAVE_SETTLEMENT_PENDING'); return { success: false, message: 'Marcador de liquidação pendente corrompido; foi removido. Confira as Movimentações antes de repetir.' }; }
       if (sheet && tp.targetRow && tp.rows) {
         var rowsT = sheet.getRange(Number(tp.targetRow), 1, Number(tp.rows), FX_COLUMN).getValues();
         var temLinhasT = rowsT.some(function (r) { return !!r[0]; });
         var todosAaveT = !temLinhasT || rowsT.every(function (r) { return !r[0] || normalizeOrigin_(r[7]) === CONTRIBUTION_ORIGIN.AAVE_SETTLEMENT; });
         if (!todosAaveT) throw new Error('As linhas do pendente não são todas Aave; não cancelei para não apagar dados errados.');
-        var hashT = JSON.stringify(rowsT.map(function (r) { return [String(toIsoDate_(r[0])), Number(r[2]), Number(r[5]), String(r[6]), normalizeOrigin_(r[7])]; }));
-        if (temLinhasT && tp.rowsHash && hashT !== tp.rowsHash) throw new Error('As linhas mudaram desde o pendente; não cancelei para não apagar o bloco errado.');
+        var hashT = JSON.stringify(rowsT.map(function (r) { return [String(toIsoDate_(r[0])), Number(r[2]), Number(r[3]), Number(r[5]), String(r[6]), normalizeOrigin_(r[7]), Number(r[8])]; }));
+        if (temLinhasT && !tp.rowsHash) throw new Error('Pendente sem assinatura das linhas; não cancelei. Recarregue e tente novamente.');
+        if (temLinhasT && hashT !== tp.rowsHash) throw new Error('As linhas mudaram desde o pendente; não cancelei para não apagar o bloco errado.');
         if (temLinhasT) {
           for (var j = rowsT.length - 1; j >= 0; j--) sheet.deleteRow(Number(tp.targetRow) + j);
           ajustarFiscalAposRemoverLinhas_(rowsT.map(function (_, j) { return Number(tp.targetRow) + j; }));
         }
       }
-      try { rebuildHistoriesFrom_(ss, tp.earliest || toIsoDate_(new Date())); } catch (eRbT) {}
-      try { if (tp.irpf || irpfTemDados_()) rebuildIrpfSheet_(ss); } catch (eIrpfT) {}
+      try { rebuildHistoriesFrom_(ss, tp.earliest || toIsoDate_(new Date())); } catch (eRbT) { throw new Error('Linhas removidas, mas o rebuild dos históricos falhou. O pendente foi mantido: ' + eRbT.message); }
+      try { if (tp.irpf || irpfTemDados_()) rebuildIrpfSheet_(ss); } catch (eIrpfT) { throw new Error('Históricos refeitos, mas a aba IRPF falhou. O pendente foi mantido: ' + eIrpfT.message); }
       props.deleteProperty('AAVE_SETTLEMENT_PENDING');
       try { CacheService.getScriptCache().remove(APP.CACHE.AUTO_STATUS); } catch (eCT) {}
       return { success: true, message: 'Liquidação pendente cancelada e históricos reconstruídos.', aaveLoan: loan };
@@ -1932,30 +1933,11 @@ function settleAaveLoanPartial(payload) {
     var principalPart = debt > 0 ? Math.min(borrowed, amount * borrowed / debt) : 0;
     var interestPart = Math.max(0, amount - principalPart);
     var btcSold = register ? amount / price : 0;
+    var totalColParcial = (loan.lots || []).reduce(function (a, l) { return a + cleanNumber_(l.btc); }, 0);
+    if (btcSold > totalColParcial + 1e-8) throw new Error('A parcela venderia mais BTC do que o colateral total (' + btcSold.toFixed(8) + ' > ' + totalColParcial.toFixed(8) + ').');
     var propsParcial = PropertiesService.getScriptProperties();
-    var pairReductions = [];
-    if (register) {
-      var totalBtcPrePend = (loan.lots || []).reduce(function (a, l) { return a + cleanNumber_(l.btc); }, 0);
-      var fracPrePend = totalBtcPrePend > 0 ? btcSold / totalBtcPrePend : 0;
-      (loan.lots || []).forEach(function (l) {
-        if (l.source === 'supply' && l.supplyPairId && cleanNumber_(l.btc) > 0) {
-          var v = cleanNumber_(l.btc) * fracPrePend;
-          if (v > 1e-10) pairReductions.push({ pairId: l.supplyPairId, btc: v });
-        }
-      });
-    }
-    propsParcial.setProperty('AAVE_PARTIAL_PENDING', JSON.stringify({ id: requestId, date: dateIso, amount: amount, register: register, irpf: irpf, pairReductions: pairReductions }));
+    propsParcial.setProperty('AAVE_PARTIAL_PENDING', JSON.stringify({ id: requestId, date: dateIso, amount: amount, register: register, irpf: irpf }));
 
-    if (register) {
-      var totalBtcPre = (loan.lots || []).reduce(function (a, l) { return a + cleanNumber_(l.btc); }, 0);
-      var fracPre = totalBtcPre > 0 ? btcSold / totalBtcPre : 0;
-      (loan.lots || []).forEach(function (l) {
-        if (l.source === 'supply' && l.supplyPairId && cleanNumber_(l.btc) > 0) {
-          var v = cleanNumber_(l.btc) * fracPre;
-          if (v > 1e-10) reduzirParSupplyAave_(ss, l.supplyPairId, v);
-        }
-      });
-    }
     var rows = [], meta = [], targetRow = sheet.getLastRow() + 1;
     if (register) {
       var grupos = {}, gruposCusto = {};
@@ -2001,7 +1983,7 @@ function settleAaveLoanPartial(payload) {
       for (var i = 0; i < rows.length; i++) formatContributionRow_(sheet, targetRow + i);
       var pendAtual = JSON.parse(propsParcial.getProperty('AAVE_PARTIAL_PENDING') || '{}');
       pendAtual.targetRow = targetRow; pendAtual.rows = rows.length;
-      pendAtual.rowsHash = JSON.stringify(rows.map(function (r) { return [Number(r[2]), Number(r[5]), String(r[6]), normalizeOrigin_(r[7])]; }));
+      pendAtual.rowsHash = JSON.stringify(rows.map(function (r) { return [toIsoDate_(r[0]), Number(r[2]), Number(r[3]), Number(r[5]), String(r[6]), normalizeOrigin_(r[7]), Number(r[8])]; }));
       propsParcial.setProperty('AAVE_PARTIAL_PENDING', JSON.stringify(pendAtual));
       if (irpf) {
         var marcadas = lerIrpfFlag_();
@@ -2922,11 +2904,12 @@ function registrarCicloAave_(loan, ctx) {
   var grupos = {};
   lots.forEach(function (l) {
     var inv = String(l.investor || loan.investor || 'Principal');
-    if (!grupos[inv]) grupos[inv] = { btc: 0, custo: 0, propBtc: 0, propCusto: 0 };
+    if (!grupos[inv]) grupos[inv] = { btc: 0, custo: 0, propBtc: 0, propCusto: 0, novoBtc: 0, novoCusto: 0 };
     var u = cleanNumber_(l.usd) > 0 ? cleanNumber_(l.usd) : cleanNumber_(l.btc) * cleanNumber_(l.price);
     grupos[inv].btc += cleanNumber_(l.btc);
     grupos[inv].custo += u;
-    if (l.source === 'supply') { grupos[inv].propBtc += cleanNumber_(l.btc); grupos[inv].propCusto += u; }
+    grupos[inv].propBtc += cleanNumber_(l.btc); grupos[inv].propCusto += u;
+    if (l.source !== 'supply') { grupos[inv].novoBtc += cleanNumber_(l.btc); grupos[inv].novoCusto += u; }
   });
   var existentes = lerHistoricoAave_();
   var escritos = [];
@@ -2937,8 +2920,8 @@ function registrarCicloAave_(loan, ctx) {
     var custoI = g.custo + pCusto * share;
     var propBtcI = g.propBtc + pPropBtc * share;
     var propCustoI = g.propCusto + pPropCusto * share;
-    var novoBtcI = Math.max(0, btcI - propBtcI);
-    var novoCustoI = Math.max(0, custoI - propCustoI);
+    var novoBtcI = g.novoBtc + pNovoBtc * share;
+    var novoCustoI = g.novoCusto + pNovoCusto * share;
     var principalI = (principal + pPrincipal) * share;
     var jurosI = (juros + pJuros) * share;
     var pagoI = (debt + pPago) * share;
@@ -2976,10 +2959,11 @@ function registrarParcialAave_(loan, partial) {
   var grupos = {};
   lots.forEach(function (l) {
     var inv = String(l.investor || loan.investor || 'Principal');
-    if (!grupos[inv]) grupos[inv] = { btc: 0, custo: 0, propBtc: 0, propCusto: 0 };
+    if (!grupos[inv]) grupos[inv] = { btc: 0, custo: 0, propBtc: 0, propCusto: 0, novoBtc: 0, novoCusto: 0 };
     var u = cleanNumber_(l.usd) > 0 ? cleanNumber_(l.usd) : cleanNumber_(l.btc) * cleanNumber_(l.price);
     grupos[inv].btc += cleanNumber_(l.btc); grupos[inv].custo += u;
-    if (l.source === 'supply') { grupos[inv].propBtc += cleanNumber_(l.btc); grupos[inv].propCusto += u; }
+    grupos[inv].propBtc += cleanNumber_(l.btc); grupos[inv].propCusto += u;
+    if (l.source !== 'supply') { grupos[inv].novoBtc += cleanNumber_(l.btc); grupos[inv].novoCusto += u; }
   });
   var existentes = lerHistoricoAave_();
   var escritos = [];
@@ -2996,7 +2980,7 @@ function registrarParcialAave_(loan, partial) {
     if (existentes.some(function (h) { return h.id === id; })) return;
     appendAaveHistoryRow_([
       id, fromIsoDate_(partial.date), abertura ? fromIsoDate_(abertura) : '', inv,
-      g.btc, g.propBtc, Math.max(0, g.btc - g.propBtc), g.custo, g.propCusto, Math.max(0, g.custo - g.propCusto),
+      g.btc, g.propBtc, g.novoBtc, g.custo, g.propCusto, g.novoCusto,
       cleanNumber_(partial.principalUsd) * share, cleanNumber_(partial.amountUsd) * share, cleanNumber_(partial.interestUsd) * share,
       g.btc > 0 ? g.custo / g.btc : 0, price, equityI, equityUsdI, lucroBtcI, lucroUsdI, roiI, cleanNumber_(loan.rate),
       'Parcial', cleanNumber_(partial.amountUsd) * share, cleanNumber_(partial.btcSold) * share
@@ -4771,7 +4755,16 @@ function normalizeLegacyPayload_(payload) {
   };
 }
 
+/** Bloqueia alterações no ledger enquanto houver liquidação Aave pendente. */
+function exigirSemPendenteAave_() {
+  var props = PropertiesService.getScriptProperties();
+  if (props.getProperty('AAVE_SETTLEMENT_PENDING') || props.getProperty('AAVE_PARTIAL_PENDING')) {
+    throw new Error('Há uma liquidação Aave pendente. Cancele ou conclua antes de alterar as movimentações.');
+  }
+}
+
 function saveContribution_(payload, rowNumber) {
+  exigirSemPendenteAave_();
   payload = normalizeLegacyPayload_(payload);
   validateContributionPayload_(payload);
   var lock = LockService.getScriptLock();
@@ -4867,6 +4860,7 @@ function saveContribution_(payload, rowNumber) {
       if (Math.abs(specialAgora - (cleanNumber_(pendente.specialBefore) - Math.abs(amountUsd))) < 0.01) retrySpecialDone = true;
     }
     var oldSpecial = oldItem && oldItem.origin === CONTRIBUTION_ORIGIN.CASH_SPECIAL ? Math.max(0, cleanNumber_(oldItem.amountUsd)) : 0;
+    var oldCaixa = oldItem && (oldItem.origin === CONTRIBUTION_ORIGIN.CASH || oldItem.origin === CONTRIBUTION_ORIGIN.CASH_SPECIAL) ? Math.abs(cleanNumber_(oldItem.amountUsd)) : 0;
     if (retryNovo && !retrySpecialDone) oldSpecial = 0;
     // A venda de liquidação da Aave é um registro de sistema: não pode virar
     // uma venda "Novo" ao editar, senão os proceeds voltam para o caixa.
@@ -4930,7 +4924,7 @@ function saveContribution_(payload, rowNumber) {
           throw new Error('Caixa especial insuficiente. Disponível: ' + formatMoney_(specialDisponivel, 'USD') + '.');
         }
       } else {
-        var normalDisponivel = Math.max(0, cleanNumber_(before.balanceUsd) - special - oldSpecial);
+        var normalDisponivel = Math.max(0, cleanNumber_(before.balanceUsd) - special - oldSpecial + oldCaixa);
         if (Math.abs(amountUsd) > normalDisponivel + 1e-6) {
           throw new Error('Caixa normal insuficiente. Disponível: ' + formatMoney_(normalDisponivel, 'USD') + '.');
         }
@@ -5005,6 +4999,7 @@ function saveContribution_(payload, rowNumber) {
 }
 
 function deleteContribution(row, expected) {
+  exigirSemPendenteAave_();
   exigirDonoWeb_();
   row = Number(row);
   if (!row || row < 2) throw new Error('Linha inválida.');
@@ -5576,7 +5571,7 @@ function setIrpfOverride(payload) {
   var row = Number(payload.row);
   if (!row || row < 2) throw new Error('Registro inválido.');
   var cAve = readContributions_(getSpreadsheet_()).filter(function (c) { return Number(c.row) === row; })[0];
-  if (cAve && cAve.origin === CONTRIBUTION_ORIGIN.AAVE_SETTLEMENT) throw new Error('Linha de liquidação Aave é gerenciada pelo empréstimo; o ajuste fiscal não pode ser editado aqui.');
+  if (cAve && (cAve.origin === CONTRIBUTION_ORIGIN.AAVE_SETTLEMENT || cAve.isSupplyOut || cAve.isSupplyIn)) throw new Error('Linha de colateral/liquidação Aave é gerenciada pelo empréstimo; o ajuste fiscal não pode ser editado aqui.');
   var mapa = lerIrpfOverrides_();
   var atual = mapa[String(row)] || {};
   var prox = {
@@ -5596,7 +5591,7 @@ function setIrpfOverride(payload) {
 function removeIrpfOverride(row) {
   exigirDonoWeb_();
   var cAveR = readContributions_(getSpreadsheet_()).filter(function (c) { return Number(c.row) === Number(row); })[0];
-  if (cAveR && cAveR.origin === CONTRIBUTION_ORIGIN.AAVE_SETTLEMENT) throw new Error('Linha de liquidação Aave é gerenciada pelo empréstimo; o ajuste fiscal não pode ser removido aqui.');
+  if (cAveR && (cAveR.origin === CONTRIBUTION_ORIGIN.AAVE_SETTLEMENT || cAveR.isSupplyOut || cAveR.isSupplyIn)) throw new Error('Linha de colateral/liquidação Aave é gerenciada pelo empréstimo; o ajuste fiscal não pode ser removido aqui.');
   var mapa = lerIrpfOverrides_();
   delete mapa[String(Number(row))];
   salvarIrpfOverrides_(mapa);
@@ -5715,7 +5710,8 @@ function setIrpfHidden_(row, hidden, investor) {
   var ocultar = !(hidden === false || String(hidden) === 'false');
   if (ocultar) {
     var cOcult = readContributions_(getSpreadsheet_()).filter(function (c) { return Number(c.row) === alvo; })[0];
-    if (cOcult && cOcult.origin === CONTRIBUTION_ORIGIN.AAVE_SETTLEMENT) throw new Error('Linha de liquidação Aave é gerenciada pelo empréstimo; não pode ser ocultada no fiscal.');
+    if (!cOcult) throw new Error('Registro não encontrado para ocultar.');
+    if (cOcult.origin === CONTRIBUTION_ORIGIN.AAVE_SETTLEMENT || cOcult.isSupplyOut || cOcult.isSupplyIn) throw new Error('Linha de colateral/liquidação Aave é gerenciada pelo empréstimo; não pode ser ocultada no fiscal.');
   }
   var arr, mapa;
   if (inv === 'all') {
@@ -5730,8 +5726,19 @@ function setIrpfHidden_(row, hidden, investor) {
   } else if (idx < 0) {
     arr.push(alvo);
   }
-  if (inv === 'all') salvarIrpfHidden_(arr);
-  else { mapa[inv] = arr; salvarIrpfHiddenMap_(mapa); }
+  if (inv === 'all') {
+    salvarIrpfHidden_(arr);
+    // Mantém as visões por investidor iguais à visão Todos.
+    var mapAll = lerIrpfHiddenMap_();
+    Object.keys(mapAll).forEach(function (k) {
+      var a = (mapAll[k] || []).map(Number);
+      var p = a.indexOf(alvo);
+      if (hidden === false || String(hidden) === 'false') { if (p >= 0) a.splice(p, 1); }
+      else if (p < 0) a.push(alvo);
+      mapAll[k] = a;
+    });
+    salvarIrpfHiddenMap_(mapAll);
+  } else { mapa[inv] = arr; salvarIrpfHiddenMap_(mapa); }
   rebuildIrpfSheet_();
   return { success: true, message: 'Visão fiscal atualizada.', irpfHidden: arr, irpfHiddenMap: lerIrpfHiddenMap_() };
 }
@@ -5765,7 +5772,7 @@ function setIrpfFlag(row, flag) {
     var linha = Number(row);
     if (!linha || linha < 2 || linha > sheet.getLastRow()) throw new Error('Registro não encontrado.');
     var cAveF = readContributions_(ss).filter(function (c) { return Number(c.row) === linha; })[0];
-    if (cAveF && cAveF.origin === CONTRIBUTION_ORIGIN.AAVE_SETTLEMENT) throw new Error('Linha de liquidação Aave é gerenciada pelo empréstimo; a marcação fiscal não pode ser alterada aqui.');
+    if (cAveF && (cAveF.origin === CONTRIBUTION_ORIGIN.AAVE_SETTLEMENT || cAveF.isSupplyOut || cAveF.isSupplyIn)) throw new Error('Linha de colateral/liquidação Aave é gerenciada pelo empréstimo; a marcação fiscal não pode ser alterada aqui.');
     var desmarcar = flag === false || String(flag) === 'false';
     var marcadas = lerIrpfFlag_();
     var pos = marcadas.indexOf(linha);
@@ -6073,7 +6080,7 @@ function sendWeeklySummary_() {
   var antigo = diario.length ? diario[Math.max(0, diario.length - 8)] : null;
   var baseUsd = antigo ? Number(antigo.balanceUsd) + caixaAte_(contributions, antigo.date) : 0;
   var hoje = toIsoDate_(new Date()), limite = toIsoDate_(new Date(Date.now() - 7 * 86400000));
-  var semana = contributions.filter(function (c) { return c.date >= limite && c.date <= hoje && normalizeOrigin_(c.origin) !== CONTRIBUTION_ORIGIN.AAVE_SETTLEMENT && !c.isAdjustment && !c.isCoinAdjustment && c.amountUsd > 0; });
+  var semana = contributions.filter(function (c) { return c.date >= limite && c.date <= hoje && normalizeOrigin_(c.origin) !== CONTRIBUTION_ORIGIN.AAVE_SETTLEMENT && !c.isSupplyOut && !c.isSupplyIn && !c.isAdjustment && !c.isCoinAdjustment && c.amountUsd > 0; });
   var externos = semana.filter(function (c) { return normalizeOrigin_(c.origin) === 'Novo'; });
   var fluxoUsd = externos.reduce(function (a, c) { return a + c.amountUsd; }, 0);
   var ret = baseUsd > 0 ? retornoDoMes_(
@@ -6082,7 +6089,7 @@ function sendWeeklySummary_() {
   var varPct = Number(ret.brl) || 0;
   var valorizacaoUsd = patrimonioUsd - baseUsd - fluxoUsd;
   var btcVar = antigo && Number(antigo.btcPrice) > 0 ? (Number(market.btcUsd) / Number(antigo.btcPrice) - 1) * 100 : 0;
-  var vendas = contributions.filter(function (c) { return c.date >= limite && c.date <= hoje && normalizeOrigin_(c.origin) !== CONTRIBUTION_ORIGIN.AAVE_SETTLEMENT && !c.isAdjustment && !c.isCoinAdjustment && (c.amountUsd < 0 || c.quantity < 0); });
+  var vendas = contributions.filter(function (c) { return c.date >= limite && c.date <= hoje && normalizeOrigin_(c.origin) !== CONTRIBUTION_ORIGIN.AAVE_SETTLEMENT && !c.isSupplyOut && !c.isSupplyIn && !c.isAdjustment && !c.isCoinAdjustment && (c.amountUsd < 0 || c.quantity < 0); });
   var vendidoUsd = vendas.reduce(function (a, c) { return a + Math.abs(c.amountUsd); }, 0);
   var aportado = semana.reduce(function (a, c) { return a + Number(c.amountUsd); }, 0);
   var plan = null;
@@ -6163,7 +6170,7 @@ function notificarAporte_(contributions, item) {
     var meta = getGoalBtc_() > 0 ? getGoalBtc_() : (Math.floor((Number(metaQtyN) || 0) / 0.5 + 1e-9) + 1) * 0.5;
     var pctMeta = meta > 0 ? Math.min(100, metaQtyN / meta * 100) : 0;
     var mes = String(item.date || '').slice(0, 7);
-    var vendidoMes = contributions.filter(function (c) { return String(c.date).slice(0, 7) === mes && String(c.investor || 'Principal') === String(item.investor || 'Principal') && normalizeOrigin_(c.origin) !== 'Liquidacao Aave' && !c.isAdjustment && !c.isCoinAdjustment && (c.amountUsd < 0 || c.quantity < 0); })
+    var vendidoMes = contributions.filter(function (c) { return String(c.date).slice(0, 7) === mes && String(c.investor || 'Principal') === String(item.investor || 'Principal') && !c.isAdjustment && !c.isCoinAdjustment && (c.amountUsd < 0 || c.quantity < 0); })
       .reduce(function (a, c) { return a + Math.abs(c.amountUsd) * cambialDaLinha_(c, fx); }, 0);
     var pt = function (v, d) { return numero_(v, d); };
     var t = [];
