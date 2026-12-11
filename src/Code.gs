@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '3.5.10',
+  VERSION: '3.5.11',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -2178,6 +2178,8 @@ function getAaveUsdtRate_() {
 
 /** Trigger horária: acumula juros pela taxa pública USDT/USD e grava a coleta. */
 function accrualAaveDebt() {
+  var propsAccrual = PropertiesService.getScriptProperties();
+  if (propsAccrual.getProperty('AAVE_SETTLEMENT_PENDING') || propsAccrual.getProperty('AAVE_PARTIAL_PENDING')) return { skipped: true, message: 'Liquidação Aave pendente; accrual não executado.' };
   var primeiro = getAaveLoan_();
   if (!primeiro || !(cleanNumber_(primeiro.debtUsd) > 0)) {
     try { registrarExecucao_('job', 'aaveDebt', 'ok', 'Ignorado: sem empréstimo/dívida Aave.', '', 0); } catch (eSkip) {}
@@ -2194,6 +2196,7 @@ function accrualAaveDebt() {
   var lock = LockService.getScriptLock();
   lock.waitLock(30000);
   try {
+    if (PropertiesService.getScriptProperties().getProperty('AAVE_SETTLEMENT_PENDING') || PropertiesService.getScriptProperties().getProperty('AAVE_PARTIAL_PENDING')) return { skipped: true, message: 'Liquidação Aave pendente; accrual não executado.' };
     var loan = getAaveLoan_(true);
     if (!loan || !(cleanNumber_(loan.debtUsd) > 0)) {
       try { registrarExecucao_('job', 'aaveDebt', 'ok', 'Ignorado: sem empréstimo/dívida Aave.', '', 0); } catch (eSkip2) {}
@@ -2977,7 +2980,7 @@ function registrarCicloAave_(loan, ctx) {
     var lucroBtcI = equityI - propBtcI;
     var lucroUsdI = equityUsdI - propCustoI;
     var roiI = propCustoI > 0 ? (lucroUsdI / propCustoI) * 100 : 0;
-    var cycleKey = String(loan.updatedAt || loan.debtCalibratedAt || '') + ':p' + parciais.length + ':' + parciais.map(function (p) { return p.id; }).join('|').slice(0, 50);
+    var cycleKey = [inv, abertura || '', Math.round(totalPrincipalCiclo * 100)].join('|');
     var cycleId = 'cyc:' + (abertura || '') + ':' + (ctx.dateIso || '') + ':' + inv + ':' + Math.round(principalI * 100) + ':' + Math.round(pagoI * 100) + ':' + cycleKey;
     escritos.push(cycleId);
     if (existentes.some(function (h) { return h.id === cycleId; })) return;

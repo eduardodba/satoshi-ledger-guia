@@ -19,6 +19,13 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.11 · 11/12/2026 — Retry total estável
+
+- `cycleKey` sem `updatedAt`/accrual; usa investidor + abertura + principal.
+- Accrual não roda com liquidação pendente.
+- Retry após accrual não duplica linha Total.
+- Teste: 1 linha antes, 1 depois.
+
 ## 3.5.10 · 11/12/2026 — PM diário sem Aave parcial
 
 - `preencherHistoricoDiario_` ignora Aave parcial e liquidação total, inclusive em `porAporte`.
