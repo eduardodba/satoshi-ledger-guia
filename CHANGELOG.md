@@ -19,6 +19,12 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.10 · 11/12/2026 — PM diário sem Aave parcial
+
+- `preencherHistoricoDiario_` ignora Aave parcial e liquidação total, inclusive em `porAporte`.
+- PM do histórico diário alinhado ao PM da tela.
+- Teste local: tela 50.000 / histórico 50.000.
+
 ## 3.5.9 · 11/12/2026 — Ciclos no mesmo dia
 
 - Parciais anteriores filtradas pelos IDs do empréstimo, não por data/investidor.

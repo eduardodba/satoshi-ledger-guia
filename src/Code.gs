@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '3.5.9',
+  VERSION: '3.5.10',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -122,6 +122,12 @@ var CONTRIBUTION_ORIGIN = Object.freeze({
 });
 
 /** Normaliza o texto da coluna Origem para um dos valores canônicos. Vazio => 'Novo'. */
+/** Predicado único: parcial e liquidação total da Aave. */
+function isAaveLiquidacao_(origin) {
+  var o = normalizeOrigin_(origin);
+  return o === CONTRIBUTION_ORIGIN.AAVE_SETTLEMENT || o === CONTRIBUTION_ORIGIN.AAVE_PARTIAL;
+}
+
 function normalizeOrigin_(value) {
   var str = String(value || '').trim().toLowerCase();
   if (str.indexOf('saida para supply') === 0 || str.indexOf('saída para supply') === 0) return CONTRIBUTION_ORIGIN.SUPPLY_OUT;
@@ -4650,7 +4656,7 @@ function preencherHistoricoDiario_(dryRun) {
   var lock = LockService.getScriptLock();
   lock.waitLock(30000);
   try {
-    var contributions = readContributions_(ss).filter(function (c) { return !c.isAdjustment; });
+    var contributions = readContributions_(ss).filter(function (c) { return !c.isAdjustment && !isAaveLiquidacao_(c.origin); });
     if (!contributions.length) {
       return { success: false, adicionados: 0, message: 'Cadastre pelo menos um aporte antes de carregar o histórico.' };
     }
@@ -4684,7 +4690,7 @@ function preencherHistoricoDiario_(dryRun) {
     var fonte = 'binance';
     try { precos = buscarFechamentosDiarios_(inicioIso, hojeIso); } catch (e) { precos = {}; }
     var porAporte = {};
-    contributions.forEach(function (c) { if (c.priceUsd > 0) porAporte[c.date] = c.priceUsd; });
+    contributions.forEach(function (c) { if (!isAaveLiquidacao_(c.origin) && !c.isAdjustment && c.priceUsd > 0) porAporte[c.date] = c.priceUsd; });
     if (!Object.keys(precos).length) fonte = 'aportes';
 
     var fx = getExchangeRate_();
