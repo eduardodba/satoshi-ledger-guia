@@ -19,6 +19,13 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.3.3 · 10/12/2026 — Meta mais limpa
+
+- **Composição**: removido “colateral … − dívida …” e a linha “Total na meta”.
+- **Preço**: removido “Bitcoin agora” do card da meta.
+- **Halving**: mantido “Halving em ~dias”.
+- **Total**: continua no arco da meta.
+
 ## 3.3.2 · 10/12/2026 — Histórico mais direto
 
 - **Ciclos**: seletor mostra apenas ciclos Bitcoin com empréstimo Aave; sem histórico, sem seletor.

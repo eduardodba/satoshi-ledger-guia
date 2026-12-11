@@ -64,6 +64,7 @@
     .goal-edit svg{width:11px;height:11px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
     .goal-edit:hover{opacity:1;color:var(--btc)}
 .goal-comp{margin-top:9px;padding-top:8px;border-top:1px solid var(--border);display:grid;gap:4px;font-size:10px;color:var(--muted)}.goal-comp-row{display:flex;align-items:center;justify-content:space-between;gap:8px}.goal-comp-row b{color:var(--text);font-variant-numeric:tabular-nums;font-size:10.5px}.goal-comp-row.aave b{color:var(--blue)}.goal-comp-row.aave.neg b{color:var(--red)}.goal-comp-row.total{border-top:1px dashed var(--border);padding-top:5px;margin-top:2px;color:var(--text);font-weight:700}.goal-comp-row.total b{font-size:11.5px}.goal-comp-dot{width:6px;height:6px;border-radius:2px;display:inline-block;margin-right:6px;background:var(--btc)}.goal-comp-dot.aave{background:var(--blue)}.goal-comp-sub{font-size:8.5px;color:var(--soft);padding-left:12px;margin-top:-2px}.goal-comp-alert{margin-top:2px;padding:5px 7px;border:1px solid rgba(251,100,118,.35);border-radius:7px;background:rgba(251,100,118,.08);color:var(--red);font-size:8.5px;line-height:1.35}
+.halving-row{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:10px;font-weight:600;padding:2px 0}.halving-dot{width:6px;height:6px;border-radius:50%;background:var(--btc);box-shadow:0 0 8px rgba(245,158,11,.5);flex:none}.halving-row small{font:inherit;color:inherit}
     .goal-fiat{display:block;margin-top:2px;font-size:10px;font-weight:600;color:var(--muted)}
     .goal-block{display:flex;flex-direction:column}.goal-scope{font-size:8px;color:var(--soft);text-transform:none;letter-spacing:0;font-weight:600;margin-left:3px}.goal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
     .gauge{position:relative;width:100%;max-width:280px;margin:2px auto 4px}.gauge-svg{display:block;width:100%;height:auto;overflow:visible}
@@ -1197,7 +1198,7 @@
               </div>
               <div class="goal-meta"><span class="private" id="goalRemaining">Faltam —</span></div><div class="goal-comp private" id="goalComposition"></div>
             </div>
-            <div><div class="side-divider"></div><div class="quote-row"><div><div class="eyebrow">Bitcoin agora</div><div class="price" id="btcQuote">—</div></div><small id="marketSource">Calculando halving…</small></div></div>
+            <div><div class="side-divider"></div><div class="halving-row"><span class="halving-dot"></span><small id="marketSource">Calculando halving…</small></div></div>
           </aside>
         </div>
 
@@ -2980,8 +2981,6 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     const neg=aq.raw<0;
     el.innerHTML='<div class="goal-comp-row"><span><i class="goal-comp-dot"></i>Movimentações</span><b>'+fmt(ledger)+' BTC</b></div>'+
       '<div class="goal-comp-row aave'+(neg?' neg':'')+'"><span><i class="goal-comp-dot aave"></i>Equity Aave</span><b>'+sinal(aq.raw)+fmt(aq.raw)+' BTC</b></div>'+
-      '<div class="goal-comp-sub">colateral '+fmt(aq.collateral)+' − dívida '+fmt(aq.debtBtc)+' BTC</div>'+
-      '<div class="goal-comp-row total"><span>Total na meta</span><b>'+fmt(ledger+aq.positive)+' BTC</b></div>'+
       (neg?'<div class="goal-comp-alert">Dívida maior que o colateral: equity negativo. A meta usa 0 deste saldo.</div>':'');
   }
   function renderHero(){
@@ -3033,7 +3032,6 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     }
     renderGoalGauge(goalQty,goal,goalPct,remaining);
     renderGoalComposition_(p.qty,aq);
-    $('btcQuote').textContent=money(state.data.market.btcUsd,quoteCurrency);
     $('livePrice').textContent='BTC '+money(state.data.market.btcUsd,'USD');
     $('marketSource').textContent=halvingLabel(state.data.halving);
     if($('marketSource')&&state.data.halving){
@@ -4532,6 +4530,10 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   // Só entra aqui o que muda o USO: recurso novo, funcionalidade, regra de
   // cálculo. Ajuste de cor, botão, espaçamento e afins fica no CHANGELOG.
   const NOVIDADES=[
+    {v:'3.3.3',d:'10/12',t:'Meta mais limpa',b:[
+      'Composição da meta sem subtítulo de colateral/dívida e sem linha de total.',
+      'Total fica no arco da meta; removido o preço “Bitcoin agora”.',
+      'Mantido apenas o Halving em ~dias.']},
     {v:'3.3.2',d:'10/12',t:'Histórico mais direto',b:[
       'Só aparecem ciclos Bitcoin em que houve empréstimo Aave.',
       'Modal abre imediatamente; histórico carrega em segundo plano.',
