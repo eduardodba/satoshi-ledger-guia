@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '3.5.41',
+  VERSION: '3.5.42',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -1875,6 +1875,7 @@ function settleAaveLoan(payload) {
     try { if (irpfAntes || irpfTemDados_()) rebuildIrpfSheet_(ss); } catch (eIrpf2) {
       return { success: false, message: 'Liquidação gravada, mas o IRPF falhou. Tente novamente: ' + eIrpf2.message };
     }
+    try { reconcileCash_(ss, market); } catch (eCashRec) { console.warn('Reconciliação de caixa: ' + eCashRec.message); }
     // Grava o ciclo ANTES de apagar o empréstimo. Se falhar, o empréstimo
     // continua ativo e a operação pode ser retomada; o ciclo não é perdido em
     // silêncio. A chave é determinística para o retry não duplicar.
@@ -3333,6 +3334,7 @@ function getDashboardData() {
   var cash = calculateCash_(contributions, market);
   cash.specialUsd = getSpecialCashUsd_(cash.balanceUsd);
   cash.normalUsd = Math.max(0, cash.balanceUsd - cash.specialUsd);
+  cash.audit = cashAudit_(cash);
 
   // O plano NUNCA pode derrubar o dashboard: qualquer falha vira plano inativo.
   var plan;
@@ -5322,10 +5324,10 @@ function saveContribution_(payload, rowNumber) {
     // A reserva especial é uma propriedade, não uma linha do extrato. Ao editar
     // ou excluir um aporte Especial, devolve o valor antigo antes de descontar o
     // novo; ao trocar para normal, só devolve. Sem isso, excluir não restaura.
-    var after = calculateCash_(readContributions_(ss), market);
     var specialAtual = getSpecialCashUsd_();
     var specialNovo = specialAtual + oldSpecial - (useSpecial ? Math.abs(amountUsd) : 0);
-    setSpecialCashUsd_(Math.min(Math.max(0, specialNovo), Math.max(0, cleanNumber_(after.balanceUsd))));
+    setSpecialCashUsd_(Math.max(0, specialNovo));
+    reconcileCash_(ss, market);
     if (requestId && useSpecial) {
       try {
         var pAtual = JSON.parse(reqCache.get('contrib_pending_' + requestId) || 'null');
@@ -5450,9 +5452,9 @@ function deleteContribution(row, expected) {
     var oldSpecial = oldOrigin === CONTRIBUTION_ORIGIN.CASH_SPECIAL ? Math.max(0, cleanNumber_(rowValues[2])) : 0;
     sheet.deleteRow(row);
     // Devolve ao caixa especial o que aquele aporte consumiu (se era Especial).
-    var afterDelete = calculateCash_(readContributions_(ss), market);
     var specialAtual = getSpecialCashUsd_();
-    setSpecialCashUsd_(Math.min(Math.max(0, specialAtual + oldSpecial), Math.max(0, cleanNumber_(afterDelete.balanceUsd))));
+    setSpecialCashUsd_(Math.max(0, specialAtual + oldSpecial));
+    reconcileCash_(ss, market);
 
     // Ao excluir, as linhas abaixo sobem uma posição. Os ajustes fiscais são
     // guardados por número de linha, então precisam acompanhar o deslocamento —
@@ -5702,6 +5704,36 @@ function calculateCash_(contributions, market) {
     adjustmentsUsd: adjustmentsUsd,
     usdBrl: fxNow
   };
+}
+
+function cashAudit_(cash) {
+  var sales = cleanNumber_(cash && cash.salesUsd);
+  var used = cleanNumber_(cash && cash.usedUsd);
+  var adjustments = cleanNumber_(cash && cash.adjustmentsUsd);
+  var computed = sales - used + adjustments;
+  var balance = cleanNumber_(cash && cash.balanceUsd);
+  return {
+    salesUsd: sales,
+    usedUsd: used,
+    adjustmentsUsd: adjustments,
+    computedUsd: computed,
+    diff: balance - computed,
+    specialUsd: cleanNumber_(cash && cash.specialUsd),
+    normalUsd: cleanNumber_(cash && cash.normalUsd)
+  };
+}
+
+/** Caixa sempre derivado do ledger vigente; reserva especial apenas limitada ao total. */
+function reconcileCash_(ss, market) {
+  var ledger = readContributions_(ss);
+  var cash = calculateCash_(ledger, market);
+  var total = Math.max(0, cleanNumber_(cash.balanceUsd));
+  var special = Math.min(Math.max(0, getSpecialCashUsd_(total)), total);
+  setSpecialCashUsd_(special);
+  cash.specialUsd = special;
+  cash.normalUsd = Math.max(0, total - special);
+  cash.audit = cashAudit_(cash);
+  return cash;
 }
 
 /** Endpoint: saldo atual do caixa (usado pelo dashboard). */
@@ -6311,7 +6343,7 @@ function adjustCash(payload) {
     formatContributionRow_(sheet, targetRow);
 
     // Ajuste de caixa não muda posição nem histórico; não precisa rebuild.
-    var updated = calculateCash_(readContributions_(ss), market);
+    var updated = reconcileCash_(ss, market);
     return {
       success: true,
       message: 'Caixa ajustado em ' + (deltaUsd >= 0 ? '+' : '') + formatMoney_(deltaUsd, 'USD') + '.',

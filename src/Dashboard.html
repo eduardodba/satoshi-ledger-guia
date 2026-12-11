@@ -1393,7 +1393,7 @@
   <div class="modal" id="cashModal" onclick="modalBackdrop(event,'cashModal')"><div class="modal-box" style="max-width:430px"><div class="modal-head"><h3>Ajustar caixa</h3><button class="close-btn" onclick="closeModal('cashModal')">×</button></div>
     <p class="form-help">O caixa é abastecido automaticamente pelas vendas de BTC e consumido pelos aportes marcados como “Caixa”. Use este ajuste apenas para corrigir o saldo real (ex.: você usou parte do caixa para outra finalidade). Um lançamento de ajuste será registrado no ledger.</p>
     <div class="form-grid">
-      <div class="field"><label>Saldo atual do caixa</label><input id="cashCurrent" disabled></div>
+      <div class="field"><label>Saldo atual do caixa</label><input id="cashCurrent" disabled></div><div class="field full"><div class="form-help" id="cashAudit"></div></div>
       <div class="field"><label>Moeda</label><select id="cashCurrency"><option value="USD">USD</option><option value="BRL">BRL</option></select></div>
       <div class="field full"><label>Novo saldo do caixa</label><input type="text" inputmode="decimal" autocomplete="off" id="cashTarget" placeholder="Digite o valor real do caixa"></div>
       <div class="field full"><label>Observação (opcional)</label><input id="cashNote" maxlength="50" placeholder="Ex.: saque para reforma"></div>
@@ -4792,7 +4792,15 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   // ---- Caixa: modal de ajuste ------------------------------------------------
   function openCashModal(){if(!state.data)return;const cur=state.currency==='BRL'?'BRL':'USD';$('cashCurrency').value=cur;$('cashNote').value='';updateCashModal();$('cashTarget').value='';$('cashDelta').textContent='';openModal('cashModal')}
   function cashBalanceIn(cur){const cash=state.data&&state.data.cash;const usd=cash?n(cash.balanceUsd):0;if(cur==='BRL')return usd*n(state.data.market.usdBrl);return usd}
-  function updateCashModal(){const cur=$('cashCurrency').value;$('cashCurrent').value=directMoney(cashBalanceIn(cur),cur);updateCashDelta()}
+  function updateCashModal(){
+    const cur=$('cashCurrency').value;
+    $('cashCurrent').value=directMoney(cashBalanceIn(cur),cur);
+    const a=state.data&&state.data.cash&&state.data.cash.audit;
+    if($('cashAudit'))$('cashAudit').innerHTML=a
+      ? 'Conferência: vendas '+directMoney(n(a.salesUsd),'USD')+' − usos '+directMoney(n(a.usedUsd),'USD')+' + ajustes '+directMoney(n(a.adjustmentsUsd),'USD')+' = '+directMoney(n(a.computedUsd),'USD')+' · especial '+directMoney(n(a.specialUsd),'USD')+' (interno).'
+      : '';
+    updateCashDelta();
+  }
   function updateCashDelta(){const cur=$('cashCurrency').value,target=$('cashTarget').value;const el=$('cashDelta');if(!el)return;if(String(target).trim()===''){el.textContent='';return}const p=parseNum_(target);if(!p.ok){el.textContent=p.error;return}const delta=p.value-cashBalanceIn(cur);el.textContent='Interpretado: '+directMoney(p.value,cur)+' · '+(delta>=0?'vai adicionar ':'vai remover ')+directMoney(Math.abs(delta),cur)+'.'}
   async function saveCash(){const btn=$('saveCashBtn'),target=$('cashTarget').value;if(String(target).trim()===''){toast('Informe o novo valor do caixa.','error');return}const p=parseNum_(target);if(!p.ok){toast(p.error,'error');return}const payload={targetBalance:p.value,currency:$('cashCurrency').value,note:$('cashNote').value.trim()};btn.disabled=true;btn.textContent='Salvando…';try{const res=await gas('adjustCash',payload);if(res&&res.cash){state.data.cash=res.cash;renderHero()}toast(res.message);closeModal('cashModal');refreshData(false)}catch(e){toast(e.message,'error')}finally{btn.disabled=false;btn.textContent='Salvar ajuste'}}
 

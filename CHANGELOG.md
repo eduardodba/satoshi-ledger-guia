@@ -19,6 +19,14 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.42 · 11/12/2026 — Caixa reconciliado após excluir/editar/liquidar
+
+- Excluir, editar e liquidar recalculam o caixa direto do ledger vigente.
+- Reserva especial é limitada ao caixa real e nunca fica fantasma.
+- Modal do caixa mostra a conferência: vendas − usos + ajustes = caixa.
+- Reconciliação automática também após liquidação Aave.
+- Nenhum outro cálculo alterado.
+
 ## 3.5.41 · 11/12/2026 — Caixa especial fora do fluxo mensal
 
 - Compras com caixa especial não entram mais como aporte/resgate comum do mês.
