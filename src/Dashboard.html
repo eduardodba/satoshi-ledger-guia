@@ -2354,17 +2354,18 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     if(sec)sec.classList.remove('hidden');
     const c=aaveCalc_();
     const cur=aaveCur_();
-    if(sec)sec.classList.toggle('empty',!c);
     const act=$('aaveActions');
     const hist=((state.data&&state.data.aaveHistory)||[]);
-    if(act)act.style.display=(state.investor==='all'||c||hist.length)?'flex':'none';
+    const pend=!!(state.data&&state.data.aavePending);
+    if(sec)sec.classList.toggle('empty',!c&&!hist.length&&!pend);
+    if(act)act.style.display=(state.investor==='all'||c||hist.length||pend)?'flex':'none';
     if($('aaveHistoryBtn'))$('aaveHistoryBtn').style.display='inline-flex';
     if($('aaveCancelPendingBtn'))$('aaveCancelPendingBtn').style.display=(state.data&&state.data.aavePending)?'inline-flex':'none';
     if($('aaveEditBtn'))$('aaveEditBtn').style.display=c?'inline-flex':'none';
     if($('aavePayBtn'))$('aavePayBtn').style.display=c?'inline-flex':'none';
     if(!c){
       if(state.investor!=='all'){
-        if(hist.length){
+        if(hist.length||pend){
           if(sec)sec.classList.remove('hidden');
           if(act)act.style.display='flex';
           el.innerHTML='';
@@ -2825,7 +2826,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   }
   function renderAaveHistory(){
     const box=$('aaveHistoryBody'); if(!box)return;
-    const todos=((state.data&&state.data.aaveHistory)||[]).slice();
+    const todos=((state.data&&state.data.aaveHistory)||[]).filter(function(h){return state.investor==='all'||h.investor===state.investor;});
     const usados=AAVE_HISTORY_CYCLES.filter(function(c){
       return todos.some(function(h){
         const d=(h.abertoEm||h.liquidadoEm||'');
@@ -4588,6 +4589,11 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   // Só entra aqui o que muda o USO: recurso novo, funcionalidade, regra de
   // cálculo. Ajuste de cor, botão, espaçamento e afins fica no CHANGELOG.
   const NOVIDADES=[
+    {v:'3.4.9',d:'11/12',t:'Atomicidade e bordas da Aave',b:[
+      'Parcial: pendente antes de qualquer mutação, retry por id e cancelamento com restauração.',
+      'Pendente parcial bloqueia total/editar/remover; cancelar rebuilda e valida hash.',
+      'Histórico filtrado e cabeçalho acessível; cycleId único; supply PM da data.',
+      'Fiscal oculto, email mês antigo, weekly/Telegram e DCA de venda alinhados.']},
     {v:'3.4.8',d:'11/12',t:'Bateria Aave fechada',b:[
       'Pendente parcial cancelável; histórico por investidor e sem NaN.',
       'Parcial reduz lotes/par supply; restauração e total sem duplicar.',

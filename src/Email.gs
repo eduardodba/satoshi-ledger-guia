@@ -182,7 +182,7 @@ function dadosDoMes_(mes) {
   var aave = null, aaveEquityBtc = 0;
   try {
     var loan = getAaveLoan_();
-    if (loan && Number(loan.debtUsd) > 0 && Number(loan.collateralBtc) > 0) {
+    if (loan && String(loan.openedAt || '').slice(0, 7) <= mes && Number(loan.debtUsd) > 0 && Number(loan.collateralBtc) > 0) {
       var preco = Number(ultimo.btcPrice) || 0, Thr = Number(loan.liqThreshold) || 85;
       var col = Number(loan.collateralBtc) || 0, debt = Number(loan.debtUsd) || 0;
       var debtFech = aaveDebtNoFechamento_(ultimo.date);
@@ -352,8 +352,8 @@ function textoTelegramMensal_(d) {
   t.push('');
   t.push('📥 Aportes: <b>' + brl_(d.aportesBrl, 0) + '</b> (' + d.aportesN + ' compra' + (d.aportesN === 1 ? '' : 's') + ')');
   if (!d.resgatesN) t.push('📤 Vendas: <b>nenhuma</b> · isenção de R$ 35.000 intacta');
-  else if ((d.vendidoSemAaveBrl || 0) > 35000) { t.push('📤 Vendas: <b>' + brl_(d.vendidoSemAaveBrl, 0) + '</b> · acima da isenção'); t.push('Excedeu em R$ ' + numero_(d.excessoSemAaveBrl, 0) + '.'); }
-  else { t.push('📤 Vendas: <b>' + brl_((d.vendidoSemAaveBrl || 0), 0) + '</b> · dentro da isenção'); t.push('Ainda podia vender R$ ' + numero_((d.restanteSemAaveBrl || 0), 0) + ' no mês.'); }
+  else if (d.vendidoBrl > 35000) { t.push('📤 Vendas: <b>' + brl_(d.vendidoBrl, 0) + '</b> · acima da isenção'); t.push('Excedeu em R$ ' + numero_(d.excessoBrl, 0) + '.'); }
+  else { t.push('📤 Vendas: <b>' + brl_(d.vendidoBrl, 0) + '</b> · dentro da isenção'); t.push('Ainda podia vender R$ ' + numero_(d.restanteBrl, 0) + ' no mês.'); }
   t.push('₿ Bitcoin: <b>' + pct_(d.btcBrlVar, 1) + '</b> · carteira ' + pp_(d.retornoBrl - d.btcBrlVar, 1) + ' vs BTC');
   if (d.dca && d.dca.ativo) {
     t.push('');

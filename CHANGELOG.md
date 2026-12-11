@@ -19,6 +19,14 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.4.9 · 11/12/2026 — Atomicidade e bordas
+
+- Pendente antes de mutar; retry por requestId; cancelar restaura par supply e rebuilda.
+- Pendente parcial bloqueia total/editar/remover; hash impede bloco errado.
+- Histórico filtrado por investidor; cycleId com chave única.
+- Supply PM da data; fiscal oculto bloqueado; email mês antigo; DCA de venda sem supply.
+- Testes locais: parciais, cancelamento, restauração, supply, DCA, email, IRPF.
+
 ## 3.4.8 · 11/12/2026 — Bateria Aave fechada
 
 - Pendente parcial cancelável e retry sem duplicar.
