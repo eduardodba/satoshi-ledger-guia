@@ -621,7 +621,7 @@
     .dca-help-tg{margin-top:8px;padding-top:14px;border-top:1px solid var(--border)}.dca-help-tg strong{display:block;color:var(--text);font-size:13px;margin-bottom:8px}.dca-help-tg ul{margin:0 0 10px;padding-left:18px;font-size:11.5px;line-height:1.55;color:var(--muted)}.dca-help-tg li{margin-bottom:6px}.dca-help-tg b{color:var(--text)}
     .dca-scale-head{color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.6px;font-weight:750;margin-bottom:10px}.dca-band{display:flex;justify-content:space-between;align-items:center;padding:9px 11px;border-radius:8px;font-size:11px;color:var(--muted)}.dca-band strong{color:var(--text);font-weight:750}.dca-band.active{background:color-mix(in srgb,var(--btc) 12%,transparent)}.dca-band.active span,.dca-band.active strong{color:var(--btc);font-weight:800}.dca-scale-foot{margin-top:10px;font-size:9px;color:var(--soft);line-height:1.5}
     @media(max-width:820px){.dca-trio{grid-template-columns:1fr}.dca-tcard{min-height:auto}}
-    .table-card{padding:0;overflow:hidden}.table-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:16px 18px;border-bottom:1px solid var(--border)}.table-toolbar-actions{display:flex;align-items:center;gap:10px}.table-scroll{overflow:auto;max-height:470px}.data-table{width:100%;border-collapse:collapse;font-size:10px}.data-table th{position:sticky;top:0;z-index:2;background:var(--surface);color:var(--muted);font-size:8px;text-transform:uppercase;letter-spacing:.65px;text-align:left;padding:11px 14px;border-bottom:1px solid var(--border)}.data-table td{padding:11px 14px;border-bottom:1px solid var(--border);white-space:nowrap}.data-table tbody tr:hover{background:var(--surface-2)}.align-right{text-align:right!important}.data-table .fx-cell,.data-table .fx-head{font-variant-numeric:tabular-nums;color:var(--muted);font-size:9.5px;letter-spacing:-.1px}.data-table .fx-head{font-size:7.5px}@media(min-width:1100px){.data-table th,.data-table td{padding-left:10px;padding-right:10px}}.mv-fx{color:var(--soft);font-weight:600;margin-left:4px;font-size:10px}.trade-badge{padding:4px 7px;border-radius:7px;font-size:8px;font-weight:800;text-transform:uppercase;display:inline-flex;align-items:center;gap:4px}
+    .table-card{padding:0;overflow:hidden}.table-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:16px 18px;border-bottom:1px solid var(--border)}.table-toolbar-actions{display:flex;align-items:center;gap:10px}.table-scroll{overflow:auto;max-height:470px}.data-table{width:100%;border-collapse:collapse;font-size:10px}.data-table th{position:sticky;top:0;z-index:2;background:var(--surface);color:var(--muted);font-size:8px;text-transform:uppercase;letter-spacing:.65px;text-align:left;padding:11px 14px;border-bottom:1px solid var(--border)}.data-table td{padding:11px 14px;border-bottom:1px solid var(--border);white-space:nowrap}.data-table tbody tr:hover{background:var(--surface-2)}.align-right{text-align:right!important}.data-table .fx-cell,.data-table .fx-head{font-variant-numeric:tabular-nums;color:var(--muted);font-size:9.5px;letter-spacing:-.1px}.data-table .fx-head{font-size:7.5px}@media(min-width:1100px){.data-table th,.data-table td{padding-left:10px;padding-right:10px}}.mv-fx{color:var(--soft);font-weight:600;margin-left:4px;font-size:10px}.trade-note{display:block;margin-top:3px;font-size:8px;line-height:1.3;color:var(--muted);white-space:normal;max-width:260px}.privacy .trade-note{filter:blur(8px);-webkit-filter:blur(8px);pointer-events:none;user-select:none}.trade-badge{padding:4px 7px;border-radius:7px;font-size:8px;font-weight:800;text-transform:uppercase;display:inline-flex;align-items:center;gap:4px}
     .tb-ico{width:11px;height:11px;flex:none;display:block}
     .mv-op{display:inline-flex;align-items:center;gap:6px}
     .mv-op .tb-ico{width:20px;height:20px}.buy{background:color-mix(in srgb,var(--green) 12%,transparent);color:var(--green)}.sell{background:color-mix(in srgb,var(--red) 12%,transparent);color:var(--red)}.row-actions{display:flex;justify-content:flex-end;gap:3px}.mini-btn{border:0;background:transparent;color:var(--muted);width:26px;height:26px;border-radius:7px;cursor:pointer;display:grid;place-items:center}.mini-btn svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.mini-btn:hover,.mini-btn:focus-visible{background:var(--surface-3);color:var(--text)}.mini-btn.delete-btn:hover,.mini-btn.delete-btn:focus-visible{background:color-mix(in srgb,var(--red) 12%,transparent);color:var(--red)}.empty{padding:34px;text-align:center;color:var(--muted);font-size:11px}
@@ -1369,7 +1369,7 @@
     <div class="modal-actions"><button class="soft-btn" onclick="closeModal('cashModal')">Cancelar</button><button class="primary-btn" id="saveCashBtn" onclick="saveCash()">Salvar ajuste</button></div></div></div>
 
   <div class="modal" id="coinModal" onclick="modalBackdrop(event,'coinModal')"><div class="modal-box" style="max-width:450px"><div class="modal-head"><h3>Ajustar quantidade de BTC</h3><button class="close-btn" onclick="closeModal('coinModal')">×</button></div>
-    <p class="form-help" style="margin:0 0 16px">Use quando alguns sats se perdem em taxas de transferência (ou sobra poeira) e a posição do ledger diverge do saldo real da carteira. O ajuste <b>não mexe no caixa nem no custo investido</b> — só na quantidade e, por consequência, no preço médio.</p>
+    <p class="form-help" style="margin:0 0 16px">Use quando alguns sats se perdem em taxas de transferência (ou sobra poeira) e a posição do ledger diverge do saldo real da carteira. O ajuste <b>não mexe no caixa</b>. O preço médio é mantido e o custo investido acompanha a quantidade; o lançamento fica no histórico com motivo e efeito.</p>
     <div class="form-grid">
       <div class="field"><label>Posição atual no ledger</label><input id="coinCurrent" disabled></div>
       <div class="field"><label>Preço médio atual</label><input id="coinAvg" disabled></div>
@@ -4450,7 +4450,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
       }
       if(coin){
         const delta=n(t.quantity),pos=delta>=0;
-        return`<tr><td>${fmtDate(t.date)}</td><td class="private">${esc(t.investor)}</td><td><span class="trade-badge adjust">Ajuste BTC</span></td><td class="align-right">—</td><td class="align-right">—</td><td class="align-right fx-cell">—</td><td class="align-right private ${pos?'positive':'negative'}">${pos?'+':''}${delta.toFixed(8)}</td><td class="align-right">—</td><td>${acoes(t,true)}</td></tr>`;
+        return`<tr><td>${fmtDate(t.date)}</td><td class="private">${esc(t.investor)}</td><td><span class="trade-badge adjust">Ajuste BTC</span>${t.note?'<span class="trade-note">'+esc(t.note)+'</span>':''}</td><td class="align-right">—</td><td class="align-right">—</td><td class="align-right fx-cell">—</td><td class="align-right private ${pos?'positive':'negative'}">${pos?'+':''}${delta.toFixed(8)}</td><td class="align-right">—</td><td>${acoes(t,true)}</td></tr>`;
       }
       if(adj){
         const pos=n(t.amountUsd)>=0;
@@ -4479,7 +4479,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
       if(coin){
         const delta=n(t.quantity),pos=delta>=0;
         return`<div class="mv-row"><div class="mv-top"><span class="mv-date">${fmtDate(t.date)}</span><span class="trade-badge adjust">Ajuste BTC</span><span class="mv-var ${pos?'positive':'negative'}">${pos?'+':'−'}${qtdCurta(delta)} BTC</span></div>
-          <div class="mv-sub"><span>${esc(t.investor)} <i>·</i> — USD</span><span class="mv-acts">${acoes(t,true)}</span></div></div>`;
+          <div class="mv-sub"><span>${esc(t.investor)} <i>·</i> — USD</span><span class="mv-acts">${acoes(t,true)}</span></div>${t.note?'<div class="trade-note">'+esc(t.note)+'</div>':''}</div>`;
       }
       if(adj){
         const pos=n(t.amountUsd)>=0;
@@ -4671,8 +4671,10 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     const alvo=Math.max(0,n(raw)),delta=alvo-p.qty;
     if(Math.abs(delta)<1e-8){el.textContent='A quantidade já é essa.';return}
     const sats=Math.round(Math.abs(delta)*1e8).toLocaleString('pt-BR');
-    const novoPm=(p.qty+delta)>0?p.cost/(p.qty+delta):0;
-    el.textContent=(delta>0?'Vai adicionar ':'Vai remover ')+Math.abs(delta).toFixed(8)+' BTC ('+sats+' sats) · novo preço médio '+money(novoPm,'USD')+'.';
+    const novoPm=p.avg;
+    const custoDepois=novoPm*(p.qty+delta);
+    const deltaCusto=custoDepois-p.cost;
+    el.textContent=(delta>0?'Vai adicionar ':'Vai remover ')+Math.abs(delta).toFixed(8)+' BTC ('+sats+' sats) · PM mantido '+money(novoPm,'USD')+' · custo '+(deltaCusto>=0?'+':'-')+money(Math.abs(deltaCusto),'USD')+'.';
   }
   async function saveCoin(){
     const btn=$('saveCoinBtn'),alvo=$('coinTarget').value;

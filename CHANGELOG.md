@@ -19,6 +19,13 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.35 · 11/12/2026 — Ajuste de BTC auditável
+
+- Ajuste de BTC grava motivo e efeito em coluna "Observação" nos Aportes.
+- Histórico mostra o motivo e o efeito no PM/custo.
+- Preview do modal corrigido: PM mantido e custo explícito.
+- Nenhum cálculo da carteira alterado.
+
 ## 3.5.34 · 11/12/2026 — Ajustes finais do Aave
 
 - P&L com a % ao lado do valor e sem a linha “sobre o custo”.
