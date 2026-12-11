@@ -3357,8 +3357,10 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     // Trilha de métricas: Aportado · Lucro · Preço médio · Caixa.
     const cashUsd=cashUsdHero;
     const editSvg='<svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg>';
-    const saleMonths=(state.view&&state.view.transactions||[]).filter(t=>!isAdjustment(t)&&!isCoinAdjustment(t)&&!isAaveOrigin(normOrigin(t.origin))&&(n(t.amountUsd)<0||n(t.quantity)<0)).map(t=>String(t.date).slice(0,7)).sort();
-    const taxMonth=saleMonths.length?saleMonths[saleMonths.length-1]:todayIso().slice(0,7);
+    // O medidor do topo é SEMPRE do mês atual. O alerta de uma venda antiga
+    // não pode ficar fixo no dashboard. A validação antes de salvar continua
+    // usando o mês da data da venda no formulário.
+    const taxMonth=todayIso().slice(0,7);
     const tax=calcSalesTax(taxMonth);
     const metrics=[
       {label:'Aportado',value:money(p.gross),cls:''},

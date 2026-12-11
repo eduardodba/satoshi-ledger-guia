@@ -19,6 +19,13 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.56 · 11/12/2026 — Medidor fiscal volta ao mês atual
+
+- Alerta e medidor de vendas do topo usam o mês atual.
+- Venda antiga (ex.: janeiro) não fica mais fixa como alerta no dashboard.
+- A validação antes de salvar continua usando o mês da data da venda.
+- Nenhum outro cálculo alterado.
+
 ## 3.5.55 · 11/12/2026 — Fiscal e privacidade: pontos menores
 
 - Prévia fiscal recalcula com data/câmbio/valor e limpa quando inválida.
