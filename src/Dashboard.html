@@ -1529,7 +1529,7 @@
   function chartColors(){const light=state.theme==='light';return{grid:light?'rgba(100,116,139,.12)':'rgba(148,163,184,.09)',text:light?'#64748b':'#8c96a8',tooltip:light?'#fff':'#171c27',tooltipText:light?'#111827':'#f8fafc'}}
   function destroyChart(name){if(state.charts[name]){state.charts[name].destroy();delete state.charts[name]}}
 
-  function calculatePosition(transactions,currentPrice){let qty=0,cost=0,costBrl=0,gross=0,withdrawn=0,realized=0,buys=0,firstDate=null,lastDate=null;[...transactions].sort((a,b)=>a.date.localeCompare(b.date)||a.row-b.row).forEach(t=>{if(isAdjustment(t))return;if(isCoinAdjustment(t)){const pm=qty>0?cost/qty:0,pmBrl=qty>0?costBrl/qty:0;qty=Math.max(0,qty+n(t.quantity));cost=pm*qty;costBrl=pmBrl*qty;if(t.date){if(!firstDate)firstDate=t.date;lastDate=t.date}return}let q=n(t.quantity),amount=n(t.amountUsd),fx=(n(t.priceBrl)&&n(t.priceUsd))?n(t.priceBrl)/n(t.priceUsd):0;if(t.date){if(!firstDate)firstDate=t.date;lastDate=t.date}if(q>0&&amount>0){qty+=q;cost+=amount;costBrl+=fx?amount*fx:0;gross+=amount;buys++}else if(q<0||amount<0){let sold=Math.min(Math.abs(q),Math.max(0,qty)),proceeds=Math.abs(amount),avg=qty>0?cost/qty:0,avgBrl=qty>0?costBrl/qty:0,removed=avg*sold,removedBrl=avgBrl*sold;realized+=proceeds-removed;withdrawn+=proceeds;qty=Math.max(0,qty-sold);cost=Math.max(0,cost-removed);costBrl=Math.max(0,costBrl-removedBrl)}});let value=qty*currentPrice,unreal=value-cost;return{qty,cost,costBrl,gross,withdrawn,realized,value,unreal,totalPnl:realized+unreal,avg:qty?cost/qty:0,avgBrl:qty?costBrl/qty:0,unrealPct:cost?unreal/cost*100:0,net:gross-withdrawn,buys,firstDate,lastDate}}
+  function calculatePosition(transactions,currentPrice){let qty=0,cost=0,costBrl=0,gross=0,withdrawn=0,realized=0,buys=0,firstDate=null,lastDate=null;[...transactions].sort((a,b)=>a.date.localeCompare(b.date)||a.row-b.row).forEach(t=>{if(isAdjustment(t))return;if(normOrigin(t.origin)==='Aave parcial')return;if(isCoinAdjustment(t)){const pm=qty>0?cost/qty:0,pmBrl=qty>0?costBrl/qty:0;qty=Math.max(0,qty+n(t.quantity));cost=pm*qty;costBrl=pmBrl*qty;if(t.date){if(!firstDate)firstDate=t.date;lastDate=t.date}return}let q=n(t.quantity),amount=n(t.amountUsd),fx=(n(t.priceBrl)&&n(t.priceUsd))?n(t.priceBrl)/n(t.priceUsd):0;if(t.date){if(!firstDate)firstDate=t.date;lastDate=t.date}if(q>0&&amount>0){qty+=q;cost+=amount;costBrl+=fx?amount*fx:0;gross+=amount;buys++}else if(q<0||amount<0){let sold=Math.min(Math.abs(q),Math.max(0,qty)),proceeds=Math.abs(amount),avg=qty>0?cost/qty:0,avgBrl=qty>0?costBrl/qty:0,removed=avg*sold,removedBrl=avgBrl*sold;realized+=proceeds-removed;withdrawn+=proceeds;qty=Math.max(0,qty-sold);cost=Math.max(0,cost-removed);costBrl=Math.max(0,costBrl-removedBrl)}});let value=qty*currentPrice,unreal=value-cost;return{qty,cost,costBrl,gross,withdrawn,realized,value,unreal,totalPnl:realized+unreal,avg:qty?cost/qty:0,avgBrl:qty?costBrl/qty:0,unrealPct:cost?unreal/cost*100:0,net:gross-withdrawn,buys,firstDate,lastDate}}
 
   function buildInvestorHistory(daily,transactions){return daily.map(d=>{const tx=transactions.filter(t=>t.date<=d.date),pos=calculatePosition(tx,n(d.btcPrice)),fx=n(d.balanceUsd)>0?n(d.balanceBrl)/n(d.balanceUsd):state.data.market.usdBrl;return{...d,balanceUsd:pos.value,balanceBrl:pos.value*fx,quantityBtc:pos.qty,averagePrice:pos.avg,costBasis:pos.cost}})}
   function filterPeriod(rows){if(state.period==='custom'){if(!state.rangeStart||!state.rangeEnd)return rows;const from=parseDate(state.rangeStart),to=parseDate(state.rangeEnd);return rows.filter(r=>{const d=parseDate(r.date);return d>=from&&d<=to})}if(state.period==='all')return rows;const cutoff=new Date();cutoff.setDate(cutoff.getDate()-Number(state.period));return rows.filter(r=>parseDate(r.date)>=cutoff)}
@@ -1550,8 +1550,8 @@
     return Object.keys(groups).sort().map(month=>{
       const rows=groups[month].sort((a,b)=>a.date.localeCompare(b.date));
       const first=rows[0],last=rows.at(-1);
-      const flows=tx.filter(t=>t.date.slice(0,7)===month&&!isAdjustment(t)&&!isCoinAdjustment(t));
-      const initialFlows=tx.filter(t=>t.date<=first.date&&!isAdjustment(t)&&!isCoinAdjustment(t)).reduce((s,t)=>s+n(t.amountUsd),0);
+      const flows=tx.filter(t=>t.date.slice(0,7)===month&&!isAdjustment(t)&&!isCoinAdjustment(t)&&normOrigin(t.origin)!=='Aave parcial');
+      const initialFlows=tx.filter(t=>t.date<=first.date&&!isAdjustment(t)&&!isCoinAdjustment(t)&&normOrigin(t.origin)!=='Aave parcial').reduce((s,t)=>s+n(t.amountUsd),0);
       const start=previous===null?Math.max(0,n(first.balanceUsd)-initialFlows):previous;
       const net=flows.reduce((s,t)=>s+n(t.amountUsd),0);
       const buys=flows.filter(t=>n(t.amountUsd)>0).reduce((s,t)=>s+n(t.amountUsd),0);
@@ -1579,7 +1579,7 @@
     // Projeção da meta no ritmo atual de acúmulo de BTC.
     const goalBtc=nextGoal(p.qty),remainingBtc=Math.max(0,goalBtc-p.qty),monthsToGoal=btcPerMonth>0?remainingBtc/btcPerMonth:null;
     return{vol,maxDd:maxDd*100,currentDd:currentDd*100,xirr,winRate:winMonths.length?wins/winMonths.length*100:0,best:winMonths.length?Math.max(...winMonths.map(m=>m.ret)):0,worst:winMonths.length?Math.min(...winMonths.map(m=>m.ret)):0,roi,multiple,holdingDays,holdingMonths,avgBuy,monthlyPace,btcPerMonth,sharpe,goalBtc,remainingBtc,monthsToGoal}}
-  function calculateXirr(tx,ending){const flowTx=(tx||[]).filter(t=>!isAdjustment(t));if(!flowTx.length||ending<=0)return null;const flows=flowTx.map(t=>({date:parseDate(t.date),value:-n(t.amountUsd)}));flows.push({date:new Date(),value:ending});const start=flows[0].date;const npv=r=>flows.reduce((s,f)=>s+f.value/Math.pow(1+r,(f.date-start)/31557600000),0);let lo=-.9999,hi=10,flo=npv(lo),fhi=npv(hi);if(flo*fhi>0)return null;for(let i=0;i<100;i++){let mid=(lo+hi)/2,fm=npv(mid);if(Math.abs(fm)<.0001)return mid*100;if(flo*fm<=0){hi=mid;fhi=fm}else{lo=mid;flo=fm}}return((lo+hi)/2)*100}
+  function calculateXirr(tx,ending){const flowTx=(tx||[]).filter(t=>!isAdjustment(t)&&normOrigin(t.origin)!=='Aave parcial');if(!flowTx.length||ending<=0)return null;const flows=flowTx.map(t=>({date:parseDate(t.date),value:-n(t.amountUsd)}));flows.push({date:new Date(),value:ending});const start=flows[0].date;const npv=r=>flows.reduce((s,f)=>s+f.value/Math.pow(1+r,(f.date-start)/31557600000),0);let lo=-.9999,hi=10,flo=npv(lo),fhi=npv(hi);if(flo*fhi>0)return null;for(let i=0;i<100;i++){let mid=(lo+hi)/2,fm=npv(mid);if(Math.abs(fm)<.0001)return mid*100;if(flo*fm<=0){hi=mid;fhi=fm}else{lo=mid;flo=fm}}return((lo+hi)/2)*100}
 
   // Meta dinâmica: próximo múltiplo de 0,5 BTC acima da posição. Ao bater a meta, sobe +0,5.
   // Uma meta manual (state.goalBtc) tem prioridade sobre a automática.
@@ -2810,7 +2810,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   async function migrarParciaisAntigas(){
     try{
       const prev=await gas('migrarParciaisAave',{confirm:false});
-      if(!prev||!prev.matches){toast(prev&&prev.message?prev.message:'Nenhum par antigo encontrado.');return}
+      if(!prev||(!prev.matches&&!prev.historyZero)){toast(prev&&prev.message?prev.message:'Nenhum par antigo encontrado.');return}
       const ok=confirm(prev.message+'\n\nA migração reclassifica compra+venda para "Aave parcial" e corrige o PM. Confirmar?');
       if(!ok)return;
       const res=await gas('migrarParciaisAave',{confirm:true});
@@ -2879,7 +2879,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
         td('ROI',n(h.roi).toFixed(1).replace('.',',')+'%',lucro)+
       '</tr>';
     }).join('');
-    var fiscal = todos.filter(function(h){return h.tipo==='Parcial';});
+    var fiscal = list.filter(function(h){return h.tipo==='Parcial';});
     var fiscalHtml='';
     if(fiscal.length){
       var frows=fiscal.slice().sort(function(a,b){return String(b.liquidadoEm).localeCompare(String(a.liquidadoEm));}).map(function(h){
@@ -3389,6 +3389,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     const mkt=n(state.data&&state.data.market&&state.data.market.usdBrl)||1;
     tx.forEach(t=>{
       if(isAdjustment(t))return;
+      if(normOrigin(t.origin)==='Aave parcial')return;
       const q=n(t.quantity),amount=n(t.amountUsd);
       if(isCoinAdjustment(t)){
         const avg=qty>0?cost/qty:0;
@@ -4623,6 +4624,11 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   // Só entra aqui o que muda o USO: recurso novo, funcionalidade, regra de
   // cálculo. Ajuste de cor, botão, espaçamento e afins fica no CHANGELOG.
   const NOVIDADES=[
+    {v:'3.5.4',d:'11/12',t:'Opção A na tela e no histórico',b:[
+      'Tela ignora Aave parcial em posição/PM/realizado/meta/mensal/XIRR/isenção.',
+      'Caixa, DCA e plano de venda sem a parcial.',
+      'Migração corrige histórico zerado e preview usa o mesmo PM da tela.',
+      'Retry parcial antes da dívida, total no dia seguinte e bloqueio server da parcial.']},
     {v:'3.5.3',d:'11/12',t:'Opção A — migração + fiscal Aave',b:[
       'Botão "Migrar parciais antigas" com preview de quantidade/PM.',
       'Relatório Fiscal Aave separado no Histórico (pago, BTC vendido, custo, lucro, ROI).',

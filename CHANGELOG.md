@@ -19,6 +19,14 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.4 · 11/12/2026 — Opção A completa
+
+- Cliente ignora `Aave parcial` em posição, PM, realizado, meta, mensal, XIRR, isenção, DCA e plano de venda.
+- Migração corrige histórico zerado e preview alinhado à tela.
+- Histórico parcial cumulativo; fiscal Aave com filtro de ciclo.
+- Retry parcial acima da dívida restante, retry total no dia seguinte e bloqueio server da parcial.
+- Testes locais ampliados.
+
 ## 3.5.3 · 11/12/2026 — Opção A
 
 - Migração assistida de parciais antigas (preview + confirmação).
