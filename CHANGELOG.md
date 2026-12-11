@@ -19,6 +19,13 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.50 · 11/12/2026 — DCA do ciclo atual nunca fica vazio
+
+- Ciclo atual sem aportes mostra o painel completo zerado.
+- Valor, origem, alvo, semana, gráfico, régua e caixa especial permanecem visíveis.
+- Após recarregar, trocar tema e alternar 2024 → 2028, o painel continua completo.
+- Nenhum outro cálculo alterado.
+
 ## 3.5.49 · 11/12/2026 — Aporte retroativo em ordem
 
 - Posição e caixa sempre ordenados pela data antes de calcular.
