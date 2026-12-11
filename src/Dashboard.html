@@ -1507,7 +1507,8 @@
   function parseDate(s){return new Date(String(s).slice(0,10)+'T12:00:00')}
   function fmtDate(s){return parseDate(s).toLocaleDateString('pt-BR')}
   // Origem do aporte (coluna H): 'Novo' | 'Caixa' | 'Ajuste'. Vazio => 'Novo'.
-  function normOrigin(o){const s=String(o||'').trim().toLowerCase();if(s==='especial'||s==='special')return'Especial';if(s==='caixa'||s==='cash')return'Caixa';if(s==='ajuste btc'||s==='ajuste moeda'||s==='ajuste de moedas'||s==='ajuste sats'||s==='coin'||s==='sats')return'Ajuste BTC';if(s==='ajuste'||s==='adjustment')return'Ajuste';if(s==='liquidacao aave'||s==='liquidação aave'||s==='aave settlement')return'Liquidacao Aave';return'Novo'}
+  function normOrigin(o){const s=String(o||'').trim().toLowerCase();if(s==='especial'||s==='special')return'Especial';if(s==='caixa'||s==='cash')return'Caixa';if(s==='ajuste btc'||s==='ajuste moeda'||s==='ajuste de moedas'||s==='ajuste sats'||s==='coin'||s==='sats')return'Ajuste BTC';if(s==='ajuste'||s==='adjustment')return'Ajuste';if(s==='liquidacao aave'||s==='liquidação aave'||s==='aave settlement')return'Liquidacao Aave';if(s==='aave parcial'||s==='parcial aave'||s==='liquidacao aave parcial'||s==='liquidação aave parcial')return'Aave parcial';return'Novo'}
+  function isAaveOrigin(o){return o==='Liquidacao Aave'||o==='Aave parcial'}
   function isNewOrigin(o){return normOrigin(o)==='Novo'}
   function isAdjustment(t){return normOrigin(t&&t.origin)==='Ajuste'||t&&t.isAdjustment===true||t&&t.isSupplyIn===true}
   function isCoinAdjustment(t){return normOrigin(t&&t.origin)==='Ajuste BTC'||t&&t.isCoinAdjustment===true||t&&t.isSupplyOut===true}
@@ -1614,7 +1615,7 @@
     // 'Caixa') e linhas de ajuste ('Ajuste') entram em posição/PM/ROI, mas não no DCA.
     // Todas as origens de compra entram no ciclo (Novo, Caixa e Especial): o PM e o
     // valor atual do ciclo refletem todo o BTC comprado no período, não só o dinheiro novo.
-    const buys=(view.transactions||[]).filter(t=>!isAdjustment(t)&&!isCoinAdjustment(t)&&normOrigin(t.origin)!=='Liquidacao Aave'&&n(t.amountUsd)>0&&n(t.quantity)>0).map(t=>({date:parseDate(t.date),iso:String(t.date).slice(0,10),amountUsd:n(t.amountUsd),quantity:n(t.quantity),priceUsd:n(t.priceUsd),origem:normOrigin(t.origin)})).sort((a,b)=>a.date-b.date);
+    const buys=(view.transactions||[]).filter(t=>!isAdjustment(t)&&!isCoinAdjustment(t)&&!isAaveOrigin(normOrigin(t.origin))&&n(t.amountUsd)>0&&n(t.quantity)>0).map(t=>({date:parseDate(t.date),iso:String(t.date).slice(0,10),amountUsd:n(t.amountUsd),quantity:n(t.quantity),priceUsd:n(t.priceUsd),origem:normOrigin(t.origin)})).sort((a,b)=>a.date-b.date);
     if(buys.length<2)return{active:false,reason:'insufficient'};
 
     // O ciclo corrente é o bloco final de aportes contínuos: começa no primeiro
@@ -1640,7 +1641,7 @@
     // entrando no PM, no valor aportado e no gráfico do ciclo.
     let cicloEncerradoEm='';
     const vendas=(view.transactions||[])
-      .filter(t=>!isAdjustment(t)&&!isCoinAdjustment(t)&&normOrigin(t.origin)!=='Liquidacao Aave'&&n(t.amountUsd)<0&&n(t.quantity)<0)
+      .filter(t=>!isAdjustment(t)&&!isCoinAdjustment(t)&&!isAaveOrigin(normOrigin(t.origin))&&n(t.amountUsd)<0&&n(t.quantity)<0)
       .map(t=>String(t.date).slice(0,10)).sort();
     const primeiraVenda=vendas.filter(d=>parseDate(d)>=cycleBuys[0].date)[0];
     if(primeiraVenda){
@@ -2077,7 +2078,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
       const origin=normOrigin(t.origin);
       const badge=t.fiscalOnly
         ? '<span class="trade-badge buy">Compra</span><span class="origin-badge fiscal">Fiscal</span>'
-        : (buy?'<span class="trade-badge buy">Compra</span><span class="origin-badge '+(origin==='Caixa'?'cash':origin==='Especial'?'esp':origin==='Liquidacao Aave'?'aave':'new')+'">'+(origin==='Caixa'?'Caixa':origin==='Especial'?'Especial':origin==='Liquidacao Aave'?'Aave':'Novo')+'</span>'
+        : (buy?'<span class="trade-badge buy">Compra</span><span class="origin-badge '+(origin==='Caixa'?'cash':origin==='Especial'?'esp':isAaveOrigin(origin)?'aave':'new')+'">'+(origin==='Caixa'?'Caixa':origin==='Especial'?'Especial':isAaveOrigin(origin)?'Aave':'Novo')+'</span>'
               :'<span class="trade-badge sell">Venda</span>');
       return '<tr><td class="bi">'+BANDIT_ICON+'</td>'+
         '<td class="dt">'+fmtDate(t.date)+(t.fiscalOnly?'<span class="bp-tagmob">Fiscal</span>':(t.overridden?' <span class="bp-dot" title="Com ajuste fiscal"></span>':''))+'</td>'+
@@ -3130,7 +3131,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     (state.data&&state.data.contributions||[]).forEach(function(t){
       if(!t||t.date>date)return;
       if(isCoinAdjustment(t))return;
-      if(normOrigin(t.origin)==='Liquidacao Aave')return;
+      if(isAaveOrigin(normOrigin(t.origin)))return;
       const amount=n(t.amountUsd);
       if(isAdjustment(t))usd+=amount;
       else if(amount<0)usd+=Math.abs(amount);
@@ -3146,7 +3147,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     return (h||[]).map(function(d){
       while(p<tx.length&&tx[p].date<=d.date){
         const t=tx[p++];
-        if(isCoinAdjustment(t)||normOrigin(t.origin)==='Liquidacao Aave')continue;
+        if(isCoinAdjustment(t)||isAaveOrigin(normOrigin(t.origin)))continue;
         const amount=n(t.amountUsd);
         if(isAdjustment(t))cash+=amount;
         else if(amount<0)cash+=Math.abs(amount);
@@ -3373,7 +3374,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
           const brl=proceeds*fx;
           salesBrl+=brl;realizedBrl+=(proceeds-removed)*fx;count++;
           if(t.irpf)irpfBrl+=brl;
-          if(normOrigin(t.origin)==='Liquidacao Aave')aaveBrl+=brl;
+          if(isAaveOrigin(normOrigin(t.origin)))aaveBrl+=brl;
         }
         qty=Math.max(0,qty-sold);cost=Math.max(0,cost-removed);
       }
@@ -3682,7 +3683,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     const h=state.data&&state.data.halving;
     if(h&&h.targetDate){const d=new Date(h.targetDate);if(!isNaN(d.getTime())){const y=d.getFullYear();known[y]=toIsoDateLocal_(d)}}
     const today=todayIso();
-    const all=(state.data&&state.data.contributions||[]).filter(t=>!isAdjustment(t)&&!isCoinAdjustment(t)&&normOrigin(t.origin)!=='Liquidacao Aave'&&(state.investor==='all'||t.investor===state.investor));
+    const all=(state.data&&state.data.contributions||[]).filter(t=>!isAdjustment(t)&&!isCoinAdjustment(t)&&!isAaveOrigin(normOrigin(t.origin))&&(state.investor==='all'||t.investor===state.investor));
     const defs=Object.keys(known).sort().map(function(y){
       const hs=known[y];
       const buyStart=dcaAddDays_(hs,-DCA_CYCLE_DAYS.beforeStart),buyEnd=dcaAddDays_(hs,-DCA_CYCLE_DAYS.beforeEnd);
@@ -4275,13 +4276,13 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
       if(supIn) return op==='aave';
       if(op==='supply'||op==='aave') return false;
       const adj=isAdjustment(t), coin=isCoinAdjustment(t);
-      if(op==='settlement') return normOrigin(t.origin)==='Liquidacao Aave';
+      if(op==='settlement') return isAaveOrigin(normOrigin(t.origin));
       if(op==='adjust') return adj;
       if(op==='coin') return coin;
       if(adj||coin) return false;
       const buy=n(t.amountUsd)>=0, origin=normOrigin(t.origin);
-      if(op==='buy') return buy&&origin!=='Liquidacao Aave';
-      if(op==='sell') return !buy&&origin!=='Liquidacao Aave';
+      if(op==='buy') return buy&&!isAaveOrigin(origin);
+      if(op==='sell') return !buy&&!isAaveOrigin(origin);
       if(op==='new') return buy&&origin==='Novo';
       if(op==='cash') return buy&&origin==='Caixa';
       if(op==='special') return buy&&origin==='Especial';
@@ -4328,7 +4329,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
       const idx=aavePairIndex(t); if(idx<0)return '<span class="soft">—</span>';
       return `<div class="row-actions"><button class="mini-btn" onclick="openAaveModal()" title="Editar no empréstimo" aria-label="Editar no empréstimo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg></button><button class="mini-btn delete-btn" onclick="askDeleteAaveLot(${idx})" title="Remover do empréstimo" aria-label="Remover do empréstimo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 10v6M14 10v6"/></svg></button></div>`;
     })();
-    const acoes=(t,simples)=>String(t.origin||'')==='Liquidacao Aave'?'<span class="soft" title="Linha gerenciada pela liquidação Aave">Aave</span>':`<div class="row-actions">${simples?'':`<button class="mini-btn" onclick="editTrade(${t.row})" title="Editar movimentação" aria-label="Editar movimentação"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg></button>`}<button class="mini-btn delete-btn" onclick="askDelete(${t.row})" title="Excluir movimentação" aria-label="Excluir movimentação"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 10v6M14 10v6"/></svg></button></div>`;
+    const acoes=(t,simples)=>(String(t.origin||'')==='Liquidacao Aave'||String(t.origin||'')==='Aave parcial')?'<span class="soft" title="Linha gerenciada pela liquidação Aave">Aave</span>':`<div class="row-actions">${simples?'':`<button class="mini-btn" onclick="editTrade(${t.row})" title="Editar movimentação" aria-label="Editar movimentação"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg></button>`}<button class="mini-btn delete-btn" onclick="askDelete(${t.row})" title="Excluir movimentação" aria-label="Excluir movimentação"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 10v6M14 10v6"/></svg></button></div>`;
 
     const linhasDesk=visivel.map(t=>{
       const adj=isAdjustment(t), coin=isCoinAdjustment(t), buy=n(t.amountUsd)>=0;
@@ -4351,7 +4352,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
         const varCell=v===null?'<span class="var-pill none">—</span>':`<span class="var-pill ${v>=0?'up':'down'}">${variacaoTexto(v)}</span>`;
         return`<tr class="row-colateral"><td>${t.date?fmtDate(t.date):'—'}</td><td class="private">${esc(t.investor)}</td><td><span class="trade-badge loan">Empréstimo Aave</span></td><td class="align-right private">${money(t.amountUsd,'USD')}</td><td class="align-right private">${money(t.priceUsd,'USD')}</td><td class="align-right fx-cell">${fx>0?'R$ '+fx.toFixed(2).replace('.',','):'—'}</td><td class="align-right private">${aaveQty_(t.quantity,7)}</td><td class="align-right">${varCell}</td><td>${acoesCol(t)}</td></tr>`;
       }
-      const org=normOrigin(t.origin);const originBadge=(buy?`<span class="origin-badge ${org==='Caixa'?'cash':org==='Especial'?'esp':org==='Liquidacao Aave'?'aave':'new'}">${org==='Caixa'?'Caixa':org==='Especial'?'Especial':org==='Liquidacao Aave'?'Aave':'Novo'}</span>`:(org==='Liquidacao Aave'?'<span class="origin-badge aave">Aave</span>':''))+(t.irpf?`<span class="bandit-tag" title="Reportar para a Receita">${BANDIT_ICON}</span>`:'');
+      const org=normOrigin(t.origin);const originBadge=(buy?`<span class="origin-badge ${org==='Caixa'?'cash':org==='Especial'?'esp':isAaveOrigin(org)?'aave':'new'}">${org==='Caixa'?'Caixa':org==='Especial'?'Especial':isAaveOrigin(org)?'Aave':'Novo'}</span>`:(isAaveOrigin(org)?'<span class="origin-badge aave">Aave</span>':''))+(t.irpf?`<span class="bandit-tag" title="Reportar para a Receita">${BANDIT_ICON}</span>`:'');
       const v=variacaoVsHoje(t.priceUsd);
       const varCell=v===null?'<span class="var-pill none">—</span>':`<span class="var-pill ${v>=0?'up':'down'}">${variacaoTexto(v)}</span>`;
       return`<tr><td>${fmtDate(t.date)}</td><td class="private">${esc(t.investor)}</td><td><span class="trade-badge ${buy?'buy':'sell'}">${buy?'Compra':'Venda'}</span>${originBadge}</td><td class="align-right private ${buy?'positive':'negative'}">${buy?'+':'-'}${money(Math.abs(t.amountUsd),'USD')}</td><td class="align-right private">${money(t.priceUsd,'USD')}</td><td class="align-right fx-cell">${t.usdBrl>0?'R$ '+n(t.usdBrl).toFixed(2).replace('.',','):'—'}</td><td class="align-right private">${Math.abs(n(t.quantity)).toFixed(8)}</td><td class="align-right">${varCell}</td><td>${acoes(t)}</td></tr>`;
@@ -4382,7 +4383,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
           <div class="mv-sub"><span>${aaveQty_(t.quantity,7)} BTC <i>·</i> ${money(t.amountUsd,'USD')}</span><span class="mv-acts">${acoesCol(t)}</span></div></div>`;
       }
       const org=normOrigin(t.origin);
-      const tag=!buy?('<span class="trade-badge sell">Venda</span>'+(org==='Liquidacao Aave'?'<span class="origin-badge aave">Aave</span>':'')):(org==='Caixa'?'<span class="origin-badge cash">Caixa</span>':org==='Especial'?'<span class="origin-badge esp">Especial</span>':org==='Liquidacao Aave'?'<span class="origin-badge aave">Aave</span>':'');
+      const tag=!buy?('<span class="trade-badge sell">Venda</span>'+(isAaveOrigin(org)?'<span class="origin-badge aave">Aave</span>':'')):(org==='Caixa'?'<span class="origin-badge cash">Caixa</span>':org==='Especial'?'<span class="origin-badge esp">Especial</span>':isAaveOrigin(org)?'<span class="origin-badge aave">Aave</span>':'');
       const v=variacaoVsHoje(t.priceUsd);
       const varHtml=v===null?'':`<span class="mv-var ${v>=0?'positive':'negative'}">${variacaoTexto(v)}</span>`;
       return`<div class="mv-row">
@@ -4502,8 +4503,8 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     $('confirmTitle').textContent='Excluir movimentação?';
     $('confirmText').textContent='O histórico será recalculado. Essa ação não pode ser desfeita.';
     const org = t ? normOrigin(t.origin) : '';
-    if (org === 'Liquidacao Aave') {
-      const par = (state.data && state.data.contributions || []).filter(function(x){ return x.row !== row && normOrigin(x.origin) === 'Liquidacao Aave'; });
+    if (isAaveOrigin(org)) {
+      const par = (state.data && state.data.contributions || []).filter(function(x){ return x.row !== row && isAaveOrigin(normOrigin(x.origin)); });
       const temVenda = par.some(function(x){ return n(x.amountUsd) < 0; });
       const temCompra = par.some(function(x){ return n(x.amountUsd) > 0; });
       if (n(t.amountUsd) > 0 && temVenda) {
@@ -4590,6 +4591,11 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   // Só entra aqui o que muda o USO: recurso novo, funcionalidade, regra de
   // cálculo. Ajuste de cor, botão, espaçamento e afins fica no CHANGELOG.
   const NOVIDADES=[
+    {v:'3.5.2',d:'11/12',t:'Parcial separada do PM comum',b:[
+      'Linhas da parcial são Aave parcial: não entram no PM/realizado/caixa/R$35k comum.',
+      'Resultado da parcial fica no histórico Aave com pago/BTC vendido.',
+      'Posição e PM da carteira não se movem na parcial; total posterior compra só o restante.',
+      'Testes de posição antes/depois, histórico, supply e restauração.']},
     {v:'3.5.1',d:'11/12',t:'Bateria 3.5.0',b:[
       'Retry total com hash de 7 campos; cancelamento retomável após rebuild.',
       'Pendente bloqueia ajustes; parcial com custo original no histórico.',

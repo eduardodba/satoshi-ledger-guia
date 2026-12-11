@@ -125,9 +125,9 @@ function dadosDoMes_(mes) {
   var doMes = contribuicoes.filter(function (c) { return c.date.slice(0, 7) === mes && !c.isAdjustment && !c.isCoinAdjustment; });
   // Compras/vendas da liquidação Aave são uma troca interna colateral -> carteira,
   // não aporte/resgate do mês. Ficam fora de aportes, resgates e movimentações.
-  var compras = doMes.filter(function (c) { return c.amountUsd > 0 && normalizeOrigin_(c.origin) !== 'Liquidacao Aave'; });
-  var vendas = doMes.filter(function (c) { return c.amountUsd < 0 && normalizeOrigin_(c.origin) !== 'Liquidacao Aave'; });
-  var vendasTax = doMes.filter(function (c) { return c.amountUsd < 0; });
+  var compras = doMes.filter(function (c) { return c.amountUsd > 0 && normalizeOrigin_(c.origin) !== 'Liquidacao Aave' && normalizeOrigin_(c.origin) !== 'Aave parcial'; });
+  var vendas = doMes.filter(function (c) { return c.amountUsd < 0 && normalizeOrigin_(c.origin) !== 'Liquidacao Aave' && normalizeOrigin_(c.origin) !== 'Aave parcial'; });
+  var vendasTax = doMes.filter(function (c) { return c.amountUsd < 0 && normalizeOrigin_(c.origin) !== 'Aave parcial'; });
   var externos = compras.filter(function (c) { return normalizeOrigin_(c.origin) === 'Novo'; });
   var caixaFim = caixaAte_(contribuicoes, ultimo.date);
   var caixaIni = caixaAte_(contribuicoes, anterior.date);

@@ -19,6 +19,14 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.2 · 11/12/2026 — Parcial fora do PM comum
+
+- Parcial marcada como `Aave parcial`.
+- Não entra em posição, PM, realizado, caixa, DCA, isenção comum ou grade de compra/venda.
+- Resultado no histórico Aave (pago/vendido).
+- Total posterior compra apenas os lotes restantes; restauração considera as compras da parcial.
+- Testes locais.
+
 ## 3.5.1 · 11/12/2026 — Bateria 3.5.0
 
 - Retry total corrigido (hash 7 campos); cancelamento com `deleted` retomável.

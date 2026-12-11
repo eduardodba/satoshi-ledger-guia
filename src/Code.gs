@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '3.5.1',
+  VERSION: '3.5.2',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -116,6 +116,7 @@ var CONTRIBUTION_ORIGIN = Object.freeze({
   ADJUSTMENT: 'Ajuste',
   COIN_ADJUSTMENT: 'Ajuste BTC',
   AAVE_SETTLEMENT: 'Liquidacao Aave',
+  AAVE_PARTIAL: 'Aave parcial',
   SUPPLY_OUT: 'Saida para supply',
   SUPPLY_IN: 'Empréstimo Aave'
 });
@@ -131,6 +132,7 @@ function normalizeOrigin_(value) {
   if (str === 'ajuste btc' || str === 'ajuste moeda' || str === 'ajuste de moedas' ||
       str === 'ajuste sats' || str === 'coin' || str === 'sats') return CONTRIBUTION_ORIGIN.COIN_ADJUSTMENT;
   if (str === 'ajuste' || str === 'adjustment') return CONTRIBUTION_ORIGIN.ADJUSTMENT;
+  if (str === 'aave parcial' || str === 'parcial aave' || str === 'liquidacao aave parcial' || str === 'liquidação aave parcial') return CONTRIBUTION_ORIGIN.AAVE_PARTIAL;
   if (str === 'liquidacao aave' || str === 'liquidação aave' || str === 'aave settlement' || str === 'aave') return CONTRIBUTION_ORIGIN.AAVE_SETTLEMENT;
   return CONTRIBUTION_ORIGIN.NEW;
 }
@@ -1564,7 +1566,7 @@ function restaurarParesSupplyOrfaos() {
       var btc = Math.abs(cleanNumber_(out.quantity));
       var invOut = String(out.investor || 'Principal');
       var comprasLiq = todas.filter(function (c) {
-        return c.origin === CONTRIBUTION_ORIGIN.AAVE_SETTLEMENT && c.quantity > 0 && String(c.investor || 'Principal') === invOut && c.date >= out.date && (!out.priceUsd || Math.abs(cleanNumber_(c.priceUsd) - cleanNumber_(out.priceUsd)) < 0.02);
+        return (c.origin === CONTRIBUTION_ORIGIN.AAVE_SETTLEMENT || normalizeOrigin_(c.origin) === CONTRIBUTION_ORIGIN.AAVE_PARTIAL) && c.quantity > 0 && String(c.investor || 'Principal') === invOut && c.date >= out.date && (!out.priceUsd || Math.abs(cleanNumber_(c.priceUsd) - cleanNumber_(out.priceUsd)) < 0.02);
       });
       var btcComprasLiq = comprasLiq.reduce(function (a, c) { return a + cleanNumber_(c.quantity); }, 0);
       var liquidado = btcComprasLiq + 1e-8 >= btc;
@@ -1739,7 +1741,7 @@ function settleAaveLoan(payload) {
       var u = ultimo ? debt - usadoUsd : Math.round(debt * share * 100) / 100;
       usadoQ += q; usadoUsd += u;
       rows.push([fromIsoDate_(dateIso), 'BTC', -u, price, price * fxNow, -q, inv, CONTRIBUTION_ORIGIN.AAVE_SETTLEMENT, fxNow]);
-      meta.push({ date: dateIso, amountUsd: -u, quantity: -q, investor: inv, origin: CONTRIBUTION_ORIGIN.AAVE_SETTLEMENT });
+      meta.push({ date: dateIso, amountUsd: -u, quantity: -q, investor: inv, origin: CONTRIBUTION_ORIGIN.AAVE_PARTIAL });
     });
 
     // Valida a posição resultante antes de escrever qualquer coisa.
@@ -1831,7 +1833,7 @@ function cancelarAavePendente() {
       } else if (!pp.deleted && sheet && pp.targetRow && pp.rows) {
         var rowsP = sheet.getRange(Number(pp.targetRow), 1, Number(pp.rows), FX_COLUMN).getValues();
         var temLinhasP = rowsP.some(function (r) { return !!r[0]; });
-        var todosAave = !temLinhasP || rowsP.every(function (r) { return !r[0] || normalizeOrigin_(r[7]) === CONTRIBUTION_ORIGIN.AAVE_SETTLEMENT; });
+        var todosAave = !temLinhasP || rowsP.every(function (r) { return !r[0] || normalizeOrigin_(r[7]) === CONTRIBUTION_ORIGIN.AAVE_SETTLEMENT || normalizeOrigin_(r[7]) === CONTRIBUTION_ORIGIN.AAVE_PARTIAL; });
         if (!todosAave) throw new Error('As linhas do pendente não são todas Aave; não cancelei para não apagar dados errados.');
         var hashP = JSON.stringify(rowsP.map(function (r) { return [String(toIsoDate_(r[0])), Number(r[2]), Number(r[3]), Number(r[5]), String(r[6]), normalizeOrigin_(r[7]), Number(r[8])]; }));
         if (temLinhasP && !pp.rowsHash) throw new Error('Pendente sem assinatura das linhas; não cancelei. Recarregue e tente novamente.');
@@ -1967,11 +1969,11 @@ function settleAaveLoanPartial(payload) {
         // Compra fictícia só da parcela vendida (custo da Aave) + venda dela.
         // Isso evita consumir BTC antigo do ledger e distorcer PM/fiscal.
         if (q > 0) {
-          rows.push([fromIsoDate_(dateIso), 'BTC', c, q > 0 ? c / q : price, q > 0 ? (c / q) * fx : price * fx, q, inv, CONTRIBUTION_ORIGIN.AAVE_SETTLEMENT, fx]);
-          meta.push({ date: dateIso, amountUsd: c, quantity: q, investor: inv, origin: CONTRIBUTION_ORIGIN.AAVE_SETTLEMENT });
+          rows.push([fromIsoDate_(dateIso), 'BTC', c, q > 0 ? c / q : price, q > 0 ? (c / q) * fx : price * fx, q, inv, CONTRIBUTION_ORIGIN.AAVE_PARTIAL, fx]);
+          meta.push({ date: dateIso, amountUsd: c, quantity: q, investor: inv, origin: CONTRIBUTION_ORIGIN.AAVE_PARTIAL });
         }
-        rows.push([fromIsoDate_(dateIso), 'BTC', -u, price, price * fx, -q, inv, CONTRIBUTION_ORIGIN.AAVE_SETTLEMENT, fx]);
-        meta.push({ date: dateIso, amountUsd: -u, quantity: -q, investor: inv, origin: CONTRIBUTION_ORIGIN.AAVE_SETTLEMENT });
+        rows.push([fromIsoDate_(dateIso), 'BTC', -u, price, price * fx, -q, inv, CONTRIBUTION_ORIGIN.AAVE_PARTIAL, fx]);
+        meta.push({ date: dateIso, amountUsd: -u, quantity: -q, investor: inv, origin: CONTRIBUTION_ORIGIN.AAVE_PARTIAL });
       });
       var candidate = readContributions_(ss).slice();
       meta.forEach(function (m, i) {
@@ -3470,7 +3472,7 @@ function setSpecialCashUsd_(v) {
  * depois do próximo halving. Só informativo — não mexe em saldo nem em PM.
  */
 function buildSellPlan_(market, halving, contributions) {
-  contributions = (contributions || []).filter(function (c) { return normalizeOrigin_(c.origin) !== CONTRIBUTION_ORIGIN.AAVE_SETTLEMENT && !c.isSupplyOut && !c.isSupplyIn; });
+  contributions = (contributions || []).filter(function (c) { return normalizeOrigin_(c.origin) !== CONTRIBUTION_ORIGIN.AAVE_SETTLEMENT && normalizeOrigin_(c.origin) !== CONTRIBUTION_ORIGIN.AAVE_PARTIAL && !c.isSupplyOut && !c.isSupplyIn; });
   var plan = {
     active: false, reason: 'inactive', pctOfPosition: SELL_PLAN.PCT_OF_POSITION,
     weeksTotal: Math.round((SELL_PLAN.END_DAYS_AFTER_HALVING - SELL_PLAN.START_DAYS_AFTER_HALVING) / 7)
@@ -3685,7 +3687,7 @@ function reserveSpecialCash(payload) {
  * Payload só com campos finitos (ver RCA: nada de Infinity/NaN).
  */
 function buildAccumulationPlan_(market, cash, halving, contributions) {
-  contributions = (contributions || []).filter(function (c) { return normalizeOrigin_(c.origin) !== CONTRIBUTION_ORIGIN.AAVE_SETTLEMENT; });
+  contributions = (contributions || []).filter(function (c) { return normalizeOrigin_(c.origin) !== CONTRIBUTION_ORIGIN.AAVE_SETTLEMENT && normalizeOrigin_(c.origin) !== CONTRIBUTION_ORIGIN.AAVE_PARTIAL; });
   var plan = { active: false, reason: 'inactive' };
   var daysToHalving = (halving && typeof halving.days === 'number' && isFinite(halving.days)) ? halving.days : null;
   if (daysToHalving === null) { plan.reason = 'no-halving'; return plan; }
@@ -3956,6 +3958,7 @@ function calculatePosition_(contributions, currentPrice) {
   contributions.forEach(function (item) {
     // Linhas de ajuste de caixa não são compra/venda de BTC: não afetam posição.
     if (item.isAdjustment || item.origin === CONTRIBUTION_ORIGIN.ADJUSTMENT) return;
+    if (normalizeOrigin_(item.origin) === CONTRIBUTION_ORIGIN.AAVE_PARTIAL) return;
 
     // Ajuste de MOEDA: corrige a quantidade (sats perdidos em taxas, poeira...).
     // NÃO é compra nem venda: o preço médio é preservado e o custo acompanha a
@@ -5240,7 +5243,7 @@ function validarCaixaCronologico_(items, market) {
   var fxNow = market && market.usdBrl ? market.usdBrl : 1;
   ordenado.forEach(function (c) {
     if (c.isCoinAdjustment) return;
-    if (c.origin === CONTRIBUTION_ORIGIN.AAVE_SETTLEMENT) return;
+    if (normalizeOrigin_(c.origin) === CONTRIBUTION_ORIGIN.AAVE_SETTLEMENT || normalizeOrigin_(c.origin) === CONTRIBUTION_ORIGIN.AAVE_PARTIAL) return;
     var amount = Number(c.amountUsd) || 0;
     if (c.isAdjustment) saldo += amount;
     else if (amount < 0) saldo += Math.abs(amount);
@@ -5263,6 +5266,7 @@ function validateLedgerBalances_(items) {
     // Ajuste de BTC e a ponta de SAÍDA do supply movem BTC e entram na conta.
     if ((item.isAdjustment && !item.isCoinAdjustment) ||
         item.origin === CONTRIBUTION_ORIGIN.ADJUSTMENT ||
+        item.origin === CONTRIBUTION_ORIGIN.AAVE_PARTIAL ||
         (item.origin === CONTRIBUTION_ORIGIN.SUPPLY_IN)) return;
     var investor = item.investor || 'Principal';
     balances[investor] = (balances[investor] || 0) + (Number(item.quantity) || 0);
@@ -5309,7 +5313,7 @@ function calculateCash_(contributions, market) {
       usd += amount;
       brl += amount * lineFx;
       adjustmentsUsd += amount;
-    } else if (item.origin === CONTRIBUTION_ORIGIN.AAVE_SETTLEMENT) {
+    } else if (normalizeOrigin_(item.origin) === CONTRIBUTION_ORIGIN.AAVE_SETTLEMENT || normalizeOrigin_(item.origin) === CONTRIBUTION_ORIGIN.AAVE_PARTIAL) {
       // Venda casada da liquidação Aave: o BTC é vendido para pagar a dívida,
       // então o valor sai para a Aave e NÃO vira caixa do usuário.
     } else if (amount < 0) {
@@ -6096,7 +6100,7 @@ function sendWeeklySummary_() {
   var antigo = diario.length ? diario[Math.max(0, diario.length - 8)] : null;
   var baseUsd = antigo ? Number(antigo.balanceUsd) + caixaAte_(contributions, antigo.date) : 0;
   var hoje = toIsoDate_(new Date()), limite = toIsoDate_(new Date(Date.now() - 7 * 86400000));
-  var semana = contributions.filter(function (c) { return c.date >= limite && c.date <= hoje && normalizeOrigin_(c.origin) !== CONTRIBUTION_ORIGIN.AAVE_SETTLEMENT && !c.isSupplyOut && !c.isSupplyIn && !c.isAdjustment && !c.isCoinAdjustment && c.amountUsd > 0; });
+  var semana = contributions.filter(function (c) { return c.date >= limite && c.date <= hoje && normalizeOrigin_(c.origin) !== CONTRIBUTION_ORIGIN.AAVE_SETTLEMENT && normalizeOrigin_(c.origin) !== CONTRIBUTION_ORIGIN.AAVE_PARTIAL && !c.isSupplyOut && !c.isSupplyIn && !c.isAdjustment && !c.isCoinAdjustment && c.amountUsd > 0; });
   var externos = semana.filter(function (c) { return normalizeOrigin_(c.origin) === 'Novo'; });
   var fluxoUsd = externos.reduce(function (a, c) { return a + c.amountUsd; }, 0);
   var ret = baseUsd > 0 ? retornoDoMes_(
@@ -6105,7 +6109,7 @@ function sendWeeklySummary_() {
   var varPct = Number(ret.brl) || 0;
   var valorizacaoUsd = patrimonioLedgerW - baseUsd - fluxoUsd;
   var btcVar = antigo && Number(antigo.btcPrice) > 0 ? (Number(market.btcUsd) / Number(antigo.btcPrice) - 1) * 100 : 0;
-  var vendas = contributions.filter(function (c) { return c.date >= limite && c.date <= hoje && normalizeOrigin_(c.origin) !== CONTRIBUTION_ORIGIN.AAVE_SETTLEMENT && !c.isSupplyOut && !c.isSupplyIn && !c.isAdjustment && !c.isCoinAdjustment && (c.amountUsd < 0 || c.quantity < 0); });
+  var vendas = contributions.filter(function (c) { return c.date >= limite && c.date <= hoje && normalizeOrigin_(c.origin) !== CONTRIBUTION_ORIGIN.AAVE_SETTLEMENT && normalizeOrigin_(c.origin) !== CONTRIBUTION_ORIGIN.AAVE_PARTIAL && !c.isSupplyOut && !c.isSupplyIn && !c.isAdjustment && !c.isCoinAdjustment && (c.amountUsd < 0 || c.quantity < 0); });
   var vendidoUsd = vendas.reduce(function (a, c) { return a + Math.abs(c.amountUsd); }, 0);
   var aportado = semana.reduce(function (a, c) { return a + Number(c.amountUsd); }, 0);
   var plan = null;
