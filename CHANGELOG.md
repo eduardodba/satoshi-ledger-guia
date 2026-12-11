@@ -19,6 +19,13 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.36 · 11/12/2026 — Câmbio da data no lançamento em BRL
+
+- Campo editável de câmbio R$/US$ no modal de movimentação.
+- Compra retroativa em BRL grava o câmbio usado na coluna Dólar.
+- Custo em US$, quantidade e PM recalculados a partir desse câmbio.
+- Nenhum outro cálculo alterado.
+
 ## 3.5.35 · 11/12/2026 — Ajuste de BTC auditável
 
 - Ajuste de BTC grava motivo e efeito em coluna "Observação" nos Aportes.

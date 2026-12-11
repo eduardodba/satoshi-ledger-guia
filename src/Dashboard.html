@@ -1353,7 +1353,7 @@
       </label>
     </div>
     <div class="field"><label>Moeda informada</label><select id="tradeCurrency" onchange="onTradeCurrencyChange()"><option value="USD">USD</option><option value="BRL">BRL</option></select></div><div class="field"><label>Investidor</label><input id="tradeInvestor" list="investorList" maxlength="50" placeholder="Ex.: João"><datalist id="investorList"></datalist></div>
-    <div class="field"><label id="tradePriceLabel">Cotação do BTC (US$)</label><input type="number" id="tradePrice" min="0" step="any" placeholder="Ex.: 65000" oninput="updateEstimate()"></div><div class="field"><label id="tradeAmountLabel">Valor da movimentação (US$)</label><input type="number" id="tradeAmount" min="0" step="any" placeholder="Ex.: 500" oninput="updateEstimate()"></div>
+    <div class="field"><label>Câmbio R$/US$ da data</label><input type="number" id="tradeFx" min="0" step="0.0001" placeholder="Ex.: 5,42" oninput="updateEstimate()"><div class="form-help" style="margin-top:4px">Usado no custo/PM desta movimentação. Edite para o dólar da data da compra.</div></div><div class="field"><label id="tradePriceLabel">Cotação do BTC (US$)</label><input type="number" id="tradePrice" min="0" step="any" placeholder="Ex.: 65000" oninput="updateEstimate()"></div><div class="field"><label id="tradeAmountLabel">Valor da movimentação (US$)</label><input type="number" id="tradeAmount" min="0" step="any" placeholder="Ex.: 500" oninput="updateEstimate()"></div>
     <div class="field full"><div class="form-help" id="tradeEstimate">A quantidade de BTC será calculada automaticamente.</div></div>
   </div><div class="modal-actions"><button class="soft-btn" onclick="closeModal('tradeModal')">Cancelar</button><button class="primary-btn" id="saveTradeBtn" onclick="saveTrade()">Salvar</button></div></div></div>
 
@@ -4522,6 +4522,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     document.addEventListener('keydown',e=>{if(e.key==='Escape'&&state.fullChart)closeChartFull()});
     const cf=$('chartFull');if(cf)cf.addEventListener('click',e=>{if(e.target===cf)closeChartFull()});
     ['tradePrice','tradeAmount','tradeCurrency'].forEach(id=>$(id).addEventListener('input',updateEstimate));
+    {const td=$('tradeDate');if(td)td.addEventListener('change',syncTradeFxFromDate)}
     {const tt=$('tradeType');if(tt)tt.addEventListener('change',syncOriginField)}
     const cc=$('cashCurrency');if(cc)cc.addEventListener('change',updateCashModal);const ct=$('cashTarget');if(ct)ct.addEventListener('input',updateCashDelta);}
   function setActive(id,value){document.querySelectorAll('#'+id+' .seg-btn').forEach(b=>b.classList.toggle('active',b.dataset.value===value))}
@@ -4532,11 +4533,12 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   function toggleTheme(){state.theme=state.theme==='dark'?'light':'dark';document.body.dataset.theme=state.theme;localStorage.setItem('satoshi-theme',state.theme);if(state.data)render()}
   function togglePrivacy(){state.privacy=!state.privacy;document.body.classList.toggle('privacy',state.privacy);localStorage.setItem('satoshi-privacy',String(state.privacy))}
 
-  function openTradeModal(){if(!state.data)return;$('tradeModalTitle').textContent='Nova movimentação';if($('tradeIrpf'))$('tradeIrpf').checked=false;$('tradeRow').value='';$('tradeDate').value=todayIso();$('tradeType').value='buy';$('tradeCurrency').value=state.currency==='BRL'?'BRL':'USD';$('tradeInvestor').value=state.investor==='all'?'':state.investor;const brl=$('tradeCurrency').value==='BRL';$('tradePrice').value=(brl?state.data.market.btcBrl:state.data.market.btcUsd).toFixed(2);$('tradeAmount').value='';setTradeOrigin('Novo');$('tradePriceLabel').textContent='Cotação do BTC ('+(brl?'R$':'US$')+')';$('tradeAmountLabel').textContent='Valor da movimentação ('+(brl?'R$':'US$')+')';$('tradePrice').placeholder=brl?'Ex.: 350000':'Ex.: 65000';$('tradeAmount').placeholder=brl?'Ex.: 2500':'Ex.: 500';state.tradeRequestId=novoRequestId_();updateEstimate();openModal('tradeModal')}
+  function syncTradeFxFromDate(){const date=$('tradeDate').value;const fx=n(fxDaData_(date))||n(state.data&&state.data.market&&state.data.market.usdBrl)||0;const el=$('tradeFx');if(el)el.value=fx>0?fx.toFixed(4):'';updateEstimate()}
+  function openTradeModal(){if(!state.data)return;$('tradeModalTitle').textContent='Nova movimentação';if($('tradeIrpf'))$('tradeIrpf').checked=false;$('tradeRow').value='';$('tradeDate').value=todayIso();$('tradeType').value='buy';$('tradeCurrency').value=state.currency==='BRL'?'BRL':'USD';$('tradeInvestor').value=state.investor==='all'?'':state.investor;const brl=$('tradeCurrency').value==='BRL';const fxIni=n(fxDaData_(todayIso()))||n(state.data.market.usdBrl)||0;$('tradeFx').value=fxIni>0?fxIni.toFixed(4):'';$('tradePrice').value=(brl?state.data.market.btcBrl:state.data.market.btcUsd).toFixed(2);$('tradeAmount').value='';setTradeOrigin('Novo');$('tradePriceLabel').textContent='Cotação do BTC ('+(brl?'R$':'US$')+')';$('tradeAmountLabel').textContent='Valor da movimentação ('+(brl?'R$':'US$')+')';$('tradePrice').placeholder=brl?'Ex.: 350000':'Ex.: 65000';$('tradeAmount').placeholder=brl?'Ex.: 2500':'Ex.: 500';state.tradeRequestId=novoRequestId_();updateEstimate();openModal('tradeModal')}
   function editTrade(row){const t=state.data.contributions.find(x=>x.row===row);if(!t)return;
     // Linhas de ajuste de caixa não são editáveis pelo modal de movimentação.
     if(isAdjustment(t)){toast('Ajustes de caixa são gerenciados pelo botão de caixa.','error');return}
-    $('tradeModalTitle').textContent='Editar movimentação';if($('tradeIrpf'))$('tradeIrpf').checked=!!t.irpf;$('tradeRow').value=t.row;$('tradeDate').value=t.date;$('tradeType').value=n(t.amountUsd)>=0?'buy':'sell';$('tradeCurrency').value='USD';$('tradeInvestor').value=t.investor;$('tradePrice').value=n(t.priceUsd).toFixed(2);$('tradeAmount').value=Math.abs(n(t.amountUsd)).toFixed(2);$('tradePriceLabel').textContent='Cotação do BTC (US$)';$('tradeAmountLabel').textContent='Valor da movimentação (US$)';$('tradePrice').placeholder='Ex.: 65000';$('tradeAmount').placeholder='Ex.: 500';setTradeOrigin(normOrigin(t.origin)==='Especial'?'CaixaEspecial':(normOrigin(t.origin)==='Caixa'?'Caixa':'Novo'));state.tradeRequestId=novoRequestId_();updateEstimate();openModal('tradeModal')}
+    $('tradeModalTitle').textContent='Editar movimentação';if($('tradeIrpf'))$('tradeIrpf').checked=!!t.irpf;$('tradeRow').value=t.row;$('tradeDate').value=t.date;$('tradeType').value=n(t.amountUsd)>=0?'buy':'sell';$('tradeCurrency').value='USD';let tfx=n(t.usdBrl);if(!(tfx>0)&&n(t.priceUsd)>0&&n(t.priceBrl)>0)tfx=n(t.priceBrl)/n(t.priceUsd);if(!(tfx>0))tfx=n(fxDaData_(t.date))||n(state.data.market.usdBrl)||0;$('tradeFx').value=tfx>0?tfx.toFixed(4):'';$('tradeInvestor').value=t.investor;$('tradePrice').value=n(t.priceUsd).toFixed(2);$('tradeAmount').value=Math.abs(n(t.amountUsd)).toFixed(2);$('tradePriceLabel').textContent='Cotação do BTC (US$)';$('tradeAmountLabel').textContent='Valor da movimentação (US$)';$('tradePrice').placeholder='Ex.: 65000';$('tradeAmount').placeholder='Ex.: 500';setTradeOrigin(normOrigin(t.origin)==='Especial'?'CaixaEspecial':(normOrigin(t.origin)==='Caixa'?'Caixa':'Novo'));state.tradeRequestId=novoRequestId_();updateEstimate();openModal('tradeModal')}
   // Define a origem selecionada nos botões toggle e atualiza a legenda.
   function setTradeOrigin(value){$('tradeOrigin').value=value;document.querySelectorAll('#tradeOriginToggle .origin-opt').forEach(b=>b.classList.toggle('active',b.dataset.value===value));syncOriginField()}
   // Origem só se aplica a compras. Em vendas, esconde o campo (a venda alimenta o caixa).
@@ -4544,7 +4546,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   // Ao trocar USD ↔ BRL, a cotação e o valor passam a ser na moeda escolhida.
   function onTradeCurrencyChange(){
     const brl = $('tradeCurrency').value === 'BRL';
-    const fx = n(state.data && state.data.market && state.data.market.usdBrl) || 1;
+    const fx = n($('tradeFx').value) || n(state.data && state.data.market && state.data.market.usdBrl) || 1;
     const preco = n($('tradePrice').value), valor = n($('tradeAmount').value);
     if (preco > 0) $('tradePrice').value = (brl ? preco * fx : preco / fx).toFixed(2);
     if (valor > 0) $('tradeAmount').value = (brl ? valor * fx : valor / fx).toFixed(2);
@@ -4555,13 +4557,16 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     updateEstimate();
   }
 
-  function updateEstimate(){const q=n($('tradeAmount').value)/n($('tradePrice').value);$('tradeEstimate').textContent=q?`Quantidade estimada: ${q.toFixed(8)} BTC`:'A quantidade de BTC será calculada automaticamente.'}
+  function updateEstimate(){const price=n($('tradePrice').value),amount=n($('tradeAmount').value),fx=n($('tradeFx').value)||1,brl=$('tradeCurrency').value==='BRL';const q=price>0?Math.abs(amount/price):0;const usd=brl?amount/fx:amount;$('tradeEstimate').textContent=q?`Quantidade estimada: ${q.toFixed(8)} BTC · custo ${money(usd,'USD')} (câmbio R$ ${fx.toFixed(4).replace('.',',')})`:'A quantidade de BTC será calculada automaticamente.'}
   function saveTrade(){
     const btn=$('saveTradeBtn'),isSell=$('tradeType').value==='sell',rawOrigin=$('tradeOrigin').value,special=(!isSell&&rawOrigin==='CaixaEspecial'),origin=isSell?'Novo':(rawOrigin==='CaixaEspecial'?'Caixa':rawOrigin),payload={row:n($('tradeRow').value)||undefined,date:$('tradeDate').value,type:$('tradeType').value,currency:$('tradeCurrency').value,price:$('tradePrice').value,amount:$('tradeAmount').value,investor:$('tradeInvestor').value.trim()||'Principal',irpf:!!($('tradeIrpf')&&$('tradeIrpf').checked),origin:origin,special:special,requestId:state.tradeRequestId||undefined};
     if(!payload.date||!n(payload.price)||!n(payload.amount)){toast('Preencha data, cotação e valor.','error');return}
     if(payload.date>todayIso()){toast('Data futura não é permitida. Use hoje ou uma data anterior.','error');return}
     const mkt=n(state.data.market.usdBrl)||1;
-    const fx=payload.currency==='BRL'?(fxDaData_(payload.date)||mkt):1;
+    const fxInformado=n($('tradeFx').value);
+    const fx=fxInformado>0?fxInformado:(fxDaData_(payload.date)||mkt);
+    if(!(fx>0)){toast('Informe o câmbio R$/US$ da data.','error');return}
+    payload.fx=fx;
     const priceUsd=payload.currency==='BRL'?n(payload.price)/fx:n(payload.price);
     const amountUsd=payload.currency==='BRL'?n(payload.amount)/fx:n(payload.amount);
     const qty=priceUsd>0?Math.abs(amountUsd/priceUsd):0;
@@ -4575,7 +4580,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     let avisoLimite='';
     if(isSell){
       const mes=payload.date.slice(0,7),t=calcSalesTax(mes,payload.investor);
-      const saleBrl=payload.currency==='BRL'?n(payload.amount):n(payload.amount)*(fxDaData_(payload.date)||mkt);
+      const saleBrl=payload.currency==='BRL'?n(payload.amount):n(payload.amount)*fx;
       const oldTx=payload.row?((state.data.contributions||[]).find(x=>n(x.row)===n(payload.row)&&(n(x.amountUsd)<0||n(x.quantity)<0))):null;
       let oldSaleBrl=0;
       if(oldTx&&String(oldTx.date).slice(0,7)===mes&&(payload.investor==='all'||oldTx.investor===payload.investor)){

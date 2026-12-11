@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '3.5.35',
+  VERSION: '3.5.36',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -5079,7 +5079,8 @@ function normalizeLegacyPayload_(payload) {
     origin: payload.origin || payload.origem,
     special: payload.special,
     irpf: payload.irpf !== undefined ? payload.irpf : payload.reportar,
-    requestId: payload.requestId
+    requestId: payload.requestId,
+    fx: payload.fx !== undefined ? payload.fx : (payload.dolar !== undefined ? payload.dolar : payload.cambio)
   };
 }
 
@@ -5098,7 +5099,7 @@ function saveContribution_(payload, rowNumber) {
   var lock = LockService.getScriptLock();
   lock.waitLock(30000);
   var requestId = String(payload.requestId || '').slice(0, 100);
-  var requestHash = JSON.stringify({row:payload.row||'',date:payload.date||'',type:payload.type||'',currency:payload.currency||'',price:payload.price||'',amount:payload.amount||'',investor:payload.investor||'',origin:payload.origin||'',special:!!payload.special,irpf:!!payload.irpf});
+  var requestHash = JSON.stringify({row:payload.row||'',date:payload.date||'',type:payload.type||'',currency:payload.currency||'',price:payload.price||'',amount:payload.amount||'',investor:payload.investor||'',origin:payload.origin||'',special:!!payload.special,irpf:!!payload.irpf,fx:payload.fx||''});
   var reqCache = CacheService.getScriptCache();
   try {
     if (requestId) {
@@ -5123,7 +5124,10 @@ function saveContribution_(payload, rowNumber) {
     var enteredAmount = cleanNumber_(payload.amount);
     // Câmbio do DIA do aporte, não o de hoje: compra retroativa em BRL precisa
     // do dólar daquela data para o custo em USD ficar correto.
-    var dolarDia = cotacaoDolarDoDia_(payload.date);
+    // Câmbio explícito do formulário (editável) tem prioridade. Sem ele,
+    // busca o dólar da data; o valor usado é gravado na coluna "Dólar R$".
+    var dolarInformado = cleanNumber_(payload.fx);
+    var dolarDia = dolarInformado > 0 ? dolarInformado : cotacaoDolarDoDia_(payload.date);
     if (!(dolarDia > 0)) dolarDia = market.usdBrl;
     var priceUsd = currency === 'BRL' ? enteredPrice / dolarDia : enteredPrice;
     var amountUsd = currency === 'BRL' ? enteredAmount / dolarDia : enteredAmount;
