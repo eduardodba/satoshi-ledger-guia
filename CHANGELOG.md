@@ -19,6 +19,16 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.15 · 11/12/2026 — Padronização das abas
+
+- Aave Dívida, Aave Histórico, Execuções e IRPF no padrão Aportes.
+- Cabeçalhos completos: Aportes J e Aave Histórico V/W/X/Z.
+- Linhas novas já formatadas.
+- IRPF reaplica o padrão no rebuild.
+- Menu "Padronizar abas" lista todas as abas.
+- Execuções mantém teto de 5.000 linhas; Aave Dívida não é podada.
+- Halving "ok" gravado no máximo 1x/hora.
+
 ## 3.5.14 · 11/12/2026 — Layout do Histórico Aave
 
 - PC: modal até 1400px/96vw e tabela compacta; ROI visível sem rolagem lateral.

@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '3.5.14',
+  VERSION: '3.5.15',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -247,7 +247,7 @@ function onOpen() {
       .addItem('Reconstruir históricos', 'rebuildHistories')
       .addItem('Backup + reconstruir históricos', 'backupAndRebuildHistories'))
     .addSubMenu(SpreadsheetApp.getUi().createMenu('Planilha')
-      .addItem('Padronizar abas (formato)', 'padronizarPlanilha'))
+      .addItem('Padronizar abas (Aportes, IRPF, Diário, Mensal, Execuções, Aave Dívida e Aave Histórico)', 'padronizarPlanilha'))
     .addSubMenu(SpreadsheetApp.getUi().createMenu('Relatórios')
       .addItem('Enviar relatório mensal por email', 'enviarEmailRelatorioMensalTeste'))
     .addToUi();
@@ -594,10 +594,56 @@ function applySheetStandard_(sheet, opts) {
   (opts.widths || []).forEach(function (w, i) { sheet.setColumnWidth(i + 1, w); });
 }
 
+/** Formata uma linha nova no padrão (fonte, borda, zebra e números). */
+function formatStandardRow_(sheet, row, cols, formats) {
+  if (!sheet || !row || row < 2) return;
+  var rng = sheet.getRange(row, 1, 1, cols);
+  rng.setFontFamily(SHEET_STD.font)
+    .setFontSize(SHEET_STD.bodySize)
+    .setVerticalAlignment('middle')
+    .setHorizontalAlignment('left')
+    .setBorder(true, true, true, true, true, true, SHEET_STD.border, SpreadsheetApp.BorderStyle.SOLID)
+    .setBackground(row % 2 === 0 ? SHEET_STD.bandA : SHEET_STD.bandB);
+  (formats || []).forEach(function (f) {
+    if (f.col <= cols) sheet.getRange(row, f.col).setNumberFormat(f.fmt);
+  });
+}
+
+/** Reescreve a linha de cabeçalho inteira, sem tocar nos dados. */
+function writeSheetHeaders_(ss) {
+  function put(name, headers) {
+    var sh = ss.getSheetByName(name);
+    if (!sh) return;
+    sh.getRange(1, 1, 1, headers.length).setValues([headers]);
+  }
+  put(APP.SHEETS.CONTRIBUTIONS, APP.HEADERS.CONTRIBUTIONS);
+  put(APP.SHEETS.DAILY, APP.HEADERS.DAILY);
+  put(APP.SHEETS.MONTHLY, APP.HEADERS.MONTHLY);
+  put(APP.SHEETS.CURRENCIES, APP.HEADERS.CURRENCIES);
+  put(APP.SHEETS.RUNS, APP.HEADERS.RUNS);
+  put(APP.SHEETS.AAVE_DEBT, APP.HEADERS.AAVE_DEBT);
+  put(APP.SHEETS.AAVE_HISTORY, APP.HEADERS.AAVE_HISTORY);
+  put(APP.SHEETS.IRPF, APP.HEADERS.CONTRIBUTIONS.slice(0, FX_COLUMN - 1).concat([FX_HEADER]));
+}
+
+/** Formatos do Histórico Aave (27 colunas). */
+var AAVE_HISTORY_FORMATS = [
+  { col: 2, fmt: 'dd/MM/yyyy' }, { col: 3, fmt: 'dd/MM/yyyy' },
+  { col: 5, fmt: '0.0000000' }, { col: 6, fmt: '0.0000000' }, { col: 7, fmt: '0.0000000' },
+  { col: 8, fmt: '$#,##0.00' }, { col: 9, fmt: '$#,##0.00' }, { col: 10, fmt: '$#,##0.00' },
+  { col: 11, fmt: '$#,##0.00' }, { col: 12, fmt: '$#,##0.00' }, { col: 13, fmt: '$#,##0.00' },
+  { col: 14, fmt: '$#,##0.00' }, { col: 15, fmt: '$#,##0.00' },
+  { col: 16, fmt: '0.0000000' }, { col: 17, fmt: '$#,##0.00' },
+  { col: 18, fmt: '0.0000000' }, { col: 19, fmt: '$#,##0.00' },
+  { col: 20, fmt: '0.00' }, { col: 21, fmt: '0.00' },
+  { col: 23, fmt: '$#,##0.00' }, { col: 24, fmt: '0.0000000' },
+  { col: 25, fmt: '$#,##0.00' }, { col: 26, fmt: '0.0000000' }, { col: 27, fmt: '$#,##0.00' }
+];
+
 /** Formata uma única linha de aporte (usada ao salvar/editar). */
 function formatContributionRow_(sheet, row) {
   if (!sheet || !row || row < 2) return;
-  var rng = sheet.getRange(row, 1, 1, FX_COLUMN);
+  var rng = sheet.getRange(row, 1, 1, CREATED_COLUMN);
   rng.setFontFamily(SHEET_STD.font)
     .setFontSize(SHEET_STD.bodySize)
     .setVerticalAlignment('middle')
@@ -614,18 +660,20 @@ function formatContributionRow_(sheet, row) {
 }
 
 function formatSheets_(ss) {
+  writeSheetHeaders_(ss);
   var aportes = ss.getSheetByName(APP.SHEETS.CONTRIBUTIONS);
   applySheetStandard_(aportes, {
-    columns: FX_COLUMN,
+    columns: CREATED_COLUMN,
     formats: [
       { col: 1, fmt: 'dd/MM/yyyy' },
       { col: 3, fmt: '$#,##0.00;-$#,##0.00' },
       { col: 4, fmt: '$#,##0.00' },
       { col: 5, fmt: '"R$" #,##0.00' },
       { col: 6, fmt: '0.00000000' },
-      { col: FX_COLUMN, fmt: '"R$" #,##0.0000' }
+      { col: FX_COLUMN, fmt: '"R$" #,##0.0000' },
+      { col: CREATED_COLUMN, fmt: 'dd/MM/yyyy HH:mm' }
     ],
-    widths: [96, 62, 118, 112, 122, 122, 112, 96, 104]
+    widths: [96, 62, 118, 112, 122, 122, 112, 96, 104, 120]
   });
 
   var daily = ss.getSheetByName(APP.SHEETS.DAILY);
@@ -671,6 +719,24 @@ function formatSheets_(ss) {
       { col: 5, fmt: '0.00000000' }
     ],
     widths: [96, 130, 130, 130, 110, 118]
+  });
+
+  var aaveDebt = ss.getSheetByName(APP.SHEETS.AAVE_DEBT);
+  applySheetStandard_(aaveDebt, {
+    columns: 4,
+    formats: [
+      { col: 1, fmt: 'dd/MM/yyyy HH:mm' },
+      { col: 2, fmt: '0.00' },
+      { col: 3, fmt: '$#,##0.00' }
+    ],
+    widths: [140, 90, 110, 110]
+  });
+
+  var aaveHistory = ss.getSheetByName(APP.SHEETS.AAVE_HISTORY);
+  applySheetStandard_(aaveHistory, {
+    columns: APP.HEADERS.AAVE_HISTORY.length,
+    formats: AAVE_HISTORY_FORMATS,
+    widths: [175, 96, 96, 100, 100, 90, 90, 110, 110, 110, 100, 100, 90, 100, 100, 100, 110, 100, 110, 80, 70, 85, 110, 100, 110, 110, 110]
   });
 
   var irpf = ss.getSheetByName('IRPF');
@@ -1173,8 +1239,7 @@ function registrarAaveDebt_(rate, debt, origem) {
     sheet.getRange(row, 1, 1, 4).setValues([[
       new Date(), Math.round((Number(rate) || 0) * 100) / 100, Math.round((Number(debt) || 0) * 100) / 100, String(origem || 'trigger')
     ]]);
-    sheet.getRange(row, 1).setNumberFormat('dd/MM/yyyy HH:mm');
-    sheet.getRange(row, 3).setNumberFormat('$#,##0.00');
+    formatStandardRow_(sheet, row, 4, [{ col: 1, fmt: 'dd/MM/yyyy HH:mm' }, { col: 2, fmt: '0.00' }, { col: 3, fmt: '$#,##0.00' }]);
   } catch (e) { console.warn('Aave Dívida: ' + e.message); }
 }
 
@@ -2358,8 +2423,10 @@ function registrarExecucao_(tipo, job, status, detalhe, canal, duracaoMs) {
       String(canal || ''),
       Math.max(0, Math.round(Number(duracaoMs) || 0))
     ]]);
-    sheet.getRange(row, 1).setNumberFormat('dd/MM/yyyy HH:mm:ss');
+    formatStandardRow_(sheet, row, 7, [{ col: 1, fmt: 'dd/MM/yyyy HH:mm:ss' }, { col: 7, fmt: '0' }]);
     var total = sheet.getLastRow();
+    // RETENÇÃO: teto de 5.000 linhas totais (cabeçalho + dados). Ao passar,
+    // apaga as mais antigas. A aba Aave Dívida NÃO é podada (é o registro).
     if (total > 5001) {
       try { sheet.deleteRows(2, total - 5000); } catch (ePrune) {}
     }
@@ -2909,6 +2976,7 @@ function appendAaveHistoryRow_(row) {
   sheet.getRange(r, 24, 1, 1).setNumberFormat('0.0000000');
   sheet.getRange(r, 25, 1, 1).setNumberFormat('$#,##0.00');
   sheet.getRange(r, 26, 1, 2).setNumberFormat('0.0000000');
+  formatStandardRow_(sheet, r, APP.HEADERS.AAVE_HISTORY.length, AAVE_HISTORY_FORMATS);
   return r;
 }
 
@@ -3491,7 +3559,13 @@ function aquecerHalving() {
     propsH.setProperty(APP.PROPERTIES.HALVING_WARM, JSON.stringify({
       when: new Date().toISOString(), status: status, detalhe: detalhe, duracaoMs: Date.now() - started
     }));
-    try { registrarExecucao_('job', 'halving', status, detalhe, '', Date.now() - started); } catch (eLogHalving) {}
+    try {
+      var lastOkLog = Number(propsH.getProperty('HALVING_LAST_OK_LOG') || 0);
+      if (status !== 'ok' || !lastOkLog || (Date.now() - lastOkLog) > 55 * 60 * 1000) {
+        registrarExecucao_('job', 'halving', status, detalhe, '', Date.now() - started);
+        if (status === 'ok') propsH.setProperty('HALVING_LAST_OK_LOG', String(Date.now()));
+      }
+    } catch (eLogHalving) {}
   } catch (eProp) {}
   return { success: status !== 'erro', status: status, detalhe: detalhe };
 }
@@ -4881,7 +4955,7 @@ function padronizarPlanilha() {
     rebuildIrpfSheet_(ss);
     formatSheets_(ss);
     SpreadsheetApp.flush();
-    return { success: true, message: 'Abas padronizadas: Aportes, IRPF, Histórico Diário e Mensal.' };
+    return { success: true, message: 'Abas padronizadas: Aportes, IRPF, Histórico Diário, Mensal, Execuções, Aave Dívida e Aave Histórico.' };
   } finally {
     lock.releaseLock();
   }
@@ -5778,18 +5852,23 @@ function rebuildIrpfSheet_(ss) {
   sheet.clearContents();
   sheet.clearFormats();
   var total = linhas.length;
+  var cabecalho = APP.HEADERS.CONTRIBUTIONS.slice(0, FX_COLUMN - 1).concat([FX_HEADER]);
+  sheet.getRange(1, 1, 1, FX_COLUMN).setValues([cabecalho]);
   if (total > 0) {
-    // Mesmo cabeçalho e mesmas colunas da aba Aportes (inclui "Dólar R$").
-    var cabecalho = APP.HEADERS.CONTRIBUTIONS.slice(0, FX_COLUMN - 1).concat([FX_HEADER]);
-    sheet.getRange(1, 1, total + 1, FX_COLUMN).setValues([cabecalho].concat(linhas));
-    sheet.getRange(1, 1, 1, FX_COLUMN).setFontWeight('bold');
-    sheet.getRange(2, 1, total, 1).setNumberFormat('dd/MM/yyyy');
-    sheet.getRange(2, 3, total, 2).setNumberFormat('$#,##0.00;-$#,##0.00');
-    sheet.getRange(2, 5, total, 1).setNumberFormat('"R$" #,##0.00');
-    sheet.getRange(2, 6, total, 1).setNumberFormat('0.00000000');
-    sheet.getRange(2, FX_COLUMN, total, 1).setNumberFormat('"R$" #,##0.0000');
-    sheet.setFrozenRows(1);
+    sheet.getRange(2, 1, total, FX_COLUMN).setValues(linhas);
   }
+  applySheetStandard_(sheet, {
+    columns: FX_COLUMN,
+    formats: [
+      { col: 1, fmt: 'dd/MM/yyyy' },
+      { col: 3, fmt: '$#,##0.00;-$#,##0.00' },
+      { col: 4, fmt: '$#,##0.00' },
+      { col: 5, fmt: '"R$" #,##0.00' },
+      { col: 6, fmt: '0.00000000' },
+      { col: FX_COLUMN, fmt: '"R$" #,##0.0000' }
+    ],
+    widths: [96, 62, 118, 112, 122, 122, 112, 96, 104]
+  });
   return { linhas: total };
 }
 
