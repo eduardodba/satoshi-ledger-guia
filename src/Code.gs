@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '3.5.11',
+  VERSION: '3.5.12',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -3061,37 +3061,56 @@ function corrigirHistoricosParciaisAave_(ss) {
     if (!(btcVend > 0) || !(price > 0)) return;
     var allZero = cleanNumber_(r[15]) === 0 && cleanNumber_(r[16]) === 0 && cleanNumber_(r[17]) === 0 && cleanNumber_(r[18]) === 0 && cleanNumber_(r[19]) === 0;
     if (!allZero) return; // só as 5 colunas zeradas pelo bug (AND), nunca zero legítimo
-    var inv = String(r[3] || 'Principal'), aberto = String(r[2] || '');
+    var inv = String(r[3] || 'Principal'), aberto = toIsoDate_(r[2]);
+    var loanAberto = loanAtual ? toIsoDate_(loanAtual.openedAt) : '';
+    var pidParts = String(r[0] || '').split(':');
+    var pid = pidParts.length >= 3 ? pidParts.slice(1, -1).join(':') : String(r[0] || '').replace(/^par:/, '');
+    var pids = {};
+    if (loanAtual && loanAberto === aberto) {
+      (loanAtual.partials || []).forEach(function (p) { if (p && p.id && String(p.id) !== pid) pids[String(p.id)] = true; });
+    }
+    var totalRows = values.filter(function (t) {
+      return String(t[21] || '') === 'Total' && String(t[3] || 'Principal') === inv && toIsoDate_(t[2]) === aberto;
+    });
+    var totalCiclo = totalRows.filter(function (t) { return String(t[0] || '').indexOf(pid) >= 0; })[0] || totalRows[0];
+    if (!Object.keys(pids).length && totalCiclo) {
+      var mCiclo = String(totalCiclo[0] || '').match(/^cyc:[^:]*:[^:]*:[^:]*:[^:]*:[^:]*:(.*)$/);
+      var cycleKeyTotal = mCiclo ? mCiclo[1] : '';
+      var mPids = cycleKeyTotal.match(/:p\d+:(.+)$/);
+      if (mPids) mPids[1].split('|').forEach(function (id) { if (id && id !== pid) pids[id] = true; });
+    }
+    if (!Object.keys(pids).length) { abortadas.push(inv + ' ' + String(r[1] || '').slice(0, 10) + ' (sem ids do ciclo)'); return; }
     var cumSold = 0, cumPago = 0;
     values.forEach(function (p, j) {
       if (j > i || String(p[21] || '') !== 'Parcial') return;
       if (String(p[3] || 'Principal') !== inv) return;
-      if (String(p[2] || '') !== aberto) return;
+      if (toIsoDate_(p[2]) !== aberto) return;
+      var ppid = String(p[0] || '').split(':').slice(1, -1).join(':');
+      if (!pids[ppid]) return;
       cumSold += cleanNumber_(p[23]);
       cumPago += cleanNumber_(p[22]);
     });
-    var totalCiclo = values.filter(function (t) {
-      return String(t[21] || '') === 'Total' && String(t[3] || 'Principal') === inv && String(t[2] || '') === aberto;
-    })[0];
-    var originalDebt = totalCiclo ? cleanNumber_(totalCiclo[10]) + cleanNumber_(totalCiclo[12]) : 0;
+    var originalDebt = totalCiclo ? cleanNumber_(totalCiclo[10]) + cleanNumber_(r[12]) : 0;
     if (!(originalDebt > 0)) {
-      if (loanAtual && String(loanAtual.openedAt || '').slice(0, 10) === aberto) {
+      if (loanAtual && loanAberto === aberto) {
         var pagosDepois = 0;
         values.forEach(function (p, j) {
           if (j <= i || String(p[21] || '') !== 'Parcial') return;
-          if (String(p[3] || 'Principal') !== inv || String(p[2] || '') !== aberto) return;
-          pagosDepois += cleanNumber_(p[22]);
+          if (String(p[3] || 'Principal') !== inv || toIsoDate_(p[2]) !== aberto) return;
+          var ppid = String(p[0] || '').split(':').slice(1, -1).join(':');
+          if (pids[ppid]) pagosDepois += cleanNumber_(p[22]);
         });
         originalDebt = cleanNumber_(loanAtual.debtUsd) + pagosDepois;
       }
     }
     var originalBtc = totalCiclo ? cleanNumber_(totalCiclo[4]) : 0;
-    if (!(originalBtc > 0) && loanAtual && String(loanAtual.openedAt || '').slice(0, 10) === aberto) {
+    if (!(originalBtc > 0) && loanAtual && loanAberto === aberto) {
       var vendidoDepois = 0;
       values.forEach(function (p, j) {
         if (j <= i || String(p[21] || '') !== 'Parcial') return;
-        if (String(p[3] || 'Principal') !== inv || String(p[2] || '') !== aberto) return;
-        vendidoDepois += cleanNumber_(p[23]);
+        if (String(p[3] || 'Principal') !== inv || toIsoDate_(p[2]) !== aberto) return;
+        var ppid = String(p[0] || '').split(':').slice(1, -1).join(':');
+        if (pids[ppid]) vendidoDepois += cleanNumber_(p[23]);
       });
       originalBtc = (loanAtual.lots || []).reduce(function (a, l) { return String(l.investor || loanAtual.investor || 'Principal') === inv ? a + cleanNumber_(l.btc) : a; }, 0) + vendidoDepois;
     }

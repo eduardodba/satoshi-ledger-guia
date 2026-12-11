@@ -19,6 +19,14 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.12 · 11/12/2026 — Migração de histórico antigo
+
+- Datas normalizadas com `toIsoDate_`.
+- Parciais anteriores do ciclo filtradas pelos IDs, não pela data.
+- Colateral/dívida derivados do Total do ciclo e das parciais deste ciclo.
+- Sem base segura: aborta e reporta; nunca inventa.
+- Teste com restantes reais e com linha antiga.
+
 ## 3.5.11 · 11/12/2026 — Retry total estável
 
 - `cycleKey` sem `updatedAt`/accrual; usa investidor + abertura + principal.
