@@ -1231,7 +1231,7 @@
       </section>
 
       <section id="aave" class="hidden">
-        <div class="section-head"><div><div class="section-kicker">Crédito colateralizado</div><h2 class="section-title">Empréstimo Aave <button type="button" class="aave-help-btn" onclick="openAaveHelp()" title="Como funciona o empréstimo" aria-label="Como funciona o empréstimo">?</button></h2></div><div class="hd-actions" id="aaveActions" style="display:none"><button class="soft-btn" id="aaveHistoryBtn" onclick="openAaveHistory()">Histórico</button><button class="soft-btn" id="aaveEditBtn" onclick="openAaveModal()">✎ Editar empréstimo</button><button class="primary-btn" id="aavePayBtn" onclick="openAavePayModal()">Liquidar dívida</button></div></div>
+        <div class="section-head"><div><div class="section-kicker">Crédito colateralizado</div><h2 class="section-title">Empréstimo Aave <button type="button" class="aave-help-btn" onclick="openAaveHelp()" title="Como funciona o empréstimo" aria-label="Como funciona o empréstimo">?</button></h2></div><div class="hd-actions" id="aaveActions" style="display:none"><button class="soft-btn" id="aaveCancelPendingBtn" onclick="cancelarAavePendenteUI()" title="Cancelar liquidação pendente">Cancelar pendente</button><button class="soft-btn" id="aaveHistoryBtn" onclick="openAaveHistory()">Histórico</button><button class="soft-btn" id="aaveEditBtn" onclick="openAaveModal()">✎ Editar empréstimo</button><button class="primary-btn" id="aavePayBtn" onclick="openAavePayModal()">Liquidar dívida</button></div></div>
         <div id="aaveBody"></div>
       </section>
 
@@ -2359,6 +2359,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     const hist=((state.data&&state.data.aaveHistory)||[]);
     if(act)act.style.display=(state.investor==='all'||c||hist.length)?'flex':'none';
     if($('aaveHistoryBtn'))$('aaveHistoryBtn').style.display='inline-flex';
+    if($('aaveCancelPendingBtn'))$('aaveCancelPendingBtn').style.display=(state.data&&state.data.aavePending)?'inline-flex':'none';
     if($('aaveEditBtn'))$('aaveEditBtn').style.display=c?'inline-flex':'none';
     if($('aavePayBtn'))$('aavePayBtn').style.display=c?'inline-flex':'none';
     if(!c){
@@ -2796,6 +2797,14 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     {key:'2024',label:'Ciclo 2024–2028',start:'2024-04-20',end:'2028-04-20'},
     {key:'2028',label:'Ciclo 2028–2032',start:'2028-04-20',end:'2032-04-20'}
   ];
+  async function cancelarAavePendenteUI(){
+    if(!confirm('Cancelar a liquidação Aave pendente e remover as linhas parciais gravadas?'))return;
+    try{
+      const res=await gas('cancelarAavePendente');
+      toast(res&&res.message?res.message:'Pendente cancelada.');
+      await refreshData(true);
+    }catch(e){toast(e.message,'error')}
+  }
   function openAaveHistory(){
     state.aaveHistoryCycle=state.aaveHistoryCycle||'all';
     state.aaveHistoryFetched=state.aaveHistoryFetched||false;
@@ -2858,6 +2867,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   }
 
   function openAavePayModal(){
+    if(state.investor!=='all'){toast('Selecione Todos os investidores para liquidar o empréstimo Aave.','error');return}
     const c=aaveCalc_();if(!c){toast('Cadastre o empréstimo primeiro.','error');return}
     $('aavePayDebt').textContent=money(c.debt,aaveCur_());
     $('aavePayAmount').value=brFmt_(c.debt);
@@ -2918,6 +2928,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     if(btn)btn.textContent=full?'Liquidar e registrar':(valid?'Liquidar parcial':'Liquidar');
   }
   async function confirmAavePay(bypass){
+    if(state.investor!=='all'){toast('Selecione Todos os investidores para liquidar o empréstimo Aave.','error');return}
     const c=aaveCalc_();if(!c)return;
     const btn=$('aavePayConfirmBtn');
     const irpf=$('aavePayIrpf').checked;
@@ -4315,7 +4326,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
       const idx=aavePairIndex(t); if(idx<0)return '<span class="soft">—</span>';
       return `<div class="row-actions"><button class="mini-btn" onclick="openAaveModal()" title="Editar no empréstimo" aria-label="Editar no empréstimo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg></button><button class="mini-btn delete-btn" onclick="askDeleteAaveLot(${idx})" title="Remover do empréstimo" aria-label="Remover do empréstimo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 10v6M14 10v6"/></svg></button></div>`;
     })();
-    const acoes=(t,simples)=>`<div class="row-actions">${simples?'':`<button class="mini-btn" onclick="editTrade(${t.row})" title="Editar movimentação" aria-label="Editar movimentação"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg></button>`}<button class="mini-btn delete-btn" onclick="askDelete(${t.row})" title="Excluir movimentação" aria-label="Excluir movimentação"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 10v6M14 10v6"/></svg></button></div>`;
+    const acoes=(t,simples)=>String(t.origin||'')==='Liquidacao Aave'?'<span class="soft" title="Linha gerenciada pela liquidação Aave">Aave</span>':`<div class="row-actions">${simples?'':`<button class="mini-btn" onclick="editTrade(${t.row})" title="Editar movimentação" aria-label="Editar movimentação"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg></button>`}<button class="mini-btn delete-btn" onclick="askDelete(${t.row})" title="Excluir movimentação" aria-label="Excluir movimentação"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 10v6M14 10v6"/></svg></button></div>`;
 
     const linhasDesk=visivel.map(t=>{
       const adj=isAdjustment(t), coin=isCoinAdjustment(t), buy=n(t.amountUsd)>=0;
@@ -4577,6 +4588,14 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   // Só entra aqui o que muda o USO: recurso novo, funcionalidade, regra de
   // cálculo. Ajuste de cor, botão, espaçamento e afins fica no CHANGELOG.
   const NOVIDADES=[
+    {v:'3.4.7',d:'11/12',t:'Fechamento da bateria Aave',b:[
+      'Pendente parcial com cancelamento; retry sem duplicar.',
+      'Histórico por investidor; parcial reduz par supply; restauração sem duplicar.',
+      'Fiscal, DCA, caixa, grid, email e Telegram com equity.']},
+    {v:'3.4.6',d:'10/12',t:'Parcial/histórico/filtro',b:[
+      'Histórico parcial com equity/lucro/ROI reais.',
+      'Liquidação bloqueada no filtro por investidor.',
+      'Empréstimo com parcial não pode ser editado/removido; data Aave só hoje.']},
     {v:'3.4.5',d:'10/12',t:'Supply/DCA/caixa/histórico',b:[
       'Supply valida saldo na data e preserva o PM original; source corrigida.',
       'DCA do servidor ignora liquidação; caixa cronológico.',

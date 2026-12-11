@@ -19,6 +19,19 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.4.7 · 11/12/2026 — Fechamento da bateria Aave
+
+- Pendente parcial com cancelamento e histórico não engolido.
+- Histórico por investidor; cycleId por investidor.
+- Parcial reduz par supply; restauração sem duplicar.
+- Fiscal/IRPF, DCA, caixa, grid, email e Telegram com equity.
+
+## 3.4.6 · 10/12/2026 — Parcial/filtro
+
+- Histórico parcial calcula equity/lucro/ROI.
+- Liquidação bloqueada com filtro investidor.
+- Empréstimo com parcial não é editável/removível; data só hoje.
+
 ## 3.4.5 · 10/12/2026 — Supply/DCA/caixa
 
 - **Supply**: valida saldo na data e preserva PM original.
