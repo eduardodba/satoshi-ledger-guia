@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '3.5.39',
+  VERSION: '3.5.40',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -3785,74 +3785,104 @@ function setSpecialCashUsd_(v) {
  * Plano de venda: 20% da posição diluída nas 10 semanas entre 480 e 550 dias
  * depois do próximo halving. Só informativo — não mexe em saldo nem em PM.
  */
+/**
+ * Janela REAL do ciclo de DCA: primeiro aporte do bloco contínuo mais recente
+ * (gap > 30 dias separa ciclos). Exige 2 semanas seguidas, como o card.
+ * Fecha o ciclo se houver venda depois do início; nesse caso não há ciclo vivo.
+ */
+function isAaveOriginServer_(origin) {
+  var o = normalizeOrigin_(origin);
+  return o === CONTRIBUTION_ORIGIN.AAVE_SETTLEMENT || o === CONTRIBUTION_ORIGIN.AAVE_PARTIAL || o === CONTRIBUTION_ORIGIN.SUPPLY_OUT || o === CONTRIBUTION_ORIGIN.SUPPLY_IN;
+}
+
+function currentDcaCycleStart_(contributions) {
+  var buys = (contributions || []).filter(function (c) {
+    return !c.isAdjustment && !c.isCoinAdjustment && !isAaveOriginServer_(c.origin) && cleanNumber_(c.amountUsd) > 0 && cleanNumber_(c.quantity) > 0;
+  }).map(function (c) { return String(c.date).slice(0, 10); }).filter(Boolean).sort();
+  if (!buys.length) return '';
+  var startIdx = 0;
+  for (var i = 1; i < buys.length; i++) {
+    var gap = (fromIsoDate_(buys[i]).getTime() - fromIsoDate_(buys[i - 1]).getTime()) / 86400000;
+    if (gap > 30) startIdx = i;
+  }
+  var start = buys[startIdx];
+  var sold = (contributions || []).some(function (c) {
+    if (c.isAdjustment || c.isCoinAdjustment || isAaveOriginServer_(c.origin)) return false;
+    var d = String(c.date).slice(0, 10);
+    return d > start && (cleanNumber_(c.amountUsd) < 0 || cleanNumber_(c.quantity) < 0);
+  });
+  if (sold) return '';
+  var weekKeys = [];
+  buys.slice(startIdx).forEach(function (iso) {
+    var d = fromIsoDate_(iso);
+    var dow = (d.getDay() + 6) % 7;
+    d.setDate(d.getDate() - dow);
+    weekKeys.push(toIsoDate_(d));
+  });
+  weekKeys = weekKeys.filter(function (v, idx, arr) { return arr.indexOf(v) === idx; }).sort();
+  var two = false;
+  for (var k = 1; k < weekKeys.length; k++) {
+    if (Math.round((fromIsoDate_(weekKeys[k]).getTime() - fromIsoDate_(weekKeys[k - 1]).getTime()) / 604800000) === 1) { two = true; break; }
+  }
+  return two ? start : '';
+}
+
 function buildSellPlan_(market, halving, contributions) {
   contributions = (contributions || []).filter(function (c) { return normalizeOrigin_(c.origin) !== CONTRIBUTION_ORIGIN.AAVE_SETTLEMENT && normalizeOrigin_(c.origin) !== CONTRIBUTION_ORIGIN.AAVE_PARTIAL && !c.isSupplyOut && !c.isSupplyIn; });
-  var plan = {
-    active: false, reason: 'inactive', pctOfPosition: SELL_PLAN.PCT_OF_POSITION,
-    weeksTotal: Math.round((SELL_PLAN.END_DAYS_AFTER_HALVING - SELL_PLAN.START_DAYS_AFTER_HALVING) / 7)
-  };
-  var daysToHalving = (halving && typeof halving.days === 'number' && isFinite(halving.days)) ? halving.days : null;
-  if (daysToHalving === null) { plan.reason = 'no-halving'; return plan; }
-
-  var halvingDate = halving && halving.targetDate ? new Date(halving.targetDate) : null;
-  if (!halvingDate || isNaN(halvingDate.getTime())) { plan.reason = 'no-halving'; return plan; }
-
-  var windowStartIso = toIsoDate_(new Date(halvingDate.getTime() + SELL_PLAN.START_DAYS_AFTER_HALVING * 86400000));
-  var windowEndIso = toIsoDate_(new Date(halvingDate.getTime() + SELL_PLAN.END_DAYS_AFTER_HALVING * 86400000));
+  var totalWeeks = Math.round((SELL_PLAN.END_DAYS_AFTER_HALVING - SELL_PLAN.START_DAYS_AFTER_HALVING) / 7);
+  var plan = { active: false, reason: 'inactive', pctOfPosition: SELL_PLAN.PCT_OF_POSITION, weeksTotal: totalWeeks };
+  var cycleStart = currentDcaCycleStart_(contributions);
+  if (!cycleStart) { plan.reason = 'no-cycle'; return plan; }
+  var anchor = fromIsoDate_(cycleStart);
+  var windowStartIso = toIsoDate_(new Date(anchor.getTime() + (DCA_PLAN.START_DAYS_BEFORE_HALVING + SELL_PLAN.START_DAYS_AFTER_HALVING) * 86400000));
+  var windowEndIso = toIsoDate_(new Date(anchor.getTime() + (DCA_PLAN.START_DAYS_BEFORE_HALVING + SELL_PLAN.END_DAYS_AFTER_HALVING) * 86400000));
   plan.windowStartIso = windowStartIso;
   plan.windowEndIso = windowEndIso;
-  plan.daysToHalving = daysToHalving;
-  plan.daysToWindow = daysToHalving + SELL_PLAN.START_DAYS_AFTER_HALVING; // >0 = ainda não começou
+  plan.cycleStartIso = cycleStart;
+  plan.windowBasis = 'real';
+  var todayIso = toIsoDate_(new Date());
+  var daysToWindow = Math.round((fromIsoDate_(windowStartIso).getTime() - fromIsoDate_(todayIso).getTime()) / 86400000);
+  plan.daysToWindow = daysToWindow;
 
   var pos = calculatePosition_(contributions || [], cleanNumber_(market.btcUsd));
   var priceUsd = cleanNumber_(market.btcUsd);
   var fx = cleanNumber_(market.usdBrl) || 1;
 
-  // O alvo de venda é CONGELADO no primeiro dia da janela: 20% da posição
-  // naquele momento. Depois disso, compras ou vendas não mexem mais no plano.
-  var props = PropertiesService.getScriptProperties();
-  var hojeIso = toIsoDate_(new Date());
-  var congelado = cleanNumber_(props.getProperty(APP.PROPERTIES.SELL_TARGET_BTC));
-  var congeladoEm = props.getProperty(APP.PROPERTIES.SELL_TARGET_ISO) || '';
-  var janelaComecou = daysToHalving <= -SELL_PLAN.START_DAYS_AFTER_HALVING;
-  if (janelaComecou && !(congelado > 0)) {
-    congelado = Math.max(0, pos.quantityBtc * SELL_PLAN.PCT_OF_POSITION);
-    props.setProperty(APP.PROPERTIES.SELL_TARGET_BTC, String(congelado));
-    props.setProperty(APP.PROPERTIES.SELL_TARGET_ISO, hojeIso);
-    congeladoEm = hojeIso;
-  }
-  var targetBtc = congelado > 0 ? congelado : Math.max(0, pos.quantityBtc * SELL_PLAN.PCT_OF_POSITION);
-  plan.targetFrozen = congelado > 0;
-  plan.targetFrozenIso = congeladoEm;
+  // Alvo vivo: 20% da posição atual, recalculado a cada abertura. Não congela.
+  var targetBtc = Math.max(0, pos.quantityBtc * SELL_PLAN.PCT_OF_POSITION);
+  plan.targetFrozen = false;
+  plan.targetFrozenIso = '';
   plan.targetBtc = targetBtc;
   plan.targetUsd = round2_(targetBtc * priceUsd);
   plan.positionBtc = pos.quantityBtc;
 
-  // Vendas já feitas dentro da janela (compras negativas, excl. ajustes).
-  var soldBtc = 0, soldUsd = 0, weeksDone = 0;
+  var soldBtc = 0, soldUsd = 0;
   (contributions || []).forEach(function (c) {
     if (c.isAdjustment || c.isCoinAdjustment) return;
-    if (c.date < windowStartIso || c.date > windowEndIso) return;
-    if (c.quantity < 0 || c.amountUsd < 0) {
-      soldBtc += Math.abs(c.quantity);
-      soldUsd += Math.abs(c.amountUsd);
+    var d = String(c.date).slice(0, 10);
+    if (d < windowStartIso || d > windowEndIso) return;
+    if (cleanNumber_(c.quantity) < 0 || cleanNumber_(c.amountUsd) < 0) {
+      soldBtc += Math.abs(cleanNumber_(c.quantity));
+      soldUsd += Math.abs(cleanNumber_(c.amountUsd));
     }
   });
   plan.soldBtc = soldBtc;
   plan.soldUsd = round2_(soldUsd);
   plan.soldPct = targetBtc > 0 ? Math.min(100, soldBtc / targetBtc * 100) : 0;
 
-  var totalWeeks = plan.weeksTotal;
-  if (daysToHalving > -SELL_PLAN.START_DAYS_AFTER_HALVING) {
+  if (todayIso < windowStartIso) {
     plan.reason = 'before-window';
+    plan.weeksDone = 0;
     plan.weeksRemaining = totalWeeks;
     plan.weeklyBtc = totalWeeks > 0 ? targetBtc / totalWeeks : 0;
     plan.weeklyUsd = round2_(plan.weeklyBtc * priceUsd);
     plan.weeklyBrl = round2_(plan.weeklyBtc * priceUsd * fx);
     return plan;
   }
-  if (daysToHalving < -SELL_PLAN.END_DAYS_AFTER_HALVING) {
+  if (todayIso > windowEndIso) {
     plan.reason = 'after-window';
+    plan.closed = true;
+    plan.weeksDone = totalWeeks;
     plan.weeksRemaining = 0;
     plan.weeklyBtc = 0; plan.weeklyUsd = 0; plan.weeklyBrl = 0;
     return plan;
@@ -3860,8 +3890,8 @@ function buildSellPlan_(market, halving, contributions) {
 
   plan.active = true;
   plan.reason = 'in-window';
-  var diasDentro = Math.max(0, Math.floor(-daysToHalving - SELL_PLAN.START_DAYS_AFTER_HALVING));
-  weeksDone = Math.min(totalWeeks, Math.floor(diasDentro / 7));
+  var diasDentro = Math.max(0, Math.floor((fromIsoDate_(todayIso).getTime() - fromIsoDate_(windowStartIso).getTime()) / 86400000));
+  var weeksDone = Math.min(totalWeeks, Math.floor(diasDentro / 7));
   var weeksRemaining = Math.max(1, totalWeeks - weeksDone);
   var remainingBtc = Math.max(0, targetBtc - soldBtc);
   plan.weeksDone = weeksDone;
@@ -4003,32 +4033,33 @@ function reserveSpecialCash(payload) {
 function buildAccumulationPlan_(market, cash, halving, contributions) {
   contributions = (contributions || []).filter(function (c) { return normalizeOrigin_(c.origin) !== CONTRIBUTION_ORIGIN.AAVE_SETTLEMENT && normalizeOrigin_(c.origin) !== CONTRIBUTION_ORIGIN.AAVE_PARTIAL; });
   var plan = { active: false, reason: 'inactive' };
-  var daysToHalving = (halving && typeof halving.days === 'number' && isFinite(halving.days)) ? halving.days : null;
-  if (daysToHalving === null) { plan.reason = 'no-halving'; return plan; }
-
-  var halvingDate = halving && halving.targetDate ? new Date(halving.targetDate) : null;
-  var windowStartIso = null, windowEndIso = null;
-  if (halvingDate && !isNaN(halvingDate.getTime())) {
-    windowStartIso = toIsoDate_(new Date(halvingDate.getTime() - DCA_PLAN.START_DAYS_BEFORE_HALVING * 86400000));
-    windowEndIso = toIsoDate_(new Date(halvingDate.getTime() - DCA_PLAN.END_DAYS_BEFORE_HALVING * 86400000));
-  }
+  // Janela REAL: primeiro aporte do ciclo contínuo atual. Recalculada a cada abertura.
+  var cycleStartIso = currentDcaCycleStart_(contributions);
+  if (!cycleStartIso) { plan.reason = 'no-cycle'; return plan; }
+  var cycleStart = fromIsoDate_(cycleStartIso);
+  var totalWeeks = Math.max(1, Math.round((DCA_PLAN.START_DAYS_BEFORE_HALVING - DCA_PLAN.END_DAYS_BEFORE_HALVING) / 7));
+  var windowStartIso = cycleStartIso;
+  var windowEndIso = toIsoDate_(new Date(cycleStart.getTime() + (DCA_PLAN.START_DAYS_BEFORE_HALVING - DCA_PLAN.END_DAYS_BEFORE_HALVING) * 86400000));
+  var todayIso = toIsoDate_(new Date());
+  var daysToEnd = Math.round((fromIsoDate_(windowEndIso).getTime() - fromIsoDate_(todayIso).getTime()) / 86400000);
+  plan.cycleStartIso = cycleStartIso;
+  plan.windowBasis = 'real';
 
   var totalCashUsd = cash ? cleanNumber_(cash.balanceUsd) : 0;
   // O caixa especial é 100% manual (botões no card). Começa em 0 até o usuário reservar.
   var specialUsd = getSpecialCashUsd_(totalCashUsd);
   var normalUsd = Math.max(0, totalCashUsd - specialUsd);
 
-  if (daysToHalving > DCA_PLAN.START_DAYS_BEFORE_HALVING) { plan.reason = 'before-window'; plan.daysToHalving = daysToHalving; plan.windowStartIso = windowStartIso; plan.windowEndIso = windowEndIso; plan.specialUsd = round2_(specialUsd); return plan; }
-  if (daysToHalving < DCA_PLAN.END_DAYS_BEFORE_HALVING) {
+  if (todayIso < windowStartIso) { plan.reason = 'before-window'; plan.windowStartIso = windowStartIso; plan.windowEndIso = windowEndIso; plan.totalWeeks = totalWeeks; plan.specialUsd = round2_(specialUsd); return plan; }
+  if (daysToEnd < 0) {
     // Janela encerrada: o dashboard continua mostrando o resumo do ciclo e o
     // gráfico "Aportado × valor", então o plano segue carregando as datas e o
     // total de semanas (antes só vinha o motivo e o card ficava sem conteúdo).
     plan.reason = 'after-window';
-    plan.daysToHalving = daysToHalving;
     plan.inWindow = false;
     plan.windowStartIso = windowStartIso;
     plan.windowEndIso = windowEndIso;
-    plan.totalWeeks = Math.max(1, Math.round((DCA_PLAN.START_DAYS_BEFORE_HALVING - DCA_PLAN.END_DAYS_BEFORE_HALVING) / 7));
+    plan.totalWeeks = totalWeeks;
     plan.weeksDone = plan.totalWeeks;
     plan.weeksRemaining = 0;
     plan.cashUsd = round2_(normalUsd);
@@ -4057,8 +4088,6 @@ function buildAccumulationPlan_(market, cash, halving, contributions) {
     return plan;
   }
 
-  var totalWeeks = Math.max(1, Math.round((DCA_PLAN.START_DAYS_BEFORE_HALVING - DCA_PLAN.END_DAYS_BEFORE_HALVING) / 7));
-  var daysToEnd = daysToHalving - DCA_PLAN.END_DAYS_BEFORE_HALVING;
   var weeksRemaining = Math.max(1, Math.ceil(daysToEnd / 7));
   var weeksDone = Math.max(0, totalWeeks - weeksRemaining);
   var priceUsd = cleanNumber_(market.btcUsd);
@@ -4072,7 +4101,9 @@ function buildAccumulationPlan_(market, cash, halving, contributions) {
   }
 
   var base = {
-    daysToHalving: daysToHalving,
+    cycleStartIso: cycleStartIso,
+    windowBasis: 'real',
+    cycleBuys: contributions.filter(function (c) { return !c.isAdjustment && !c.isCoinAdjustment && !isAaveOriginServer_(c.origin) && cleanNumber_(c.quantity) > 0 && cleanNumber_(c.amountUsd) > 0 && String(c.date).slice(0,10) >= cycleStartIso; }).length,
     totalWeeks: totalWeeks,
     weeksDone: weeksDone,
     weeksRemaining: weeksRemaining,
@@ -4093,13 +4124,9 @@ function buildAccumulationPlan_(market, cash, halving, contributions) {
     return base;
   }
 
-  // DCA FIXO: valor calculado 1x no início do ciclo e guardado. NÃO recalcula a
-  // cada semana. Fallback: se ainda não houver valor fixo, calcula e grava agora.
-  var weekly = getWeeklyFixedUsd_();
-  if (!(weekly > 0)) {
-    var fallbackWeeks = Math.max(1, Math.round((DCA_PLAN.START_DAYS_BEFORE_HALVING - DCA_PLAN.END_DAYS_BEFORE_HALVING) / 7));
-    weekly = normalUsd / fallbackWeeks;
-  }
+  // Cota VIVA: caixa normal dividido pelas semanas que faltam na janela real.
+  // Não usa valor congelado; recalcula a cada abertura.
+  var weekly = weeksRemaining > 0 ? normalUsd / weeksRemaining : 0;
   weekly = Math.min(weekly, normalUsd);  // nunca mais que o caixa normal (resíduo final)
 
   // Quanto já foi aportado NESTA semana (domingo→sábado) com o caixa NORMAL (DCA).

@@ -569,6 +569,7 @@
     .dca-a-right{padding:14px 18px 10px;min-width:0;display:flex;flex-direction:column}
     .dca-a-head{display:flex;align-items:baseline;gap:8px;font-size:8.5px;text-transform:uppercase;letter-spacing:.7px;color:var(--muted);font-weight:800}
     .dca-a-head b{font-size:8.5px;color:var(--text);letter-spacing:0;text-transform:none}
+    .dca-live{font-size:7.5px;font-weight:800;letter-spacing:.3px;color:var(--soft);background:var(--surface-3);border:1px solid var(--border);border-radius:6px;padding:2px 6px;white-space:nowrap}
     .dca-a-head em{margin-left:auto;font-style:normal;font-size:10.5px;font-weight:800;color:var(--btc)}
     .dca-a-ticks{display:flex;gap:3px;margin-top:10px}
     .dca-a-ticks i{flex:1;height:12px;border-radius:2px;background:var(--surface-3);align-self:center}
@@ -3663,7 +3664,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   function renderDcaPlan(plan){
     const el=$('dcaPlan');if(!el)return;
     if(!plan){el.innerHTML='';return}
-    const estimativa=!!(state.data&&state.data.halving&&state.data.halving.source==='deterministic-date');
+    const estimativa=!!(state.data&&state.data.halving&&state.data.halving.source==='deterministic-date')&&plan.windowBasis!=='real';
     const cur=state.currency;
     // Caixa normal zerado dentro da janela: antes o card virava um aviso seco (sem
     // canvas), o que levava o gráfico junto. Agora o aviso entra no topo do card e
@@ -3757,6 +3758,8 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
           <div class="dca-summary-row"><span class="k"><i class="dot caixa"></i>Do caixa</span><b class="v">${money(n(dcaV&&dcaV.investedCaixa),cur)}</b><em class="p">${pctCaixa}</em></div>
           <div class="dca-summary-row"><span class="k">BTC no ciclo</span><b class="v">${btcCiclo>0?btcCiclo.toFixed(8).replace('.',',')+' BTC':'—'}</b><em class="p">BTC</em></div>
           <div class="dca-summary-row"><span class="k">PM do ciclo</span><b class="v">${pmCiclo>0?money(pmCiclo,cur):'—'}</b><em class="p"></em></div>
+          <div class="dca-summary-row"><span class="k">Cota da semana</span><b class="v">${alvoFmt}</b><em class="p">${complete?'concluída':'alvo'}</em></div>
+          <div class="dca-summary-row"><span class="k">Aporte sugerido</span><b class="v">${valorMostrado}</b><em class="p">${metaTexto}</em></div>
         </div>
         <div class="dca-summary-special" role="button" tabindex="0" onclick="openSpecialModal()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openSpecialModal()}" title="Editar caixa especial">
           <div class="dca-special-label"><b>Caixa especial</b><span>próxima semana</span></div>
@@ -3765,7 +3768,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
         </div>
         </div>
         <div class="dca-a-right">
-          <div class="dca-a-head"><span>Ciclo de aportes</span><b>semana ${feitos} de ${total}</b>${estimativa?'<span class="dca-est" title="Janela baseada na estimativa fixa do halving; o trigger de 15 min atualiza.">estimada</span>':''}<em>${pctProg}%</em></div>
+          <div class="dca-a-head"><span>Ciclo de aportes</span><b>semana ${feitos} de ${total}</b>${n(plan.cycleBuys)>0?`<span class="dca-live" title="Janela real do ciclo: ${dIni} a ${dFim} · ${n(plan.cycleBuys)} aportes">${n(plan.cycleBuys)} aportes</span>`:''}${estimativa?'<span class="dca-est" title="Janela baseada na estimativa fixa do halving; o trigger de 15 min atualiza.">estimada</span>':''}<em>${pctProg}%</em></div>
           <div class="dca-a-ticks">${ticks}</div>
           <div class="dca-a-dates"><span>${dIni}</span><span>${plan.historical?'encerrado':'faltam '+faltam+' '+(faltam===1?'semana':'semanas')}</span><span>${dFim}</span></div>
           <div class="dca-a-sparkhead"><span>Aportado × valor</span><em class="${deltaPos?'positive':'negative'}">${deltaTxt}</em></div>
@@ -3798,7 +3801,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   // Card do DCA de venda — mesmo layout do de compra, sem caixa especial.
   function renderDcaPlanVenda(sp){
     const el=$('dcaPlan'); if(!el) return;
-    const estimativa=!!(state.data&&state.data.halving&&state.data.halving.source==='deterministic-date');
+    const estimativa=!!(state.data&&state.data.halving&&state.data.halving.source==='deterministic-date')&&sp.windowBasis!=='real';
     const m=state.data.market||{}, cur=state.currency==='BRL'?'BRL':'USD', fx=n(m.usdBrl)||1, spot=n(sp.priceUsd)>0?n(sp.priceUsd):n(m.btcUsd);
     const total=Math.max(1,n(sp.weeksTotal));
     const feitas=Math.max(0,n(sp.weeksDone));

@@ -19,6 +19,14 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.40 · 11/12/2026 — DCA com janela real do ciclo
+
+- Janela do DCA parte do primeiro aporte real do ciclo, não da estimativa fixa.
+- Cota semanal recalculada pelas semanas restantes da janela real.
+- Alvo de venda vivo (20% da posição) e janela de venda ancorada no ciclo real.
+- Card mostra início, fim, nº de aportes, cota e aporte sugerido.
+- Nenhum outro cálculo alterado.
+
 ## 3.5.39 · 11/12/2026 — Custo fiscal pelo câmbio da compra
 
 - Custo em R$ usa o câmbio da data da compra.
