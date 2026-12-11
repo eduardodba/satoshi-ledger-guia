@@ -1719,7 +1719,21 @@
   function chartColors(){const light=state.theme==='light';return{grid:light?'rgba(100,116,139,.12)':'rgba(148,163,184,.09)',text:light?'#64748b':'#8c96a8',tooltip:light?'#fff':'#171c27',tooltipText:light?'#111827':'#f8fafc'}}
   function destroyChart(name){if(state.charts[name]){state.charts[name].destroy();delete state.charts[name]}}
 
-  function calculatePosition(transactions,currentPrice){let qty=0,cost=0,costBrl=0,gross=0,withdrawn=0,realized=0,buys=0,firstDate=null,lastDate=null;[...transactions].sort((a,b)=>a.date.localeCompare(b.date)||a.row-b.row).forEach(t=>{if(isAdjustment(t))return;if(normOrigin(t.origin)==='Aave parcial')return;if(isCoinAdjustment(t)){const pm=qty>0?cost/qty:0,pmBrl=qty>0?costBrl/qty:0;qty=Math.max(0,qty+n(t.quantity));cost=pm*qty;costBrl=pmBrl*qty;if(t.date){if(!firstDate)firstDate=t.date;lastDate=t.date}return}let q=n(t.quantity),amount=n(t.amountUsd),fx=(n(t.priceBrl)&&n(t.priceUsd))?n(t.priceBrl)/n(t.priceUsd):0;if(t.date){if(!firstDate)firstDate=t.date;lastDate=t.date}if(q>0&&amount>0){qty+=q;cost+=amount;costBrl+=fx?amount*fx:0;gross+=amount;buys++}else if(q<0||amount<0){let sold=Math.min(Math.abs(q),Math.max(0,qty)),proceeds=Math.abs(amount),avg=qty>0?cost/qty:0,avgBrl=qty>0?costBrl/qty:0,removed=avg*sold,removedBrl=avgBrl*sold;realized+=proceeds-removed;withdrawn+=proceeds;qty=Math.max(0,qty-sold);cost=Math.max(0,cost-removed);costBrl=Math.max(0,costBrl-removedBrl)}});let value=qty*currentPrice,unreal=value-cost;return{qty,cost,costBrl,gross,withdrawn,realized,value,unreal,totalPnl:realized+unreal,avg:qty?cost/qty:0,avgBrl:qty?costBrl/qty:0,unrealPct:cost?unreal/cost*100:0,net:gross-withdrawn,buys,firstDate,lastDate}}
+  function calculateRealizedEntry(transactions){
+    // O realizado de uma venda é o custo contábil vigente QUANDO ELA FOI LANÇADA.
+    // Uma compra retroativa lançada depois (createdAt maior) entra na posição/PM,
+    // mas não reescreve o realizado de uma venda já registrada.
+    let qty=0,cost=0,realized=0;
+    [...transactions].sort((a,b)=>String(a.createdAt||'').localeCompare(String(b.createdAt||''))||String(a.date||'').localeCompare(String(b.date||''))||(a.row||0)-(b.row||0)).forEach(t=>{
+      if(isAdjustment(t)||normOrigin(t.origin)==='Aave parcial')return;
+      if(isCoinAdjustment(t)){const pm=qty>0?cost/qty:0;qty=Math.max(0,qty+n(t.quantity));cost=pm*qty;return}
+      const q=n(t.quantity),amount=n(t.amountUsd);
+      if(q>0&&amount>0){qty+=q;cost+=amount;return}
+      if(q<0||amount<0){const sold=Math.min(Math.abs(q),Math.max(0,qty)),avg=qty>0?cost/qty:0,removed=avg*sold;realized+=Math.abs(amount)-removed;qty=Math.max(0,qty-sold);cost=Math.max(0,cost-removed)}
+    });
+    return realized;
+  }
+  function calculatePosition(transactions,currentPrice){let qty=0,cost=0,costBrl=0,gross=0,withdrawn=0,realized=0,buys=0,firstDate=null,lastDate=null;[...transactions].sort((a,b)=>a.date.localeCompare(b.date)||a.row-b.row).forEach(t=>{if(isAdjustment(t))return;if(normOrigin(t.origin)==='Aave parcial')return;if(isCoinAdjustment(t)){const pm=qty>0?cost/qty:0,pmBrl=qty>0?costBrl/qty:0;qty=Math.max(0,qty+n(t.quantity));cost=pm*qty;costBrl=pmBrl*qty;if(t.date){if(!firstDate)firstDate=t.date;lastDate=t.date}return}let q=n(t.quantity),amount=n(t.amountUsd),fx=(n(t.priceBrl)&&n(t.priceUsd))?n(t.priceBrl)/n(t.priceUsd):0;if(t.date){if(!firstDate)firstDate=t.date;lastDate=t.date}if(q>0&&amount>0){qty+=q;cost+=amount;costBrl+=fx?amount*fx:0;gross+=amount;buys++}else if(q<0||amount<0){let sold=Math.min(Math.abs(q),Math.max(0,qty)),proceeds=Math.abs(amount),avg=qty>0?cost/qty:0,avgBrl=qty>0?costBrl/qty:0,removed=avg*sold,removedBrl=avgBrl*sold;realized+=proceeds-removed;withdrawn+=proceeds;qty=Math.max(0,qty-sold);cost=Math.max(0,cost-removed);costBrl=Math.max(0,costBrl-removedBrl)}});realized=calculateRealizedEntry(transactions);let value=qty*currentPrice,unreal=value-cost;return{qty,cost,costBrl,gross,withdrawn,realized,value,unreal,totalPnl:realized+unreal,avg:qty?cost/qty:0,avgBrl:qty?costBrl/qty:0,unrealPct:cost?unreal/cost*100:0,net:gross-withdrawn,buys,firstDate,lastDate}}
 
   function buildInvestorHistory(daily,transactions){return daily.map(d=>{const tx=transactions.filter(t=>t.date<=d.date),pos=calculatePosition(tx,n(d.btcPrice)),fx=n(d.balanceUsd)>0?n(d.balanceBrl)/n(d.balanceUsd):state.data.market.usdBrl;return{...d,balanceUsd:pos.value,balanceBrl:pos.value*fx,quantityBtc:pos.qty,averagePrice:pos.avg,costBasis:pos.cost}})}
   function filterPeriod(rows){if(state.period==='custom'){if(!state.rangeStart||!state.rangeEnd)return rows;const from=parseDate(state.rangeStart),to=parseDate(state.rangeEnd);return rows.filter(r=>{const d=parseDate(r.date);return d>=from&&d<=to})}if(state.period==='all')return rows;const cutoff=new Date();cutoff.setDate(cutoff.getDate()-Number(state.period));return rows.filter(r=>parseDate(r.date)>=cutoff)}
@@ -3310,7 +3324,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     const taxMonth=saleMonths.length?saleMonths[saleMonths.length-1]:todayIso().slice(0,7);
     const tax=calcSalesTax(taxMonth);
     const metrics=[
-      {label:'Aportado',value:money(p.cost),cls:''},
+      {label:'Aportado',value:money(p.gross),cls:''},
       {label:'Resultado',value:(up?'+':'-')+money(Math.abs(p.unreal)),cls:up?'positive':'negative',
         sub:'investi '+money(p.cost)+' · tenho '+money(p.value)},
       {label:'Preço médio',value:p.avg?money(p.avg,quoteCurrency):'—',cls:''},

@@ -19,6 +19,14 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.51 · 11/12/2026 — Retroativo não reescreve realizado
+
+- Aportado passa a somar o valor efetivo das compras, não o custo remanescente.
+- Compra retroativa sobe o aportado exatamente pelo valor comprado.
+- Realizado de venda já lançada não muda por compra retroativa posterior; só muda com venda.
+- PM/posição continuam em ordem cronológica.
+- Nenhum outro cálculo alterado.
+
 ## 3.5.50 · 11/12/2026 — DCA do ciclo atual nunca fica vazio
 
 - Ciclo atual sem aportes mostra o painel completo zerado.
