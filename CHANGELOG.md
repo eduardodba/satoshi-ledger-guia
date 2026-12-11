@@ -19,6 +19,13 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.48 · 11/12/2026 — Histórico Aave sem cortar Lucro/ROI
+
+- Tabela do histórico ganhou rolagem horizontal acessível em larguras intermediárias.
+- Aviso "Role para o lado para ver Lucro e ROI".
+- No celular/até 1000px, cada ciclo vira card com todos os campos.
+- Lucro/ROI sempre alcançáveis; nenhum cálculo alterado.
+
 ## 3.5.47 · 11/12/2026 — Salvar empréstimo preserva juros
 
 - Salvar taxa/lotes/principal sem editar a dívida não recalibra a dívida.

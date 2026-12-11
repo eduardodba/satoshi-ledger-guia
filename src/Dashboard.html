@@ -1152,11 +1152,15 @@
     @media(max-width:380px){.actions .icon-btn,.actions .mobile-more-btn{width:34px;height:36px;min-width:34px}}
   
     /* Histórico Aave: 16 colunas no PC e cartão no celular, sem rolagem lateral */
-    #aaveHistoryModal .av-hist-wrap{overflow-y:auto;overflow-x:hidden}
-    #aaveHistoryModal .av-hist{font-size:10px}
+    #aaveHistoryModal .av-hist-wrap{overflow:auto;overflow-x:auto;scrollbar-width:thin;scrollbar-color:var(--border-strong) transparent}
+    #aaveHistoryModal .av-hist-wrap::-webkit-scrollbar{height:11px;width:11px}
+    #aaveHistoryModal .av-hist-wrap::-webkit-scrollbar-thumb{background:var(--border-strong);border-radius:99px;border:2px solid var(--surface)}
+    #aaveHistoryModal .av-hist{font-size:10px;min-width:1180px}
     #aaveHistoryModal .av-hist th{font-size:7px;padding:7px 5px;letter-spacing:.25px}
     #aaveHistoryModal .av-hist td{padding:7px 5px}
+    .av-hist-hint{display:flex;align-items:center;gap:6px;margin:0 0 7px;font-size:9px;color:var(--btc);font-weight:700}
     @media(max-width:1000px){
+      .av-hist-hint{display:none}
       #aaveHistoryModal .modal-box{width:100vw!important;max-width:100vw!important;padding:14px;border-radius:18px}
       #aaveHistoryModal .av-hist-wrap{overflow-x:hidden!important;overflow-y:auto!important;max-height:none!important;border:0!important}
       #aaveHistoryModal .av-hist{display:block!important;width:100%!important;min-width:0!important;table-layout:fixed!important;font-size:11px!important}
@@ -3103,7 +3107,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
       }).join('');
       fiscalHtml='<div style="margin-top:16px"><div class="av-hist-tools"><span><b>Fiscal Aave — parciais</b> · fora do R$ 35 mil comum</span></div><div class="av-hist-wrap"><table class="av-hist"><thead><tr><th>Data</th><th>Investidor</th><th>BTC vendido</th><th>Pago</th><th>Custo vendido</th><th>Lucro</th><th>ROI</th></tr></thead><tbody>'+frows+'</tbody></table></div></div>';
     }
-    box.innerHTML=sel+'<table class="av-hist"><thead><tr><th>Tipo</th><th>Liquidado</th><th>Aberto</th><th>Investidor</th><th>BTC próprio</th><th>BTC novo</th><th>Aporte próprio</th><th>Principal</th><th>Juros</th><th>Pago</th><th>BTC vendido</th><th>PM retorno</th><th>Equity final</th><th>Lucro US$</th><th>Lucro BTC</th><th>ROI</th></tr></thead><tbody>'+linhas+'</tbody></table>'+fiscalHtml;
+    box.innerHTML=sel+'<div class="av-hist-hint">↔ Role para o lado para ver Lucro e ROI</div>'+'<table class="av-hist"><thead><tr><th>Tipo</th><th>Liquidado</th><th>Aberto</th><th>Investidor</th><th>BTC próprio</th><th>BTC novo</th><th>Aporte próprio</th><th>Principal</th><th>Juros</th><th>Pago</th><th>BTC vendido</th><th>PM retorno</th><th>Equity final</th><th>Lucro US$</th><th>Lucro BTC</th><th>ROI</th></tr></thead><tbody>'+linhas+'</tbody></table>'+fiscalHtml;
   }
 
   function openAavePayModal(){
