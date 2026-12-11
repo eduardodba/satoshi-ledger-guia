@@ -19,6 +19,14 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.54 · 11/12/2026 — DCA histórico: origem e alvo de venda
+
+- Série histórica lê a origem corretamente (novo/caixa/especial).
+- Card mostra caixa normal e caixa especial em linhas separadas, sem dupla contagem.
+- Alvo de venda fica fixo no início da janela de venda.
+- Vender não encolhe o alvo; restante = alvo fixo − vendido.
+- Nenhum outro cálculo alterado.
+
 ## 3.5.53 · 11/12/2026 — Câmbio retroativo sem histórico
 
 - Data retroativa sem histórico consulta a PTAX no servidor.

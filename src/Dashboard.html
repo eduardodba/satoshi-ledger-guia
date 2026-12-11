@@ -1880,7 +1880,7 @@
     (state.data.dailyHistory||[]).forEach(d=>{if(n(d.btcPrice))priceByDate[d.date]=n(d.btcPrice)});
     const series=[];
     let cursor=new Date(startDate);
-    let accInvested=0,accBtc=0,accNovo=0,accCaixa=0,bi=0,lastPrice=cycleBuys[0].priceUsd||spot;
+    let accInvested=0,accBtc=0,accNovo=0,accCaixa=0,accEspecial=0,bi=0,lastPrice=cycleBuys[0].priceUsd||spot;
     const endDate=new Date(now.getFullYear(),now.getMonth(),now.getDate());
     while(cursor<=endDate){
       const iso=dcaIso(cursor);
@@ -1888,11 +1888,11 @@
         const bq=cycleBuys[bi];
         accInvested+=bq.amountUsd;accBtc+=bq.quantity;
         // dinheiro novo vs pago com caixa (Caixa/Especial)
-        if(bq.origem==='Caixa'||bq.origem==='Especial')accCaixa+=bq.amountUsd;else accNovo+=bq.amountUsd;
+        if(bq.origem==='Caixa')accCaixa+=bq.amountUsd;else if(bq.origem==='Especial')accEspecial+=bq.amountUsd;else accNovo+=bq.amountUsd;
         bi++
       }
       if(priceByDate[iso])lastPrice=priceByDate[iso];
-      series.push({date:iso,invested:accInvested,value:accBtc*lastPrice,btc:accBtc,price:lastPrice,pm:accBtc>0?accInvested/accBtc:null,invNovo:accNovo,invCaixa:accCaixa});
+      series.push({date:iso,invested:accInvested,value:accBtc*lastPrice,btc:accBtc,price:lastPrice,pm:accBtc>0?accInvested/accBtc:null,invNovo:accNovo,invCaixa:accCaixa,invEspecial:accEspecial});
       cursor=new Date(cursor.getTime()+DCA_MS_DAY);
     }
     // Garante que o último ponto reflita o spot atual.
@@ -1912,7 +1912,7 @@
     const daysToNext=Math.ceil((nextExpected-now)/DCA_MS_DAY);
 
     const investedNovo=cycleBuys.reduce((x,b)=>x+((b.origem==='Caixa'||b.origem==='Especial')?0:b.amountUsd),0);
-    const investedCaixa=investedUsd-investedNovo;
+    const investedCaixa=cycleBuys.filter(b=>b.origem==='Caixa').reduce((x,b)=>x+b.amountUsd,0);
     const investedEspecial=cycleBuys.filter(b=>b.origem==='Especial').reduce((x,b)=>x+b.amountUsd,0);
 
     return{
@@ -3842,6 +3842,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     const resultadoCiclo=valorAtualCiclo-aportadoCiclo;
     const pctNovo=aportadoCiclo>0?Math.round(n(dcaV&&dcaV.investedNovo)/aportadoCiclo*100)+'%':(plan.zeroCycle?'0%':'—');
     const pctCaixa=aportadoCiclo>0?Math.round(n(dcaV&&dcaV.investedCaixa)/aportadoCiclo*100)+'%':(plan.zeroCycle?'0%':'—');
+    const pctEspecial=aportadoCiclo>0?Math.round(n(dcaV&&dcaV.investedEspecial)/aportadoCiclo*100)+'%':(plan.zeroCycle?'0%':'—');
     const heroVal=plan.zeroCycle?'$0':(valorAtualCiclo>0?inteiro(valorAtualCiclo):'—');
     const resVal=inteiro(Math.abs(resultadoCiclo));
     const deltaPill=deltaCiclo===null?'':`<div class="dca-summary-pill ${deltaCiclo>=0?'pos':'neg'}"><b>${deltaCiclo>=0?'+':''}${deltaCiclo.toFixed(1).replace('.',',')}%</b><span>·</span><b>${resultadoCiclo>=0?'+':'-'}${resVal}</b></div>`;
@@ -3855,6 +3856,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
         <div class="dca-summary-grid">
           <div class="dca-summary-row"><span class="k"><i class="dot novo"></i>Dinheiro novo</span><b class="v">${money(n(dcaV&&dcaV.investedNovo),cur)}</b><em class="p">${pctNovo}</em></div>
           <div class="dca-summary-row"><span class="k"><i class="dot caixa"></i>Do caixa</span><b class="v">${money(n(dcaV&&dcaV.investedCaixa),cur)}</b><em class="p">${pctCaixa}</em></div>
+          <div class="dca-summary-row"><span class="k"><i class="dot caixa"></i>Caixa especial</span><b class="v">${money(n(dcaV&&dcaV.investedEspecial),cur)}</b><em class="p">${pctEspecial}</em></div>
           <div class="dca-summary-row"><span class="k">BTC no ciclo</span><b class="v">${plan.zeroCycle?'0,00000000 BTC':(btcCiclo>0?btcCiclo.toFixed(8).replace('.',',')+' BTC':'—')}</b><em class="p">BTC</em></div>
           <div class="dca-summary-row"><span class="k">PM do ciclo</span><b class="v">${plan.zeroCycle?'$0,00':(pmCiclo>0?money(pmCiclo,cur):'—')}</b><em class="p"></em></div>
           <div class="dca-summary-row"><span class="k">Cota da semana</span><b class="v">${alvoFmt}</b><em class="p">${complete?'concluída':'alvo'}</em></div>
@@ -4044,12 +4046,12 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     const spot=n(state.data.market&&state.data.market.btcUsd)||n(buys[buys.length-1].priceUsd)||1;
     let cursor=new Date(parseDate(buys[0].date).getTime());cursor=new Date(cursor.getFullYear(),cursor.getMonth(),cursor.getDate());
     let end=endIso?new Date(parseDate(endIso).getTime()):new Date();if(end<cursor)end=new Date(cursor.getTime());
-    let invested=0,btc=0,accNovo=0,accCaixa=0,lastPrice=n(buys[0].priceUsd)||spot,bi=0;const out=[];
+    let invested=0,btc=0,accNovo=0,accCaixa=0,accEspecial=0,lastPrice=n(buys[0].priceUsd)||spot,bi=0;const out=[];
     while(cursor<=end){
       const iso=dcaIso(cursor);
-      while(bi<buys.length&&parseDate(buys[bi].date)<=cursor){const bq=buys[bi];invested+=n(bq.amountUsd);btc+=n(bq.quantity);if(normOrigin(bq.origem)==='Caixa'||normOrigin(bq.origem)==='Especial')accCaixa+=n(bq.amountUsd);else accNovo+=n(bq.amountUsd);lastPrice=n(bq.priceUsd)||lastPrice;bi++}
+      while(bi<buys.length&&parseDate(buys[bi].date)<=cursor){const bq=buys[bi],bo=normOrigin(bq.origem||bq.origin);invested+=n(bq.amountUsd);btc+=n(bq.quantity);if(bo==='Caixa')accCaixa+=n(bq.amountUsd);else if(bo==='Especial')accEspecial+=n(bq.amountUsd);else accNovo+=n(bq.amountUsd);lastPrice=n(bq.priceUsd)||lastPrice;bi++}
       if(priceByDate[iso])lastPrice=priceByDate[iso];
-      out.push({date:iso,invested:invested,value:btc*lastPrice,btc:btc,price:lastPrice,pm:btc>0?invested/btc:null,invNovo:accNovo,invCaixa:accCaixa});
+      out.push({date:iso,invested:invested,value:btc*lastPrice,btc:btc,price:lastPrice,pm:btc>0?invested/btc:null,invNovo:accNovo,invCaixa:accCaixa,invEspecial:accEspecial});
       cursor=new Date(cursor.getTime()+86400000);
     }
     if(out.length){
@@ -4089,8 +4091,10 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     if(!dca.active&&c.buys.length){
       const invested=c.buys.reduce((s2,b)=>s2+n(b.amountUsd),0);
       const btc=c.buys.reduce((s2,b)=>s2+n(b.quantity),0);
-      const novo=c.buys.filter(b=>b.origem!=='Caixa'&&b.origem!=='Especial').reduce((s2,b)=>s2+n(b.amountUsd),0);
-      dca={active:true,paused:true,cycleStartIso:c.buys[0].date,buys:c.buys.length,buysList:c.buys.map(b=>({date:String(b.date).slice(0,10),amountUsd:n(b.amountUsd),quantity:n(b.quantity),origin:normOrigin(b.origin)})),investedUsd:invested,investedNovo:novo,investedCaixa:invested-novo,investedEspecial:0,btcInCycle:btc,currentValueUsd:btc*spot,pnlUsd:btc*spot-invested,pnlPct:invested>0?(btc*spot-invested)/invested*100:0,series:[]};
+      const novo=c.buys.filter(b=>normOrigin(b.origin||b.origem)!=='Caixa'&&normOrigin(b.origin||b.origem)!=='Especial').reduce((s2,b)=>s2+n(b.amountUsd),0);
+      const caixa=c.buys.filter(b=>normOrigin(b.origin||b.origem)==='Caixa').reduce((s2,b)=>s2+n(b.amountUsd),0);
+      const especial=c.buys.filter(b=>normOrigin(b.origin||b.origem)==='Especial').reduce((s2,b)=>s2+n(b.amountUsd),0);
+      dca={active:true,paused:true,cycleStartIso:c.buys[0].date,buys:c.buys.length,buysList:c.buys.map(b=>({date:String(b.date).slice(0,10),amountUsd:n(b.amountUsd),quantity:n(b.quantity),origin:normOrigin(b.origin||b.origem)})),investedUsd:invested,investedNovo:novo,investedCaixa:caixa,investedEspecial:especial,btcInCycle:btc,currentValueUsd:btc*spot,pnlUsd:btc*spot-invested,pnlPct:invested>0?(btc*spot-invested)/invested*100:0,series:[]};
     }
     const serieEnd=(c.sellEnd&&todayIso()>c.sellEnd)?c.sellEnd:'';
     dca.series=dcaSeriesFor_(c.buys,serieEnd);

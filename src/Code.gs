@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '3.5.53',
+  VERSION: '3.5.54',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -3804,7 +3804,7 @@ function isAaveOriginServer_(origin) {
   return o === CONTRIBUTION_ORIGIN.AAVE_SETTLEMENT || o === CONTRIBUTION_ORIGIN.AAVE_PARTIAL || o === CONTRIBUTION_ORIGIN.SUPPLY_OUT || o === CONTRIBUTION_ORIGIN.SUPPLY_IN;
 }
 
-function currentDcaCycleStart_(contributions) {
+function currentDcaCycleStart_(contributions, allowSales) {
   var buys = (contributions || []).filter(function (c) {
     return !c.isAdjustment && !c.isCoinAdjustment && !isAaveOriginServer_(c.origin) && cleanNumber_(c.amountUsd) > 0 && cleanNumber_(c.quantity) > 0;
   }).map(function (c) { return String(c.date).slice(0, 10); }).filter(Boolean).sort();
@@ -3820,7 +3820,7 @@ function currentDcaCycleStart_(contributions) {
     var d = String(c.date).slice(0, 10);
     return d > start && (cleanNumber_(c.amountUsd) < 0 || cleanNumber_(c.quantity) < 0);
   });
-  if (sold) return '';
+  if (sold && !allowSales) return '';
   var weekKeys = [];
   buys.slice(startIdx).forEach(function (iso) {
     var d = fromIsoDate_(iso);
@@ -3840,7 +3840,7 @@ function buildSellPlan_(market, halving, contributions) {
   contributions = (contributions || []).filter(function (c) { return normalizeOrigin_(c.origin) !== CONTRIBUTION_ORIGIN.AAVE_SETTLEMENT && normalizeOrigin_(c.origin) !== CONTRIBUTION_ORIGIN.AAVE_PARTIAL && !c.isSupplyOut && !c.isSupplyIn; });
   var totalWeeks = Math.round((SELL_PLAN.END_DAYS_AFTER_HALVING - SELL_PLAN.START_DAYS_AFTER_HALVING) / 7);
   var plan = { active: false, reason: 'inactive', pctOfPosition: SELL_PLAN.PCT_OF_POSITION, weeksTotal: totalWeeks };
-  var cycleStart = currentDcaCycleStart_(contributions);
+  var cycleStart = currentDcaCycleStart_(contributions, true);
   if (!cycleStart) { plan.reason = 'no-cycle'; return plan; }
   var anchor = fromIsoDate_(cycleStart);
   var windowStartIso = toIsoDate_(new Date(anchor.getTime() + (DCA_PLAN.START_DAYS_BEFORE_HALVING + SELL_PLAN.START_DAYS_AFTER_HALVING) * 86400000));
@@ -3857,10 +3857,12 @@ function buildSellPlan_(market, halving, contributions) {
   var priceUsd = cleanNumber_(market.btcUsd);
   var fx = cleanNumber_(market.usdBrl) || 1;
 
-  // Alvo vivo: 20% da posição atual, recalculado a cada abertura. Não congela.
-  var targetBtc = Math.max(0, pos.quantityBtc * SELL_PLAN.PCT_OF_POSITION);
-  plan.targetFrozen = false;
-  plan.targetFrozenIso = '';
+  // Alvo FIXO no início da janela de venda: 20% da posição naquele dia.
+  // Vender depois não encolhe o alvo; restante = alvo − já vendido.
+  var posInicio = calculatePosition_((contributions || []).filter(function (c) { return String(c.date).slice(0, 10) <= windowStartIso; }), priceUsd);
+  var targetBtc = Math.max(0, posInicio.quantityBtc * SELL_PLAN.PCT_OF_POSITION);
+  plan.targetFrozen = true;
+  plan.targetFrozenIso = windowStartIso;
   plan.targetBtc = targetBtc;
   plan.targetUsd = round2_(targetBtc * priceUsd);
   plan.positionBtc = pos.quantityBtc;
