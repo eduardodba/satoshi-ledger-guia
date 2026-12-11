@@ -19,6 +19,14 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.53 · 11/12/2026 — Câmbio retroativo sem histórico
+
+- Data retroativa sem histórico consulta a PTAX no servidor.
+- Se a PTAX falhar, o campo fica vazio e o salvamento é bloqueado pedindo o câmbio manual.
+- Câmbio nunca cai para o valor de hoje em silêncio nem é cacheado como se fosse da data.
+- Data com histórico continua usando o câmbio do histórico.
+- Nenhum outro cálculo alterado.
+
 ## 3.5.52 · 11/12/2026 — Parser único também no fiscal e Aave
 
 - PM fiscal usa o mesmo parser único (não remove mais pontos cegamente).

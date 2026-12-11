@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '3.5.52',
+  VERSION: '3.5.53',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -4631,6 +4631,31 @@ function cotacaoDolarDoDia_(iso) {
   return valor;
 }
 
+/** Câmbio EXATO de uma data (PTAX/BCE), sem cair para o câmbio de hoje. */
+function cotacaoDolarDoDiaExata_(iso) {
+  iso = String(iso).slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return 0;
+  var cache = CacheService.getScriptCache();
+  var chave = 'fx_exact_' + iso;
+  var salvo = cache.get(chave);
+  if (salvo) return Number(salvo) || 0;
+  var inicio = toIsoDate_(new Date(fromIsoDate_(iso).getTime() - 7 * 86400000));
+  var serie = completarSerieDolar_(buscarCotacoesDolar_(inicio, iso), inicio, iso);
+  var valor = Number(serie[iso]) || 0;
+  // Só guarda se veio de fonte histórica real; nunca cacheia fallback de hoje.
+  if (valor > 0) cache.put(chave, String(valor), 21600);
+  return valor;
+}
+
+/** Endpoint do formulário: câmbio da data para compra retroativa. */
+function getFxForDate(date) {
+  exigirDonoWeb_();
+  var iso = String(date || '').slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) throw new Error('Data inválida para buscar o câmbio.');
+  var fx = cotacaoDolarDoDiaExata_(iso);
+  return { ok: fx > 0, date: iso, fx: fx, source: fx > 0 ? 'ptax' : '' };
+}
+
 /** Garante a coluna "Dólar R$" na aba Aportes. */
 function ensureDolarColumn_(ss) {
   ss = ss || getSpreadsheet_();
@@ -5184,8 +5209,22 @@ function saveContribution_(payload, rowNumber) {
     var fxParse = parseNumberInput_(payload.fx);
     if (!fxParse.ok && !fxParse.empty) throw new Error('Câmbio: ' + fxParse.error);
     var dolarInformado = fxParse.ok ? fxParse.value : 0;
-    var dolarDia = dolarInformado > 0 ? dolarInformado : cotacaoDolarDoDia_(payload.date);
-    if (!(dolarDia > 0)) dolarDia = market.usdBrl;
+    var hojeIsoFx = toIsoDate_(new Date());
+    var retroativoFx = String(payload.date) < hojeIsoFx;
+    var fxSource = String(payload.fxSource || '');
+    var fxManual = payload.fxManual === true || fxSource === 'manual';
+    var fxDaDataConfiavel = fxSource === 'history' || fxSource === 'date' || fxSource === 'saved';
+    var dolarDia;
+    if (retroativoFx && !fxManual && !fxDaDataConfiavel) {
+      dolarDia = cotacaoDolarDoDiaExata_(payload.date);
+      if (!(dolarDia > 0)) throw new Error('Câmbio da data ' + payload.date + ' indisponível. Informe o câmbio manualmente para salvar.');
+    } else if (retroativoFx && fxDaDataConfiavel && dolarInformado > 0) {
+      dolarDia = dolarInformado;
+    } else {
+      dolarDia = dolarInformado > 0 ? dolarInformado : cotacaoDolarDoDia_(payload.date);
+    }
+    if (retroativoFx && !(dolarDia > 0)) throw new Error('Câmbio da data ' + payload.date + ' indisponível. Informe o câmbio manualmente para salvar.');
+    if (!(dolarDia > 0)) throw new Error('Informe o câmbio da data manualmente.');
     var priceUsd = currency === 'BRL' ? enteredPrice / dolarDia : enteredPrice;
     var amountUsd = currency === 'BRL' ? enteredAmount / dolarDia : enteredAmount;
     var priceBrl = currency === 'BRL' ? enteredPrice : enteredPrice * dolarDia;
