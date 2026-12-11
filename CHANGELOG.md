@@ -19,6 +19,14 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.44 · 11/12/2026 — Origem por aporte no DCA
+
+- Cada aporte do ciclo guarda sua origem (novo, caixa ou especial).
+- Novo "Ver aportes do ciclo" mostra data, origem, valor e BTC por aporte.
+- Totais novo + caixa + especial fecham com o total do ciclo, com conferência.
+- Série histórica do DCA preserva novo/caixa por ponto.
+- Nenhum outro cálculo alterado.
+
 ## 3.5.43 · 11/12/2026 — Validação fiscal pela data da venda
 
 - Prévia de vendas do mês antes de salvar, usando a data da venda.
