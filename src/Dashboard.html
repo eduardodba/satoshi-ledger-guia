@@ -1252,7 +1252,9 @@
   .privacy .modal .modal-box #taxDetailBody,
   .privacy .modal .modal-box #dcaOriginBody,
   .privacy .modal .modal-box .av-pay-layout,
-  .privacy .modal .modal-box .av-hist-wrap{filter:blur(8px)!important;-webkit-filter:blur(8px)!important;pointer-events:none;user-select:none}
+  .privacy .modal .modal-box .av-hist-wrap,
+  .privacy .modal .modal-box .av-stats,
+  .privacy .modal .modal-box .av-list{filter:blur(8px)!important;-webkit-filter:blur(8px)!important;pointer-events:none;user-select:none}
 </style>
 </head>
 <body data-theme="dark">
@@ -1543,9 +1545,10 @@
       <div class="av-stat"><span>BTC na operação</span><b id="aaveStatBtc">—</b></div>
       <div class="av-stat"><span>Valor de mercado dos lotes (US$)</span><b id="aaveStatUsd">—</b></div>
       <div class="av-stat"><span>Principal emprestado (US$)</span><input type="text" inputmode="decimal" id="aaveBorrowed" placeholder="0,00"></div>
-      <div class="av-stat"><span>Dívida atual na Aave (US$)</span><input type="text" inputmode="decimal" id="aaveDebtReal" placeholder="0,00"></div>
+      <div class="av-stat"><span>Dívida atual na Aave (US$)</span><input type="text" inputmode="decimal" id="aaveDebtReal" placeholder="0,00" oninput="aaveDebtEdited()"></div>
       <div class="av-stat"><span>Taxa da dívida (% APY)</span><input type="number" step="0.01" min="0" id="aaveRate" placeholder="4,17" oninput="aaveRateEdited()"></div>
     </div>
+    <p class="form-help" id="aaveDebtHint" style="margin:0 22px 10px">A dívida só é recalibrada se você editar o campo acima. Salvar taxa, lotes ou principal preserva os juros já acumulados e a data de conferência.</p>
     <div id="aaveLots" class="av-list"></div>
     <div class="av-foot">
       <div class="av-actions"><button class="soft-btn" onclick="closeModal('aaveModal')">Cancelar</button><button class="primary-btn" id="aaveSaveBtn" onclick="saveAave()">Salvar</button></div>
@@ -2866,6 +2869,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     const el=$('aaveRate'); if(!el)return;
     el.dataset.source='manual'; el.dataset.updatedAt=''; el.dataset.edited='1';
   }
+  function aaveDebtEdited(){const el=$('aaveDebtReal');if(el)el.dataset.edited='1'}
   async function fetchAaveRate(){
     const el=$('aaveRate');
     if(!el)return;
@@ -2908,6 +2912,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     $('aaveBorrowed').value=brFmt_(loan.borrowedUsd);
     const debtCal=n(loan.debtUsd)>0?n(loan.debtUsd):n(loan.debtCalibratedUsd);
     $('aaveDebtReal').value=brFmt_(debtCal);
+    $('aaveDebtReal').dataset.edited='0';
     aaveRecalcForm();
     openModal('aaveModal');
     fetchAaveRate();
@@ -2968,9 +2973,11 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     if(borrowedUsd>0&&String(debtRealRaw).trim()===''){toast('Informe a dívida real atual conferida na Aave.','error');return}
     const debtReal=brNum_(debtRealRaw);
     if(borrowedUsd>0&&!(debtReal>0)){toast('Dívida real inválida. Confira o valor conferido na Aave.','error');return}
-    const payload={lots:lots,rate:rate,borrowedUsd:borrowedUsd,debtUsd:debtReal,debtCheckedAt:new Date().toISOString(),
+    const debtEdited=$('aaveDebtReal').dataset.edited==='1';
+    const payload={lots:lots,rate:rate,borrowedUsd:borrowedUsd,
       rateSource:rateEl.dataset.source||'',
       rateUpdatedAt:rateEl.dataset.updatedAt||''};
+    if(debtEdited){payload.debtUsd=debtReal;payload.debtCheckedAt=new Date().toISOString();}
     btn.disabled=true;const old=btn.textContent;btn.textContent='Salvando…';
     try{
       const res=await gas('saveAaveLoan',payload);

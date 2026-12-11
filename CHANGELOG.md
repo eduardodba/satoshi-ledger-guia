@@ -19,6 +19,14 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.47 · 11/12/2026 — Salvar empréstimo preserva juros
+
+- Salvar taxa/lotes/principal sem editar a dívida não recalibra a dívida.
+- Juros acumulados e data de conferência são preservados.
+- Dívida só muda quando o campo da dívida é editado.
+- Modal Aave também fica desfocado no modo privacidade.
+- Nenhum outro cálculo alterado.
+
 ## 3.5.46 · 11/12/2026 — Privacidade sem vazamentos
 
 - Alerta fiscal, tooltip "?" do Aave e valores de dívida ficam desfocados.
