@@ -1140,6 +1140,33 @@
       #aaveHistoryModal .av-hist-tools{font-size:9px;flex-wrap:wrap}
       #aaveHistoryModal .av-hist-tools select{max-width:100%}
     }
+  
+    /* DCA — card resumo (referência aprovada) */
+    .dca-summary-card{position:relative;max-width:760px;width:100%;padding:24px 26px 20px;border:1px solid var(--border);border-radius:22px;box-shadow:var(--shadow);overflow:hidden;background:radial-gradient(120% 120% at 92% 100%,color-mix(in srgb,var(--btc) 10%,transparent),transparent 56%),var(--surface)}
+    .dca-summary-label{font-size:10px;font-weight:800;letter-spacing:1.1px;text-transform:uppercase;color:var(--muted)}
+    .dca-summary-hero{font-size:46px;font-weight:800;letter-spacing:-2.2px;line-height:1;color:var(--text);margin-top:14px;font-variant-numeric:tabular-nums}
+    .dca-summary-pill{display:inline-flex;align-items:center;gap:7px;margin-top:14px;padding:7px 13px;border-radius:999px;font-size:11px;font-weight:800;font-variant-numeric:tabular-nums;border:1px solid transparent}
+    .dca-summary-pill.pos{color:var(--green);background:color-mix(in srgb,var(--green) 13%,transparent);border-color:color-mix(in srgb,var(--green) 30%,transparent)}
+    .dca-summary-pill.neg{color:var(--red);background:color-mix(in srgb,var(--red) 12%,transparent);border-color:color-mix(in srgb,var(--red) 28%,transparent)}
+    .dca-summary-pill span{color:var(--soft);font-weight:700}
+    .dca-summary-grid{display:flex;flex-direction:column;margin-top:24px;border-top:1px solid var(--border)}
+    .dca-summary-row{display:grid;grid-template-columns:minmax(0,1fr) auto 64px;align-items:center;gap:10px;min-height:48px;border-bottom:1px solid color-mix(in srgb,var(--border) 75%,transparent)}
+    .dca-summary-row .k{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;color:var(--soft);white-space:nowrap;min-width:0}
+    .dca-summary-row .v{font-size:14px;font-weight:800;color:var(--text);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+    .dca-summary-row .p{font-size:10px;font-weight:800;color:var(--soft);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+    .dca-summary-row .dot{width:11px;height:11px;border-radius:50%;flex:none}
+    .dca-summary-row .dot.novo{background:#a78bfa}
+    .dca-summary-row .dot.caixa{background:#22d3ee}
+    .dca-summary-special{margin-top:18px;padding:16px 18px;border:1px solid color-mix(in srgb,var(--btc) 34%,transparent);border-radius:16px;background:linear-gradient(135deg,color-mix(in srgb,var(--btc) 13%,transparent),color-mix(in srgb,var(--btc) 5%,transparent));display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:14px;cursor:pointer;outline:none}
+    .dca-summary-special:hover{border-color:color-mix(in srgb,var(--btc) 55%,transparent)}
+    .dca-summary-special:focus-visible{box-shadow:0 0 0 3px color-mix(in srgb,var(--btc) 25%,transparent)}
+    .dca-special-label{display:flex;flex-direction:column;gap:3px;min-width:0}
+    .dca-special-label b{font-size:11px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:var(--btc);white-space:nowrap}
+    .dca-special-label span{font-size:10px;color:var(--soft);white-space:nowrap;text-transform:none}
+    .dca-special-value{font-size:20px;font-weight:800;color:var(--btc);font-variant-numeric:tabular-nums;white-space:nowrap}
+    .dca-special-pct{font-size:11px;font-weight:800;color:var(--green);font-variant-numeric:tabular-nums;white-space:nowrap}
+    @media(max-width:820px){.dca-summary-card{max-width:none;padding:20px}.dca-summary-hero{font-size:42px}}
+    @media(max-width:520px){.dca-summary-card{padding:18px 16px;border-radius:18px}.dca-summary-hero{font-size:38px;letter-spacing:-1.8px}.dca-summary-row{grid-template-columns:minmax(0,1fr) auto 48px;min-height:44px;gap:7px}.dca-summary-row .k{font-size:11px}.dca-summary-row .v{font-size:12.5px}.dca-summary-row .p{font-size:9px}.dca-summary-special{grid-template-columns:minmax(0,1fr) auto auto;gap:7px;padding:13px 14px}.dca-special-value{font-size:18px}.dca-special-pct{grid-column:auto;text-align:right;font-size:9.5px}}
   </style>
 </head>
 <body data-theme="dark">
@@ -3218,7 +3245,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
       return pos+cash;
     });
   }
-  function renderWealthChart(target){const key=target?'full':'wealth';destroyChart(key);const h=state.view.history,c=chartColors(),opts=baseChartOptions(),curr=state.currency,wealth=wealthSeries_(h,curr),cost=h.map(d=>{const usd=n(d.costBasis)||n(d.quantityBtc)*n(d.averagePrice);if(curr==='BTC')return n(d.btcPrice)?usd/n(d.btcPrice):0;if(curr==='BRL'){const fx=n(d.balanceUsd)>0?n(d.balanceBrl)/n(d.balanceUsd):state.data.market.usdBrl;return usd*fx}return usd});opts.scales.y.ticks.callback=v=>compactDirect(v,curr);opts.plugins.tooltip.callbacks={label:ctx=>ctx.dataset.label+': '+directMoney(ctx.parsed.y,curr)};state.charts[key]=new Chart($(target||'wealthChart'),{type:'line',data:{labels:h.map(d=>fmtDate(d.date)),datasets:[{label:'Patrimônio',data:wealth,borderColor:'#f59e0b',backgroundColor:'rgba(245,158,11,.1)',fill:true,borderWidth:2.5,pointRadius:0,tension:.28},{label:'Custo',data:cost,borderColor:'#a78bfa',borderDash:[6,5],borderWidth:1.8,pointRadius:0,tension:.15}]},plugins:target?[RULER_PLUGIN]:[],options:opts});
+  function renderWealthChart(target){const key=target?'full':'wealth';destroyChart(key);const h=state.view.history,c=chartColors(),opts=baseChartOptions(),curr=state.currency,wealth=wealthSeries_(h,curr),cost=h.map(d=>{const usd=n(d.costBasis)||n(d.quantityBtc)*n(d.averagePrice);if(curr==='BTC')return n(d.btcPrice)?usd/n(d.btcPrice):0;if(curr==='BRL'){const fx=n(d.balanceUsd)>0?n(d.balanceBrl)/n(d.balanceUsd):state.data.market.usdBrl;return usd*fx}return usd});opts.scales.y.ticks.callback=v=>compactDirect(v,curr);opts.scales.x.ticks.callback=function(v,index){const raw=String(v==null?'':v);const parts=raw.split('/');if(parts.length===3)return parts[1].padStart(2,'0')+'/'+parts[2];const d=h[index]||h[Math.round(Number(v))];if(d){const dt=parseDate(d.date);if(dt&&!isNaN(dt))return String(dt.getMonth()+1).padStart(2,'0')+'/'+dt.getFullYear()}return raw};opts.plugins.tooltip.callbacks={label:ctx=>ctx.dataset.label+': '+directMoney(ctx.parsed.y,curr)};state.charts[key]=new Chart($(target||'wealthChart'),{type:'line',data:{labels:h.map(d=>fmtDate(d.date)),datasets:[{label:'Patrimônio',data:wealth,borderColor:'#f59e0b',backgroundColor:'rgba(245,158,11,.1)',fill:true,borderWidth:2.5,pointRadius:0,tension:.28},{label:'Custo',data:cost,borderColor:'#a78bfa',borderDash:[6,5],borderWidth:1.8,pointRadius:0,tension:.15}]},plugins:target?[RULER_PLUGIN]:[],options:opts});
     if(target){const ch=state.charts[key];ch.$dates=h.map(d=>fmtDate(d.date));ch.$tipo='valor';ligarRegua_(ch);if(state.ruler.on){opts.plugins.tooltip.enabled=false;ch.options.plugins.tooltip.enabled=false;ch.update('none');}}}
   // ---- Bolhas por volume: raio proporcional à raiz do volume (área ~ volume)
   // Referência = mediana das movimentações: o aporte típico fica no tamanho
@@ -3242,7 +3269,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   function raioPonto_(ctx){
     return (ctx.raw && ctx.raw.raio) || (window.innerWidth<=520?3:BOLHA_MIN);
   }
-  function renderPriceChart(target){const key=target?'full':'price';destroyChart(key);const h=state.view.history,idx={},curr=state.currency==='BRL'?'BRL':'USD',mult=curr==='BRL'?state.data.market.usdBrl:1;h.forEach((d,i)=>idx[d.date]=i);const buys=[],sells=[];(function(){const g={};state.view.transactions.forEach(function(t){if(idx[t.date]===undefined)return;if(isAdjustment(t)||isCoinAdjustment(t)||normOrigin(t.origin)==='Aave parcial')return;const q=Math.abs(n(t.quantity)),preco=n(t.priceUsd),amt=Math.abs(n(t.amountUsd));if(!(q>0)&&!(preco>0))return;const k=(n(t.amountUsd)>=0?'b':'s')+'|'+t.date;const a=g[k]||(g[k]={date:t.date,buy:n(t.amountUsd)>=0,valor:0,qtd:0,count:0,precoSoma:0,precoN:0});a.valor+=amt;a.qtd+=q;a.count++;if(preco>0){a.precoSoma+=preco;a.precoN++}});Object.keys(g).forEach(function(k){const a=g[k];const preco=a.qtd>0?a.valor/a.qtd:(a.precoN>0?a.precoSoma/a.precoN:0);if(!(preco>0))return;const ponto={x:idx[a.date],y:preco*mult,tx:{amountUsd:a.valor||preco*a.qtd,quantity:a.qtd,count:a.count,date:a.date},volume:a.valor||preco*a.qtd};(a.buy?buys:sells).push(ponto)})})();const colat=(function(){const loan=state.data&&state.data.aaveLoan;if(!loan||!loan.lots)return [];const g={};loan.lots.forEach(function(l){if(state.investor!=='all'&&(l.investor||loan.investor)!==state.investor)return;if(!l.date||idx[l.date]===undefined||!(n(l.btc)>0&&(n(l.usd)>0||n(l.price)>0)))return;const a=g[l.date]||(g[l.date]={date:l.date,btc:0,valor:0,count:0});a.btc+=n(l.btc);a.valor+=n(l.usd)>0?n(l.usd):n(l.btc)*n(l.price);a.count++});return Object.keys(g).map(function(d){const a=g[d];return {x:idx[a.date],y:(a.valor/a.btc)*mult,tx:null,colat:true,qty:a.btc,volume:a.valor,count:a.count}});})();const pmSerie=(function(){if(!state.view.transactions||!state.view.transactions.length)return h.map(function(d){return n(d.averagePrice)?n(d.averagePrice)*mult:null});const txs=state.view.transactions.filter(function(t){return !isAdjustment(t)&&normOrigin(t.origin)!=='Aave parcial'}).slice().sort(function(a,b){return a.date.localeCompare(b.date)||(a.row||0)-(b.row||0)});let qtd=0,custo=0,pi=0;return h.map(function(d){while(pi<txs.length&&txs[pi].date<=d.date){const t=txs[pi++];if(isCoinAdjustment(t)){const pm=qtd>0?custo/qtd:0;qtd=Math.max(0,qtd+n(t.quantity));custo=pm*qtd;continue}const q=n(t.quantity),amt=n(t.amountUsd);if(q>0&&amt>0){qtd+=q;custo+=amt}else if(q<0||amt<0){const sq=Math.min(Math.abs(q),Math.max(0,qtd));const ac=qtd>0?custo/qtd:0;qtd=Math.max(0,qtd-sq);custo=Math.max(0,custo-ac*sq)}}return qtd>0?custo/qtd*mult:null});})();const movimentos=buys.concat(sells).concat(colat),refVolume=mediana_(movimentos.map(p=>p.volume));movimentos.forEach(p=>{p.raio=raioBolha_(p.volume,refVolume)});const opts=baseChartOptions();opts.interaction={mode:'nearest',intersect:false};if(window.innerWidth<=520)opts.layout={padding:{left:14,right:14,top:4,bottom:0}};opts.scales.x={type:'linear',min:0,max:Math.max(0,h.length-1),grid:{display:false},ticks:{color:chartColors().text,font:{size:9},maxTicksLimit:(window.innerWidth<=520?4:8),callback:v=>h[Math.round(v)]?fmtDate(h[Math.round(v)].date):''}};opts.scales.y.ticks.callback=v=>compactDirect(v,curr);opts.plugins.legend={display:false};opts.plugins.tooltip.callbacks={title:items=>{const i=Math.round(items[0].parsed.x);return h[i]?fmtDate(h[i].date):''},label:ctx=>{if(ctx.raw.tx)return['Total: '+money(Math.abs(ctx.raw.tx.amountUsd),curr),'Quantidade: '+Math.abs(ctx.raw.tx.quantity).toFixed(8)+' BTC','PM pago: '+directMoney(ctx.parsed.y,curr)].concat(ctx.raw.tx.count>1?[ctx.raw.tx.count+' registros no dia']:[]);if(ctx.raw.colat)return['Colateral: '+money(ctx.raw.volume,curr),'Quantidade: '+ctx.raw.qty.toFixed(8)+' BTC','PM pago: '+directMoney(ctx.parsed.y,curr),'vira compra quando liquidar'].concat(ctx.raw.count>1?[ctx.raw.count+' lotes no dia']:[]);return ctx.dataset.label+': '+directMoney(ctx.parsed.y,curr)}};const datasets=[{label:'BTC',data:h.map((d,i)=>({x:i,y:n(d.btcPrice)*mult})),borderColor:'#f59e0b',backgroundColor:'rgba(245,158,11,.06)',fill:true,pointRadius:0,borderWidth:2,tension:.25},{label:'Preço médio',data:h.map((d,i)=>({x:i,y:pmSerie[i]})),borderColor:'#a78bfa',borderDash:[5,5],pointRadius:0,borderWidth:1.6},{label:'Compra',type:'scatter',data:buys,clip:false,backgroundColor:'#20c997',borderColor:'#fff',borderWidth:1.5,pointRadius:raioPonto_,pointHoverRadius:ctx=>raioPonto_(ctx)+3,pointHitRadius:6},{label:'Venda',type:'scatter',data:sells,clip:false,backgroundColor:'#fb6476',borderColor:'#fff',borderWidth:1.5,pointRadius:raioPonto_,pointHoverRadius:ctx=>raioPonto_(ctx)+3,pointHitRadius:6},{label:'Colateral',type:'scatter',data:colat,clip:false,backgroundColor:'#a78bfa',borderColor:'#fff',borderWidth:1.5,pointRadius:raioPonto_,pointHoverRadius:ctx=>raioPonto_(ctx)+3,pointHitRadius:6}];const lg=$('priceLegendColl');if(lg&&!target)lg.style.display=colat.length?'':'none';state.charts[key]=new Chart($(target||'priceChart'),{type:'line',data:{datasets},plugins:target?[RULER_PLUGIN]:[],options:opts});
+  function renderPriceChart(target){const key=target?'full':'price';destroyChart(key);const h=state.view.history,idx={},curr=state.currency==='BRL'?'BRL':'USD',mult=curr==='BRL'?state.data.market.usdBrl:1;h.forEach((d,i)=>idx[d.date]=i);const buys=[],sells=[];(function(){const g={};state.view.transactions.forEach(function(t){if(idx[t.date]===undefined)return;if(isAdjustment(t)||isCoinAdjustment(t)||normOrigin(t.origin)==='Aave parcial')return;const q=Math.abs(n(t.quantity)),preco=n(t.priceUsd),amt=Math.abs(n(t.amountUsd));if(!(q>0)&&!(preco>0))return;const k=(n(t.amountUsd)>=0?'b':'s')+'|'+t.date;const a=g[k]||(g[k]={date:t.date,buy:n(t.amountUsd)>=0,valor:0,qtd:0,count:0,precoSoma:0,precoN:0});a.valor+=amt;a.qtd+=q;a.count++;if(preco>0){a.precoSoma+=preco;a.precoN++}});Object.keys(g).forEach(function(k){const a=g[k];const preco=a.qtd>0?a.valor/a.qtd:(a.precoN>0?a.precoSoma/a.precoN:0);if(!(preco>0))return;const ponto={x:idx[a.date],y:preco*mult,tx:{amountUsd:a.valor||preco*a.qtd,quantity:a.qtd,count:a.count,date:a.date},volume:a.valor||preco*a.qtd};(a.buy?buys:sells).push(ponto)})})();const colat=(function(){const loan=state.data&&state.data.aaveLoan;if(!loan||!loan.lots)return [];const g={};loan.lots.forEach(function(l){if(state.investor!=='all'&&(l.investor||loan.investor)!==state.investor)return;if(!l.date||idx[l.date]===undefined||!(n(l.btc)>0&&(n(l.usd)>0||n(l.price)>0)))return;const a=g[l.date]||(g[l.date]={date:l.date,btc:0,valor:0,count:0});a.btc+=n(l.btc);a.valor+=n(l.usd)>0?n(l.usd):n(l.btc)*n(l.price);a.count++});return Object.keys(g).map(function(d){const a=g[d];return {x:idx[a.date],y:(a.valor/a.btc)*mult,tx:null,colat:true,qty:a.btc,volume:a.valor,count:a.count}});})();const pmSerie=(function(){if(!state.view.transactions||!state.view.transactions.length)return h.map(function(d){return n(d.averagePrice)?n(d.averagePrice)*mult:null});const txs=state.view.transactions.filter(function(t){return !isAdjustment(t)&&normOrigin(t.origin)!=='Aave parcial'}).slice().sort(function(a,b){return a.date.localeCompare(b.date)||(a.row||0)-(b.row||0)});let qtd=0,custo=0,pi=0;return h.map(function(d){while(pi<txs.length&&txs[pi].date<=d.date){const t=txs[pi++];if(isCoinAdjustment(t)){const pm=qtd>0?custo/qtd:0;qtd=Math.max(0,qtd+n(t.quantity));custo=pm*qtd;continue}const q=n(t.quantity),amt=n(t.amountUsd);if(q>0&&amt>0){qtd+=q;custo+=amt}else if(q<0||amt<0){const sq=Math.min(Math.abs(q),Math.max(0,qtd));const ac=qtd>0?custo/qtd:0;qtd=Math.max(0,qtd-sq);custo=Math.max(0,custo-ac*sq)}}return qtd>0?custo/qtd*mult:null});})();const movimentos=buys.concat(sells).concat(colat),refVolume=mediana_(movimentos.map(p=>p.volume));movimentos.forEach(p=>{p.raio=raioBolha_(p.volume,refVolume)});const opts=baseChartOptions();opts.interaction={mode:'nearest',intersect:false};if(window.innerWidth<=520)opts.layout={padding:{left:14,right:14,top:4,bottom:0}};opts.scales.x={type:'linear',min:0,max:Math.max(0,h.length-1),grid:{display:false},ticks:{color:chartColors().text,font:{size:9},maxTicksLimit:(window.innerWidth<=520?4:8),callback:v=>{const d=h[Math.round(v)];if(!d)return'';const dt=parseDate(d.date);return String(dt.getMonth()+1).padStart(2,'0')+'/'+dt.getFullYear()}}};opts.scales.y.ticks.callback=v=>compactDirect(v,curr);opts.plugins.legend={display:false};opts.plugins.tooltip.callbacks={title:items=>{const i=Math.round(items[0].parsed.x);return h[i]?fmtDate(h[i].date):''},label:ctx=>{if(ctx.raw.tx)return['Total: '+money(Math.abs(ctx.raw.tx.amountUsd),curr),'Quantidade: '+Math.abs(ctx.raw.tx.quantity).toFixed(8)+' BTC','PM pago: '+directMoney(ctx.parsed.y,curr)].concat(ctx.raw.tx.count>1?[ctx.raw.tx.count+' registros no dia']:[]);if(ctx.raw.colat)return['Colateral: '+money(ctx.raw.volume,curr),'Quantidade: '+ctx.raw.qty.toFixed(8)+' BTC','PM pago: '+directMoney(ctx.parsed.y,curr),'vira compra quando liquidar'].concat(ctx.raw.count>1?[ctx.raw.count+' lotes no dia']:[]);return ctx.dataset.label+': '+directMoney(ctx.parsed.y,curr)}};const datasets=[{label:'BTC',data:h.map((d,i)=>({x:i,y:n(d.btcPrice)*mult})),borderColor:'#f59e0b',backgroundColor:'rgba(245,158,11,.06)',fill:true,pointRadius:0,borderWidth:2,tension:.25},{label:'Preço médio',data:h.map((d,i)=>({x:i,y:pmSerie[i]})),borderColor:'#a78bfa',borderDash:[5,5],pointRadius:0,borderWidth:1.6},{label:'Compra',type:'scatter',data:buys,clip:false,backgroundColor:'#20c997',borderColor:'#fff',borderWidth:1.5,pointRadius:raioPonto_,pointHoverRadius:ctx=>raioPonto_(ctx)+3,pointHitRadius:6},{label:'Venda',type:'scatter',data:sells,clip:false,backgroundColor:'#fb6476',borderColor:'#fff',borderWidth:1.5,pointRadius:raioPonto_,pointHoverRadius:ctx=>raioPonto_(ctx)+3,pointHitRadius:6},{label:'Colateral',type:'scatter',data:colat,clip:false,backgroundColor:'#a78bfa',borderColor:'#fff',borderWidth:1.5,pointRadius:raioPonto_,pointHoverRadius:ctx=>raioPonto_(ctx)+3,pointHitRadius:6}];const lg=$('priceLegendColl');if(lg&&!target)lg.style.display=colat.length?'':'none';state.charts[key]=new Chart($(target||'priceChart'),{type:'line',data:{datasets},plugins:target?[RULER_PLUGIN]:[],options:opts});
     if(target){const ch=state.charts[key];ch.$dates=h.map(d=>fmtDate(d.date));ch.$tipo='preco';ligarRegua_(ch);if(state.ruler.on){opts.plugins.tooltip.enabled=false;ch.options.plugins.tooltip.enabled=false;ch.update('none');}}}
   function renderMonthlyChart(target){const key='full';destroyChart(key);const m=monthlyInRange(state.view.monthly),opts=baseChartOptions();opts.scales.y.ticks.callback=v=>v.toFixed(0)+'%';opts.plugins.tooltip.callbacks={label:ctx=>'Retorno: '+pct(ctx.parsed.y)};state.charts[key]=new Chart($(target||'monthlyChart'),{type:'bar',data:{labels:m.map(x=>monthName(x.month,true)),datasets:[{data:m.map(x=>x.ret||0),backgroundColor:m.map(x=>n(x.ret)>=0?'rgba(32,201,151,.72)':'rgba(251,100,118,.72)'),borderColor:m.map(x=>n(x.ret)>=0?'#20c997':'#fb6476'),borderWidth:1,borderRadius:6}]},options:opts})}
 
@@ -3558,57 +3585,31 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
       }
     }
 
+    const inteiro=v=>money(v,cur).replace(/([.,])00$/,'');
+    const resultadoCiclo=valorAtualCiclo-aportadoCiclo;
+    const pctNovo=aportadoCiclo>0?Math.round(n(dcaV&&dcaV.investedNovo)/aportadoCiclo*100)+'%':'—';
+    const pctCaixa=aportadoCiclo>0?Math.round(n(dcaV&&dcaV.investedCaixa)/aportadoCiclo*100)+'%':'—';
+    const heroVal=valorAtualCiclo>0?inteiro(valorAtualCiclo):'—';
+    const resVal=inteiro(Math.abs(resultadoCiclo));
+    const deltaPill=deltaCiclo===null?'':`<div class="dca-summary-pill ${deltaCiclo>=0?'pos':'neg'}"><b>${deltaCiclo>=0?'+':''}${deltaCiclo.toFixed(1).replace('.',',')}%</b><span>·</span><b>${resultadoCiclo>=0?'+':'-'}${resVal}</b></div>`;
+    const specialPct=semCaixa?'—':pct(n(plan.specialPctOfTotal),1);
     el.innerHTML=`
-      <article class="card dca-a${plan.historical?' dca-historical':''}">
-        <div class="dca-a-left${somenteCiclo?' dca-a-left-min':''}">
-          ${semCaixaAviso?'<div class="dca-nocash-line">Caixa normal zerado — ajuste o caixa (lápis no card de Patrimônio) para voltar a ter aporte semanal.</div>':''}
-          ${somenteCiclo?`<div class="dca-a-top"><span class="dca-a-label">Ciclo de aportes</span></div>`:`
-          <div class="dca-a-top">
-            <span class="dca-a-label">Aporte da semana</span>
-            ${complete?'<span class="dca-a-done">✓ concluída</span>':''}
-          </div>
-          <div class="dca-a-big${complete?' done':''}">${valorMostrado}</div>
-          <div class="dca-a-meta">${metaTexto}</div>`}
-          <div class="dca-box">
-            <div class="db-head">
-              <span class="db-lbl">No ciclo</span>
-              <div class="db-val">${aportadoCiclo>0?money(aportadoCiclo,cur):'—'}<span class="ar">→</span>${valorAtualCiclo>0?money(valorAtualCiclo,cur):'—'}${deltaCiclo===null?'':`<em class="db-delta ${deltaCiclo>=0?'pos':'neg'}">${deltaCiclo>=0?'+':''}${deltaCiclo.toFixed(1).replace('.',',')}%</em>`}</div>
-            </div>
-            <div class="db-row"><span class="db-lbl"><i class="db-sw novo"></i>dinheiro novo</span><span class="db-val">${money(n(dcaV&&dcaV.investedNovo),cur)}${aportadoCiclo>0?`<span class="pct">${(n(dcaV&&dcaV.investedNovo)/aportadoCiclo*100).toFixed(0)}%</span>`:''}</span></div>
-            <div class="db-row"><span class="db-lbl"><i class="db-sw caixa"></i>do caixa</span><span class="db-val">${money(n(dcaV&&dcaV.investedCaixa),cur)}${aportadoCiclo>0?`<span class="pct">${(n(dcaV&&dcaV.investedCaixa)/aportadoCiclo*100).toFixed(0)}%</span>`:''}</span></div>
-            <div class="db-sep"></div>
-            <div class="db-row plain"><span class="db-lbl">BTC no ciclo</span><span class="db-val">${btcCiclo>0?btcCiclo.toFixed(8).replace('.',',')+' BTC':'—'}</span></div>
-            <div class="db-row plain"><span class="db-lbl">PM do ciclo</span><span class="db-val">${pmCiclo>0?money(pmCiclo,cur):'—'}</span></div>
-          </div>
-          ${(somenteCiclo&&n(plan.afterWindowCount)>0)?`<div class="dca-a-hint">Depois da janela: <b>${n(plan.afterWindowCount)}</b> aporte${n(plan.afterWindowCount)===1?'':'s'} · ${money(n(plan.afterWindowUsd),cur)}${plan.afterWindowLastIso?' · último em '+fmtDate(plan.afterWindowLastIso):''}</div>`:''}
-          ${(dcaV&&dcaV.closedBySaleIso)?`<div class="dca-a-hint">Ciclo encerrado pela 1ª venda em ${fmtDate(dcaV.closedBySaleIso)}</div>`:''}
-          ${(dcaV&&dcaV.endIso)?`<div class="dca-a-hint">Valor em ${fmtDate(dcaV.endIso)}</div>`:''}
-          ${(dcaV&&dcaV.endIso&&dcaV.precoEstimado)?'<div class="dca-a-hint">Sem cotação histórica no encerramento; usando o último preço disponível.</div>':''}
-          ${(dcaV&&dcaV.endIso&&dcaV.fxEndIso&&dcaV.fxEndIso!==dcaV.endIso)?`<div class="dca-a-hint">Câmbio de ${fmtDate(dcaV.fxEndIso)}</div>`:''}
-          ${(dcaV&&!dcaV.endIso)?'<div class="dca-a-hint">Valor de hoje</div>':''}
-          <div class="dca-a-esp">
-            <div class="dca-a-line">
-              <span class="star">★</span><b>Caixa especial</b><strong>${money(n(plan.specialUsd),cur)}</strong>
-              ${semCaixa?'':`<span class="pct">${plan.specialPctOfTotal}% do caixa</span>`}
-              <span class="btns">
-                <button type="button" class="mini-btn" onclick="openDcaHelp()" title="Como funciona o DCA por intensidade" aria-label="Ajuda do DCA">?</button>
-                <button type="button" class="mini-btn" onclick="openSpecialModal()" title="Editar caixa especial" aria-label="Editar caixa especial">✎</button>
-              </span>
-            </div>
-            ${semCaixa?'<div class="dca-a-hint">sem caixa para a próxima semana</div>':''}
-          </div>
+      <article class="card dca-summary-card${plan.historical?' dca-historical':''}">
+        <div class="dca-summary-label">Valor no ciclo</div>
+        <div class="dca-summary-hero">${heroVal}</div>
+        ${deltaPill}
+        <div class="dca-summary-grid">
+          <div class="dca-summary-row"><span class="k"><i class="dot novo"></i>Dinheiro novo</span><b class="v">${money(n(dcaV&&dcaV.investedNovo),cur)}</b><em class="p">${pctNovo}</em></div>
+          <div class="dca-summary-row"><span class="k"><i class="dot caixa"></i>Do caixa</span><b class="v">${money(n(dcaV&&dcaV.investedCaixa),cur)}</b><em class="p">${pctCaixa}</em></div>
+          <div class="dca-summary-row"><span class="k">BTC no ciclo</span><b class="v">${btcCiclo>0?btcCiclo.toFixed(8).replace('.',',')+' BTC':'—'}</b><em class="p">BTC</em></div>
+          <div class="dca-summary-row"><span class="k">PM do ciclo</span><b class="v">${pmCiclo>0?money(pmCiclo,cur):'—'}</b><em class="p"></em></div>
         </div>
-        <div class="dca-a-right">
-          <div class="dca-a-head"><span>Ciclo de aportes</span><b>semana ${feitos} de ${total}</b>${estimativa?'<span class="dca-est" title="Janela baseada na estimativa fixa do halving; o trigger de 15 min atualiza.">estimada</span>':''}<em>${pctProg}%</em></div>
-          <div class="dca-a-ticks">${ticks}</div>
-          <div class="dca-a-dates"><span>${dIni}</span><span>${plan.historical?'encerrado':'faltam '+faltam+' '+(faltam===1?'semana':'semanas')}</span><span>${dFim}</span></div>
-          <div class="dca-a-sparkhead"><span>Aportado × valor</span><em class="${deltaPos?'positive':'negative'}">${deltaTxt}</em>
-            
-          </div>
-          <div class="dca-a-spark"><canvas id="dcaSpark" class="zoomable" ondblclick="openChartFull('dca')" title="Duplo clique para expandir"></canvas></div>
+        <div class="dca-summary-special" role="button" tabindex="0" onclick="openSpecialModal()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openSpecialModal()}" title="Editar caixa especial">
+          <div class="dca-special-label"><b>Caixa especial</b><span>próxima semana</span></div>
+          <div class="dca-special-value">${money(n(plan.specialUsd),cur)}</div>
+          <div class="dca-special-pct">${specialPct}</div>
         </div>
       </article>`;
-
     // Tooltip das semanas na fita do ciclo (hover no PC, toque no celular).
     const ticksEl=el.querySelector('.dca-a-ticks');
     if(ticksEl){

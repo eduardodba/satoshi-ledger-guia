@@ -19,6 +19,12 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.26 · 11/12/2026 — Card do DCA e eixo mm/yyyy
+
+- Card do DCA reformulado como resumo: valor no ciclo, pílula, grade e caixa especial.
+- Eixos de Patrimônio × custo e BTC × preço médio em mm/yyyy.
+- Nenhum cálculo alterado.
+
 ## 3.5.25 · 11/12/2026 — Rollback dos layouts
 
 - Dashboard restaurado ao estado anterior aos ajustes de layout (3.5.19).
