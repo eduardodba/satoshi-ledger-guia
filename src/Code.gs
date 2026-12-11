@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '3.5.44',
+  VERSION: '3.5.45',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -2998,13 +2998,14 @@ function aavePriorPartialByInv_(historico, loanPartials, inv, excludeId) {
     var id = String(h.id || '');
     return Object.keys(ids).some(function (pid) { return id === 'par:' + pid || id.indexOf('par:' + pid + ':') === 0; });
   }).sort(function (a, b) { return String(a.liquidadoEm).localeCompare(String(b.liquidadoEm)); });
-  var btc = 0, custo = 0, last = null;
+  var btc = 0, custo = 0, pago = 0, last = null;
   rows.forEach(function (h) {
     btc += cleanNumber_(h.btcVendido);
     custo += cleanNumber_(h.custoSold) > 0 ? cleanNumber_(h.custoSold) : (cleanNumber_(h.btcTotal) > 0 ? cleanNumber_(h.custoTotal) * (cleanNumber_(h.btcVendido) / cleanNumber_(h.btcTotal)) : 0);
+    pago += cleanNumber_(h.valorPago);
     last = h;
   });
-  return { btc: btc, custo: custo, last: last };
+  return { btc: btc, custo: custo, pago: pago, last: last };
 }
 
 /** Grava um ciclo encerrado, uma linha por investidor. */
@@ -3042,6 +3043,8 @@ function registrarCicloAave_(loan, ctx) {
     var g = grupos[inv];
     var share = totalBtc > 0 ? g.btc / totalBtc : 0;
     var prev = aavePriorPartialByInv_(existentes, loan.partials, inv, '');
+    // Aporte próprio é o custo ORIGINAL do colateral. Os BTC vendidos nas parciais
+    // não entram como custo de novo: eles são resultado recebido (pago) no ciclo.
     var btcI = g.btc + prev.btc;
     var custoI = g.custo + prev.custo;
     var propBtcI = g.propBtc + prev.btc;
@@ -3054,12 +3057,13 @@ function registrarCicloAave_(loan, ctx) {
     var btcVendI = totalBtcVendCiclo * share;
     var equityI = price > 0 ? Math.max(0, g.btc - (debt * share) / price) : 0;
     var equityUsdI = equityI * price;
-    var lucroBtcI = equityI - propBtcI;
-    var lucroUsdI = equityUsdI - propCustoI;
+    // Lucro do ciclo = equity final + parciais recebidas − aporte próprio.
+    var lucroBtcI = equityI + prev.btc - propBtcI;
+    var lucroUsdI = equityUsdI + prev.pago - propCustoI;
     var roiI = propCustoI > 0 ? (lucroUsdI / propCustoI) * 100 : 0;
     var cycleUid = String(loan.uid || '').slice(0, 80) || lots.map(function (l) { return String(l.id || ''); }).filter(Boolean).sort().join(',');
-    var cycleKey = [inv, abertura || '', Math.round(totalPrincipalCiclo * 100), cycleUid].join('|');
-    var cycleId = 'cyc:' + (abertura || '') + ':' + (ctx.dateIso || '') + ':' + inv + ':' + Math.round(principalI * 100) + ':' + Math.round(pagoI * 100) + ':' + cycleKey;
+    // Um total por cycleUid + investidor: retry/duas chamadas no mesmo dia não duplicam.
+    var cycleId = 'cyc:' + (cycleUid || abertura || '') + ':' + inv;
     escritos.push(cycleId);
     if (existentes.some(function (h) { return h.id === cycleId; })) return;
     appendAaveHistoryRow_([
@@ -3103,16 +3107,19 @@ function registrarParcialAave_(loan, partial) {
     var prev = aavePriorPartialByInv_(existentes, loan.partials, inv, partial.id);
     var soldBtcI = cleanNumber_(partial.btcSold) * share;
     var custoSoldI = totalBtc > 0 ? g.custo * (cleanNumber_(partial.btcSold) / totalBtc) : 0;
+    // Colateral/custo ORIGINAIS; o vendido é resultado, não custo adicional.
     var btcCicloI = g.btc + prev.btc + soldBtcI;
     var custoCicloI = g.custo + prev.custo + custoSoldI;
     var propBtcI = g.propBtc + prev.btc + soldBtcI;
     var propCustoI = g.propCusto + prev.custo + custoSoldI;
     var novoBtcI = g.novoBtc + (prevNovo + cleanNumber_(partial.btcNovo)) * share;
     var novoCustoI = g.novoCusto + (prevNovoCusto + cleanNumber_(partial.custoNovo)) * share;
+    var btcVendAcumI = prev.btc + soldBtcI;
+    var pagoAcumI = prev.pago + cleanNumber_(partial.amountUsd) * share;
     var equityI = price > 0 ? Math.max(0, g.btc - (debt * share) / price) : 0;
     var equityUsdI = equityI * price;
-    var lucroBtcI = equityI - propBtcI;
-    var lucroUsdI = equityUsdI - propCustoI;
+    var lucroBtcI = equityI + btcVendAcumI - propBtcI;
+    var lucroUsdI = equityUsdI + pagoAcumI - propCustoI;
     var roiI = propCustoI > 0 ? (lucroUsdI / propCustoI) * 100 : 0;
     var id = 'par:' + String(partial.id || '') + ':' + inv;
     escritos.push(id);

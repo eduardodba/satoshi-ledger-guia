@@ -19,6 +19,14 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.45 · 11/12/2026 — Lucro do ciclo Aave com parciais
+
+- Lucro US$ = equity final + parciais recebidas − aporte próprio.
+- Custo próprio e BTC próprio usam o colateral ORIGINAL, sem somar a parcial de novo.
+- Principal e pago entram uma vez no total do ciclo.
+- Total do ciclo é único por cycleUid + investidor.
+- Nenhum outro cálculo alterado.
+
 ## 3.5.44 · 11/12/2026 — Origem por aporte no DCA
 
 - Cada aporte do ciclo guarda sua origem (novo, caixa ou especial).
