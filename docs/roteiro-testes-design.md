@@ -1,6 +1,6 @@
 # Roteiro de testes — Design/Layout PC e celular
 
-**Versão alvo:** 3.6.8 · **Atualizado em:** 12/12/2026
+**Versão alvo:** 3.6.9 · **Atualizado em:** 12/12/2026
 **Uso:** ambiente de teste, somente dados fictícios. Este arquivo é um roteiro; marcar um item não substitui a evidência da execução.
 **Detalhamento dos mesmos cenários:** `TESTES.md`, seção 11.
 
@@ -14,7 +14,7 @@
 - [ ] **Capital alocado**: conferir o card com valores em USD e BRL.
   - Esperado: rótulo quebra em linha se precisar; valor completo; sem “…” cortando número.
 - [ ] **Meu DCA**: recarregar e abrir ciclo atual e anterior.
-  - Esperado: cada linha mostra rótulo, valor e percentual em colunas separadas, com espaço; nada grudado como “Dinheiro novo$1.150,00100%”.
+  - Esperado: cada linha mostra rótulo, valor e percentual em colunas separadas, com espaço; “Caixa especial usado no ciclo” e “Caixa especial disponível” não se confundem.
 - [ ] **Bases de custo**: conferir Spot, LTH, RP, Seu PM, PM 200s e STH, inclusive valores próximos.
   - Esperado: rótulos presos aos pontos em até 3 faixas, sem sobreposição; legenda/valores legíveis.
 
@@ -31,8 +31,8 @@
 ### Grids, Histórico e tabelas
 - [ ] **Grid USD**: cabeçalho e valores em US$.
 - [ ] **Grid BRL**: alternar BRL; conferir cabeçalho R$, valor e preço convertidos pelo câmbio gravado de cada linha; linha sem câmbio mostra “—”.
-- [ ] **Histórico Aave**: abrir e reabrir o modal; rolar.
-  - Esperado: abre no topo (ciclos), não na seção fiscal; ROI fica inteiro/sticky à direita no PC; “Role para o lado” visível quando houver rolagem.
+- [ ] **Histórico Aave**: abrir e reabrir o modal; rolar; abrir o Fiscal.
+  - Esperado: abre no topo (ciclos), não na seção fiscal; ROI inteiro/sticky; Fiscal recolhido, sem duplicar linhas; “Role para o lado” visível quando houver rolagem.
 - [ ] **Tabelas**: rolagem horizontal/vertical sem esconder informação útil; primeira e última colunas legíveis.
 - [ ] **Parcial no Histórico**: linha Parcial deve ter selo “parcial” no lucro/ROI; o ciclo continua aberto; fechamento só na linha Total.
 

@@ -1,6 +1,6 @@
 # Roteiro de testes — Funcionalidades PC e celular
 
-**Versão alvo:** 3.6.8 · **Atualizado em:** 12/12/2026
+**Versão alvo:** 3.6.9 · **Atualizado em:** 12/12/2026
 **Uso:** ambiente de teste, dados fictícios, foco no crítico. Fixtures e registro detalhado em `TESTES.md`, seções 0 e 2 a 10.
 
 ## Preparação
@@ -28,7 +28,7 @@
 - [ ] **Personalizado no topo** — escolher intervalo; cards, gráficos e grids coerentes.
 - [ ] **Personalizado nas movimentações** — abre o mesmo modal e filtra só o grid; datas corretas.
 - [ ] **Personalizado no gráfico em tela cheia** — modal acima do gráfico; Aplicar visível; refiltra sem fechar.
-- [ ] **Moeda USD/BRL** — cabeçalho e valores convertidos em todas as seções; linha sem câmbio mostra “—”.
+- [ ] **Moeda USD/BRL** — cabeçalho e valores convertidos em todas as seções; fluxo mensal e caixa especial em R$ no BRL; linha sem câmbio mostra “—”.
 - [ ] **Datas** — conferir DD/MM/AAAA nos textos, grids, modal e Histórico; datas nativas não podem induzir 12/01 para 1º/dez.
 
 ## Patrimônio, DCA e fiscal
