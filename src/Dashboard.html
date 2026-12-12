@@ -1741,14 +1741,14 @@
   }
   function calculatePosition(transactions,currentPrice){let qty=0,cost=0,costBrl=0,gross=0,withdrawn=0,realized=0,buys=0,firstDate=null,lastDate=null;[...transactions].sort((a,b)=>a.date.localeCompare(b.date)||a.row-b.row).forEach(t=>{if(isAdjustment(t))return;if(normOrigin(t.origin)==='Aave parcial')return;if(isCoinAdjustment(t)){const pm=qty>0?cost/qty:0,pmBrl=qty>0?costBrl/qty:0;qty=Math.max(0,qty+n(t.quantity));cost=pm*qty;costBrl=pmBrl*qty;if(t.date){if(!firstDate)firstDate=t.date;lastDate=t.date}return}let q=n(t.quantity),amount=n(t.amountUsd),fx=(n(t.priceBrl)&&n(t.priceUsd))?n(t.priceBrl)/n(t.priceUsd):0;if(t.date){if(!firstDate)firstDate=t.date;lastDate=t.date}if(q>0&&amount>0){qty+=q;cost+=amount;costBrl+=fx?amount*fx:0;gross+=amount;buys++}else if(q<0||amount<0){let sold=Math.min(Math.abs(q),Math.max(0,qty)),proceeds=Math.abs(amount),avg=qty>0?cost/qty:0,avgBrl=qty>0?costBrl/qty:0,removed=avg*sold,removedBrl=avgBrl*sold;realized+=proceeds-removed;withdrawn+=proceeds;qty=Math.max(0,qty-sold);cost=Math.max(0,cost-removed);costBrl=Math.max(0,costBrl-removedBrl)}});const realizedInfo=calculateRealizedEntry(transactions);realized=realizedInfo.realized;const capitalAlocado=Math.max(0,gross-(realizedInfo.removed||0));let value=qty*currentPrice,unreal=value-cost;return{qty,cost,costBrl,gross,withdrawn,realized,capitalAlocado,value,unreal,totalPnl:realized+unreal,avg:qty?cost/qty:0,avgBrl:qty?costBrl/qty:0,unrealPct:cost?unreal/cost*100:0,net:gross-withdrawn,buys,firstDate,lastDate}}
 
-  function buildInvestorHistory(daily,transactions){return daily.map(d=>{const tx=transactions.filter(t=>t.date<=d.date),pos=calculatePosition(tx,n(d.btcPrice)),fx=n(d.balanceUsd)>0?n(d.balanceBrl)/n(d.balanceUsd):state.data.market.usdBrl;return{...d,balanceUsd:pos.value,balanceBrl:pos.value*fx,quantityBtc:pos.qty,averagePrice:pos.avg,costBasis:pos.cost}})}
+  function buildInvestorHistory(daily,transactions){return daily.map(d=>{const tx=transactions.filter(t=>t.date<=d.date),pos=calculatePosition(tx,n(d.btcPrice)),fx=n(d.balanceUsd)>0?n(d.balanceBrl)/n(d.balanceUsd):state.data.market.usdBrl;return{...d,balanceUsd:pos.value,balanceBrl:pos.value*fx,quantityBtc:pos.qty,averagePrice:pos.avg,costBasis:pos.capitalAlocado}})}
   function filterPeriod(rows){if(state.period==='custom'){if(!state.rangeStart||!state.rangeEnd)return rows;const from=parseDate(state.rangeStart),to=parseDate(state.rangeEnd);return rows.filter(r=>{const d=parseDate(r.date);return d>=from&&d<=to})}if(state.period==='all')return rows;const cutoff=new Date();cutoff.setDate(cutoff.getDate()-Number(state.period));return rows.filter(r=>parseDate(r.date)>=cutoff)}
   // Recorta linhas com .date (ex.: série do DCA) pelo período global; alias de filterPeriod.
   function rangeRows(rows){return filterPeriod(rows)}
   // Recorta a série mensal (chave .month = YYYY-MM) pelo mesmo período global.
   function monthlyInRange(months){if(state.period==='all')return months.slice(-18);if(state.period==='custom'){if(!state.rangeStart||!state.rangeEnd)return months;const from=state.rangeStart.slice(0,7),to=state.rangeEnd.slice(0,7);return months.filter(m=>m.month>=from&&m.month<=to)}const cutoff=new Date();cutoff.setDate(cutoff.getDate()-Number(state.period));const key=cutoff.getFullYear()+'-'+String(cutoff.getMonth()+1).padStart(2,'0');return months.filter(m=>m.month>=key)}
   function selectedTransactions(){const all=state.data.contributions||[];return state.investor==='all'?all:all.filter(t=>t.investor===state.investor)}
-  function buildView(){const tx=selectedTransactions().slice().sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))||(n(a.row)||0)-(n(b.row)||0)),daily=state.investor==='all'?(state.data.dailyHistory||[]).map(d=>({...d,costBasis:n(d.quantityBtc)*n(d.averagePrice)})):buildInvestorHistory(state.data.dailyHistory||[],tx);const pos=calculatePosition(tx,state.data.market.btcUsd);let history=[...daily];if(history.length&&history[history.length-1].date!==todayIso())history.push({date:todayIso(),balanceUsd:pos.value,balanceBrl:pos.value*state.data.market.usdBrl,quantityBtc:pos.qty,averagePrice:pos.avg,btcPrice:state.data.market.btcUsd,costBasis:pos.cost});const view={transactions:tx,allHistory:history,history:filterPeriod(history),position:pos,monthly:buildMonthly(history,tx)};view.stats=calculateStats(view);view.dca=buildDca(view);return view}
+  function buildView(){const tx=selectedTransactions().slice().sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))||(n(a.row)||0)-(n(b.row)||0)),daily=buildInvestorHistory(state.data.dailyHistory||[],tx);const pos=calculatePosition(tx,state.data.market.btcUsd);let history=[...daily];const hoje=todayIso(),linhaHoje={date:hoje,balanceUsd:pos.value,balanceBrl:pos.value*state.data.market.usdBrl,quantityBtc:pos.qty,averagePrice:pos.avg,btcPrice:state.data.market.btcUsd,costBasis:pos.capitalAlocado};if(history.length&&history[history.length-1].date===hoje)history[history.length-1]=linhaHoje;else history.push(linhaHoje);const view={transactions:tx,allHistory:history,history:filterPeriod(history),position:pos,monthly:buildMonthly(history,tx)};view.stats=calculateStats(view);view.dca=buildDca(view);return view}
   function buildMonthly(history,tx){
     // Retorno do mês = variação do preço do BTC no mês (time-weighted).
     // Como a carteira é 100% BTC, isso é o retorno real do período e é imune a
@@ -3589,7 +3589,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   function wealthSeries_(h,curr){
     const tx=(state.data&&state.data.contributions||[]).slice().sort(function(a,b){return a.date.localeCompare(b.date)||(a.row||0)-(b.row||0)});
     let p=0,cash=0;
-    return (h||[]).map(function(d){
+    return (h||[]).map(function(d,idx){
       while(p<tx.length&&tx[p].date<=d.date){
         const t=tx[p++];
         if(isCoinAdjustment(t)||isAaveOrigin(normOrigin(t.origin)))continue;
@@ -3600,9 +3600,11 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
       }
       const pos=curr==='BTC'?n(d.quantityBtc):curr==='BRL'?n(d.balanceBrl):n(d.balanceUsd);
       if(state.investor!=='all')return pos;
-      if(curr==='BTC'){const px=n(d.btcPrice);return pos+(px>0?cash/px:0);}
-      if(curr==='BRL'){const fx=n(d.balanceUsd)>0?n(d.balanceBrl)/n(d.balanceUsd):n(state.data.market.usdBrl);return pos+cash*fx;}
-      return pos+cash;
+      // No ponto de hoje o caixa é o mesmo do card (saldo atual), não a soma histórica.
+      const cashHoje=(idx===(h||[]).length-1&&d.date===todayIso()&&state.data&&state.data.cash)?n(state.data.cash.balanceUsd):cash;
+      if(curr==='BTC'){const px=n(d.btcPrice);return pos+(px>0?cashHoje/px:0);}
+      if(curr==='BRL'){const fx=n(d.balanceUsd)>0?n(d.balanceBrl)/n(d.balanceUsd):n(state.data.market.usdBrl);return pos+cashHoje*fx;}
+      return pos+cashHoje;
     });
   }
   function renderWealthChart(target){const key=target?'full':'wealth';destroyChart(key);const h=state.view.history,c=chartColors(),opts=baseChartOptions(),curr=state.currency,wealth=wealthSeries_(h,curr),cost=h.map(d=>{const usd=n(d.costBasis)||n(d.quantityBtc)*n(d.averagePrice);if(curr==='BTC')return n(d.btcPrice)?usd/n(d.btcPrice):0;if(curr==='BRL'){const fx=n(d.balanceUsd)>0?n(d.balanceBrl)/n(d.balanceUsd):state.data.market.usdBrl;return usd*fx}return usd});opts.scales.y.ticks.callback=v=>compactDirect(v,curr);opts.scales.x.ticks.callback=function(v,index){const raw=String(v==null?'':v);const parts=raw.split('/');if(parts.length===3)return parts[1].padStart(2,'0')+'/'+parts[2];const d=h[index]||h[Math.round(Number(v))];if(d){const dt=parseDate(d.date);if(dt&&!isNaN(dt))return String(dt.getMonth()+1).padStart(2,'0')+'/'+dt.getFullYear()}return raw};opts.plugins.tooltip.callbacks={label:ctx=>ctx.dataset.label+': '+directMoney(ctx.parsed.y,curr)};state.charts[key]=new Chart($(target||'wealthChart'),{type:'line',data:{labels:h.map(d=>fmtDate(d.date)),datasets:[{label:'Patrimônio',data:wealth,borderColor:'#f59e0b',backgroundColor:'rgba(245,158,11,.1)',fill:true,borderWidth:2.5,pointRadius:0,tension:.28},{label:'Custo',data:cost,borderColor:'#a78bfa',borderDash:[6,5],borderWidth:1.8,pointRadius:0,tension:.15}]},plugins:target?[RULER_PLUGIN]:[],options:opts});
@@ -5360,6 +5362,10 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   // Só entra aqui o que muda o USO: recurso novo, funcionalidade, regra de
   // cálculo. Ajuste de cor, botão, espaçamento e afins fica no CHANGELOG.
   const NOVIDADES=[
+    {v:'3.5.96',d:'12/12',t:'Patrimônio × custo igual aos cards',b:[
+      'A série histórica usa posição a mercado + caixa e capital alocado.',
+      'Aave interno não entra como aporte/custo comum nem duplica patrimônio.',
+      'O último ponto do gráfico usa a mesma regra do card de hoje.']},
     {v:'3.5.95',d:'12/12',t:'Versão única no rodapé e Novidades',b:[
       'Rodapé e Sobre leem a mesma versão do servidor.',
       'Novidades abre com a versão atual e as anteriores no topo.']},

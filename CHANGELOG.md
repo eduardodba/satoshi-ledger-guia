@@ -19,6 +19,13 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.96 · 12/12/2026 — Patrimônio × custo coerente com os cards
+
+- Série histórica usa a mesma posição/caixa dos cards e capital alocado.
+- O último ponto usa caixa atual e preço atual, igual ao topo.
+- Aave interno não entra como aporte/custo comum.
+- Nenhum outro cálculo alterado.
+
 ## 3.5.95 · 12/12/2026 — Versão no rodapé e Novidades
 
 - Rodapé e Sobre passam por uma única função de sincronização da versão.
