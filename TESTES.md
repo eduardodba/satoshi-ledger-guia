@@ -1,7 +1,7 @@
 # Roteiro de testes completo — Satoshi Ledger
 
 **Atualizado em:** 12/12/2026
-**Versão alvo:** 3.6.2
+**Versão alvo:** 3.6.3
 **Fonte:** `TESTES.md` e `docs/roteiro-testes-*.md` do repositório https://github.com/eduardodba/satoshi-ledger-guia.
 **Uso:** roteiro de execução em ambiente de teste, somente com dados fictícios. Este arquivo é o roteiro; ele não afirma que os testes foram executados.
 **Foco:** problemas de lógica — valor errado ou duplicado, validação faltando, resultado seriamente errado, filtro quebrado — e layout quebrado/invasão de campo no PC e no celular. Miudeza e performance só entram quando travarem o uso ou distorcerem resultado.
@@ -111,6 +111,7 @@ Executar também a matriz rápida de `docs/roteiro-testes-design.md` e `docs/rot
 | R-3.6.0-13 | P0 | Restaurar/excluir primeira tentativa | Restaurar colateral e excluir compra fiscal sem recarregar | Primeira tentativa conclui; se demorar, erro em 20s, botão livre e retry idempotente |
 | R-3.6.1-01 | P1 | DCA histórico = card | Abrir ciclo 2024 encerrado e comparar card, legenda e último ponto do gráfico | Valor = BTC do ciclo × spot atual; legenda = card; origem caixa especial zero omitida; sem botão especial encerrado |
 | R-3.6.2-01 | P0 | Realizado por investidor | Compra Teste B, editar, vender, excluir compra e venda; comparar com o estado inicial | Venda usa custo do Teste B; exclusão volta exatamente ao realizado inicial; Todos = soma dos investidores; sem resíduo |
+| R-3.6.3-01 | P1 | Retroativa visível no grid | Compra BRL com data fora do filtro 30D e salvar | Grid muda para Tudo e mostra a linha sem trocar filtro manualmente; cards e grid coerentes |
 
 ---
 
