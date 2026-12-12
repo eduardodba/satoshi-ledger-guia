@@ -19,6 +19,12 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.6.3 · 12/12/2026 — Retroativa visível no grid
+
+- Após salvar, se a data da operação estiver fora do filtro do grid, ele passa para Tudo.
+- A linha recém-salva aparece sem trocar filtro manualmente.
+- Nenhum cálculo alterado.
+
 ## 3.6.2 · 12/12/2026 — Realizado por investidor
 
 - Venda usa o custo do próprio investidor, nunca o PM consolidado de Todos.

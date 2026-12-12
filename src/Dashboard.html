@@ -4889,7 +4889,25 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   }
 
   // Filtro de range exclusivo da seção de aportes (7/30/180/365 dias ou tudo).
-  function filterTradeRange(rows){if(state.tradeRange==='all')return rows;if(state.tradeRange==='custom'){if(!state.tradeRangeStart||!state.tradeRangeEnd)return rows;const a=parseDate(state.tradeRangeStart),b=parseDate(state.tradeRangeEnd);return rows.filter(t=>{const d=parseDate(t.date);return d>=a&&d<=b})}const cutoff=new Date();cutoff.setHours(0,0,0,0);cutoff.setDate(cutoff.getDate()-Number(state.tradeRange));return rows.filter(t=>parseDate(t.date)>=cutoff)}
+  function tradeRangeIncludes(date){
+  if(state.tradeRange==='all')return true;
+  if(state.tradeRange==='custom'){
+    if(!state.tradeRangeStart||!state.tradeRangeEnd)return true;
+    return date>=state.tradeRangeStart&&date<=state.tradeRangeEnd;
+  }
+  const cutoff=new Date();cutoff.setHours(0,0,0,0);cutoff.setDate(cutoff.getDate()-Number(state.tradeRange));
+  return parseDate(date)>=cutoff;
+}
+function filterTradeRange(rows){
+  if(state.tradeRange==='all')return rows;
+  if(state.tradeRange==='custom'){
+    if(!state.tradeRangeStart||!state.tradeRangeEnd)return rows;
+    const a=parseDate(state.tradeRangeStart),b=parseDate(state.tradeRangeEnd);
+    return rows.filter(t=>{const d=parseDate(t.date);return d>=a&&d<=b});
+  }
+  const cutoff=new Date();cutoff.setHours(0,0,0,0);cutoff.setDate(cutoff.getDate()-Number(state.tradeRange));
+  return rows.filter(t=>parseDate(t.date)>=cutoff);
+}
   // Filtro por tipo de operação da tabela de movimentações.
   function filterTradeOp(rows){
     const op=state.tradeOp; if(!op||op==='all')return rows;
@@ -5288,7 +5306,19 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   }
   async function executarSaveTrade(payload,btn){
     btn.disabled=true;btn.textContent='Salvando…';
-    try{const res=await gas(payload.row?'updateContribution':'addContribution',payload);if(res&&res.warning)toast(res.warning,'error');toast(res.message);closeModal('tradeModal');refreshData(false)}catch(e){toast(e.message,'error')}finally{btn.disabled=false;btn.textContent='Salvar'}
+    try{
+      const res=await gas(payload.row?'updateContribution':'addContribution',payload);
+      if(res&&res.warning)toast(res.warning,'error');
+      toast(res.message);closeModal('tradeModal');
+      await refreshData(false);
+      // Compra/venda retroativa pode cair fora do filtro de data do grid.
+      // Mostra a linha recém-salva em vez de escondê-la silenciosamente.
+      if(!tradeRangeIncludes(String(payload.date||'').slice(0,10))){
+        state.tradeRange='all';setActive('tradeRangeFilter','all');renderTrades();
+        toast('A movimentação é anterior ao filtro de data; mostrando Tudo para você vê-la.');
+      }
+    }catch(e){toast(e.message,'error')}
+    finally{btn.disabled=false;btn.textContent='Salvar'}
   }
   function askDelete(row){
     const t=(state.data&&state.data.contributions||[]).find(x=>x.row===row);
@@ -5396,6 +5426,9 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   // Só entra aqui o que muda o USO: recurso novo, funcionalidade, regra de
   // cálculo. Ajuste de cor, botão, espaçamento e afins fica no CHANGELOG.
   const NOVIDADES=[
+    {v:'3.6.3',d:'12/12',t:'Retroativa visível no grid',b:[
+      'Operação retroativa fora do filtro de data muda o grid para Tudo.',
+      'A linha recém-salva aparece sem precisar trocar filtro manualmente.']},
     {v:'3.6.2',d:'12/12',t:'Realizado por investidor',b:[
       'Venda usa o custo do próprio investidor, não o PM consolidado.',
       'Excluir as movimentações recalcula o realizado do zero.']},
