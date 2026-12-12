@@ -19,6 +19,14 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.67 · 11/12/2026 — Aave BRL completo em todas as linhas
+
+- Linhas antigas do Histórico Aave preenchem BRL com o câmbio gravado no Diário/Ledger, sem depender só de PTAX.
+- Fiscal Aave parcial deixa de mostrar travessão e ROI zero quando há dado em US$.
+- Histórico principal em BRL usa colunas e valores históricos em todas as linhas.
+- Compra fiscal retroativa mantém US$ 50 de custo.
+- Nenhum outro cálculo alterado.
+
 ## 3.5.66 · 11/12/2026 — Aave BRL preenchido e tabela principal
 
 - Histórico Aave principal alterna para R$ em modo BRL, com colunas R$.

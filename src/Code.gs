@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '3.5.66',
+  VERSION: '3.5.67',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -2967,17 +2967,64 @@ function lerHistoricoAave_() {
   } catch (e) { console.warn('Histórico Aave: ' + e.message); return []; }
 }
 
-/** Preenche os valores BRL de linhas antigas do histórico Aave com PTAX histórica. */
+/** Preenche os valores BRL do histórico Aave com o câmbio do evento.
+ *  Ordem: campos já gravados > PTAX da data > câmbio gravado nas linhas Aave
+ *  do ledger (mesma data/investidor) > câmbio implícito do Histórico Diário.
+ *  Nunca usa o câmbio de hoje em silêncio.
+ */
 function enrichAaveHistoryBrl_(rows) {
-  var cache = {};
+  var fxCache = {}, dailyFx = {}, aaveBuys = [], aaveSells = {};
+  function safeFx(v) { v = cleanNumber_(v); return v > 0 ? v : 0; }
+  var ss = null;
+  try { ss = getSpreadsheet_(); } catch (eSs) { ss = null; }
+  // Câmbio implícito do Histórico Diário (já gravado no evento).
+  try {
+    (readDailyHistory_(ss) || []).forEach(function (d) {
+      var usd = cleanNumber_(d.balanceUsd), brl = cleanNumber_(d.balanceBrl);
+      if (usd > 0 && brl > 0) dailyFx[String(d.date).slice(0, 10)] = brl / usd;
+    });
+  } catch (eD) {}
+  // Linhas Aave gravadas no ledger (compra fictícia/custos e venda da dívida).
+  try {
+    readContributions_(ss).forEach(function (c) {
+      var o = normalizeOrigin_(c.origin);
+      if (o !== CONTRIBUTION_ORIGIN.AAVE_SETTLEMENT && o !== CONTRIBUTION_ORIGIN.AAVE_PARTIAL) return;
+      var fx = safeFx(c.usdBrl);
+      if (!(fx > 0) && cleanNumber_(c.priceUsd) > 0 && cleanNumber_(c.priceBrl) > 0) fx = cleanNumber_(c.priceBrl) / cleanNumber_(c.priceUsd);
+      if (!(fx > 0)) return;
+      var inv = String(c.investor || 'Principal');
+      var date = String(c.date).slice(0, 10);
+      var usd = Math.abs(cleanNumber_(c.amountUsd));
+      if (!(usd > 0)) return;
+      if (usd > 0 && cleanNumber_(c.amountUsd) > 0) aaveBuys.push({ inv: inv, date: date, usd: usd, fx: fx });
+      else aaveSells[inv + '|' + date] = aaveSells[inv + '|' + date] || { usd: 0, brl: 0 };
+      if (cleanNumber_(c.amountUsd) < 0) { aaveSells[inv + '|' + date].usd += usd; aaveSells[inv + '|' + date].brl += usd * fx; }
+    });
+  } catch (eC) {}
   function fx(iso) {
     iso = String(iso || '').slice(0, 10);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return 0;
-    if (cache[iso] === undefined) cache[iso] = cotacaoDolarDoDiaExata_(iso) || 0;
-    return cache[iso];
+    if (fxCache[iso] === undefined) fxCache[iso] = cotacaoDolarDoDiaExata_(iso) || 0;
+    return fxCache[iso];
+  }
+  function costLedger(inv, desde, ate) {
+    var u = 0, b = 0;
+    aaveBuys.forEach(function (x) {
+      if (x.inv !== inv || x.date < desde || x.date > ate) return;
+      u += x.usd; b += x.usd * x.fx;
+    });
+    return u > 0 ? b / u : 0;
+  }
+  function sellLedger(inv, date) {
+    var s = aaveSells[inv + '|' + String(date || '').slice(0, 10)];
+    return s && s.usd > 0 ? s.brl / s.usd : 0;
   }
   (rows || []).forEach(function (h) {
-    var fxA = fx(h.abertoEm), fxL = fx(h.liquidadoEm);
+    var aberto = String(h.abertoEm || '').slice(0, 10), liq = String(h.liquidadoEm || '').slice(0, 10);
+    var inv = String(h.investor || 'Principal');
+    // Prioriza o câmbio já gravado no evento (diário/ledger); PTAX só como reserva.
+    var fxA = dailyFx[aberto] || costLedger(inv, aberto || '0000-00-00', liq || '9999-99-99') || fx(aberto);
+    var fxL = dailyFx[liq] || sellLedger(inv, liq) || fx(liq) || fxA;
     if (!(fxA > 0)) fxA = fxL;
     if (!(fxL > 0)) fxL = fxA;
     if (!(h.custoTotalBrl > 0) && h.custoTotal > 0 && fxA > 0) h.custoTotalBrl = h.custoTotal * fxA;
