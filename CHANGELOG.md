@@ -19,6 +19,14 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.91 · 12/12/2026 — Exclusão fiscal rápida e com timeout
+
+- Remoção fiscal não reconstrói a aba IRPF no mesmo request (causa da demora).
+- Lista do caderno é removida na hora; a aba IRPF é marcada para atualização.
+- Timeout visível de 20s, botão reabilitado e retry idempotente.
+- Lock do servidor curto (5s) com erro claro se ocupado.
+- Nenhum cálculo alterado.
+
 ## 3.5.90 · 12/12/2026 — Ajuda em Aportado e Resultado
 
 - Remove "Todos os investidores" ao lado da quantidade de BTC.

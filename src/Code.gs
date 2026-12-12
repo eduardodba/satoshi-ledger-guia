@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '3.5.90',
+  VERSION: '3.5.91',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -6397,12 +6397,14 @@ function saveIrpfExtra_(payload) {
 function removeIrpfExtra(id) {
   exigirDonoWeb_();
   var lock = LockService.getScriptLock();
-  if (!lock.tryLock(15000)) throw new Error('Caderno fiscal ocupado no momento. Tente novamente em instantes; nada foi apagado.');
+  // Remoção rápida: só a lista do caderno fiscal. O rebuild da aba IRPF
+  // pode levar dezenas de segundos e não pode travar o botão Excluir.
+  if (!lock.tryLock(5000)) throw new Error('Caderno fiscal ocupado no momento. Tente novamente em instantes; nada foi apagado.');
   try {
     var alvo = String(id || '');
     var lista = lerIrpfExtra_().filter(function (x) { return String(x.id) !== alvo; });
     salvarIrpfExtra_(lista);
-    rebuildIrpfSheet_();
+    try { PropertiesService.getScriptProperties().setProperty('IRPF_SHEET_DIRTY', '1'); } catch (eDirty) {}
     return { success: true, message: 'Compra fiscal removida.', irpfExtra: lista };
   } finally { try { lock.releaseLock(); } catch (e) {} }
 }
