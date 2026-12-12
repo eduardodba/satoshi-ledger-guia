@@ -2008,7 +2008,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     });
     const extra=((state.data&&state.data.irpfExtra)||[]).filter(function(x){return state.investor==='all'||x.investor===state.investor}).map(function(x){
       return {key:'e'+x.id, id:x.id, ledger:false, irpf:true, overridden:true,
-        date:x.date, amountUsd:x.amountUsd, costUsd:n(x.amountUsd), priceUsd:x.priceUsd, quantity:x.quantity, usdBrl:n(x.fx)||0,
+        date:x.date, amountUsd:x.amountUsd, costUsd:n(x.costUsd!==undefined?x.costUsd:x.amountUsd), priceUsd:x.priceUsd, quantity:x.quantity, usdBrl:n(x.fx)||0,
         irpfNote:x.note||'', origin:'Novo', investor:x.investor||'', fiscalOnly:true};
     });
     return doLedger.concat(extra).sort((a,b)=>a.date.localeCompare(b.date));

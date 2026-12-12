@@ -19,6 +19,13 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.81 · 11/12/2026 — Custo da compra fiscal gravado
+
+- Compra fiscal grava `costUsd` junto com o valor e o câmbio.
+- Relatório usa esse custo gravado, sem preço/FX/PM de mercado.
+- Compra de US$ 50 soma exatamente US$ 50 ao custo declarado.
+- Nenhum outro cálculo alterado.
+
 ## 3.5.80 · 11/12/2026 — Histórico Aave BRL coerente
 
 - Linha sem câmbio mostra Câmbio pendente em Pago, Equity, Lucro e ROI juntos.
