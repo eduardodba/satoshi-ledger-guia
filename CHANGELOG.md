@@ -19,6 +19,14 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.75 · 11/12/2026 — Prévia fiscal com Limpar/Atualizar
+
+- Botões visíveis **Atualizar prévia** e **Limpar prévia** na venda e no ajuste fiscal.
+- Limpar marca a prévia como desatualizada e bloqueia o salvamento até atualizar.
+- Alterar qualquer campo recalcula na hora.
+- Botão **Limpar** no PM fiscal volta ao PM calculado e atualiza o relatório.
+- Nenhum outro cálculo alterado.
+
 ## 3.5.74 · 11/12/2026 — Gráfico do DCA histórico desenha
 
 - Corrigida a escala opcional y1 que quebrava o gráfico quando não havia PM.

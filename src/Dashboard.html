@@ -1109,7 +1109,7 @@
     .sobre-scroll::-webkit-scrollbar-track{background:transparent}
     .sobre-scroll::-webkit-scrollbar-thumb{background:#2a3548;border-radius:99px;border:3px solid transparent;background-clip:content-box}
     .sobre-scroll::-webkit-scrollbar-thumb:hover{background:#3c4a63;background-clip:content-box}
-    .sobre-ver{font-size:10px;font-weight:800;letter-spacing:.5px;color:var(--btc);margin:0 0 12px}.sobre-ver b{color:var(--muted);font-weight:800}.live-pill{align-self:center;font-variant-numeric:tabular-nums}    .sobre-h{font-size:15px;font-weight:800;letter-spacing:-.2px;color:var(--text);margin:0 0 7px}
+    .sobre-ver{font-size:10px;font-weight:800;letter-spacing:.5px;color:var(--btc);margin:0 0 12px}.sobre-ver b{color:var(--muted);font-weight:800}.live-pill{align-self:center;font-variant-numeric:tabular-nums}    .preview-actions{display:flex;gap:6px;justify-content:flex-end;margin-top:4px}.preview-actions .soft-btn{padding:4px 8px;font-size:9px}.sobre-h{font-size:15px;font-weight:800;letter-spacing:-.2px;color:var(--text);margin:0 0 7px}
     .sobre-h2{font-size:12.5px;font-weight:800;color:var(--text);margin:15px 0 5px}
     .sobre-p{font-size:11.5px;line-height:1.62;color:var(--muted);margin:0 0 6px}
     .sobre-p b{color:var(--text);font-weight:700}
@@ -1413,7 +1413,7 @@
     </div>
     <div class="field"><label>Moeda informada</label><select id="tradeCurrency" onchange="onTradeCurrencyChange()"><option value="USD">USD</option><option value="BRL">BRL</option></select></div><div class="field"><label>Investidor</label><input id="tradeInvestor" list="investorList" maxlength="50" placeholder="Ex.: João"><datalist id="investorList"></datalist></div>
     <div class="field"><label>Câmbio R$/US$ da data</label><input type="text" inputmode="decimal" autocomplete="off" id="tradeFx" placeholder="Ex.: 5,42" oninput="tradeFxEdited();updateEstimate()"><div class="form-help" id="tradeFxHint" style="margin-top:4px">Usado no custo/PM desta movimentação. Edite para o dólar da data da compra.</div></div><div class="field"><label id="tradePriceLabel">Cotação do BTC (US$)</label><input type="text" inputmode="decimal" autocomplete="off" id="tradePrice" placeholder="Ex.: 65000" oninput="updateEstimate()"></div><div class="field"><label id="tradeAmountLabel">Valor da movimentação (US$)</label><input type="text" inputmode="decimal" autocomplete="off" id="tradeAmount" placeholder="Ex.: 500" oninput="updateEstimate()"></div>
-    <div class="field full"><div class="form-help" id="tradeEstimate">A quantidade de BTC será calculada automaticamente.</div><div class="form-help" id="tradeTaxPreview"></div></div>
+    <div class="field full"><div class="form-help" id="tradeEstimate">A quantidade de BTC será calculada automaticamente.</div><div class="form-help" id="tradeTaxPreview"></div><div class="preview-actions"><button type="button" class="soft-btn" onclick="updateEstimate()">Atualizar prévia</button><button type="button" class="soft-btn" onclick="clearTradePreview()">Limpar prévia</button></div></div>
   </div><div class="modal-actions"><button class="soft-btn" onclick="closeModal('tradeModal')">Cancelar</button><button class="primary-btn" id="saveTradeBtn" onclick="saveTrade()">Salvar</button></div></div></div>
 
   <div class="modal" id="cashModal" onclick="modalBackdrop(event,'cashModal')"><div class="modal-box" style="max-width:430px"><div class="modal-head"><h3>Ajustar caixa</h3><button class="close-btn" onclick="closeModal('cashModal')">×</button></div>
@@ -1542,7 +1542,7 @@
       <div class="field full"><label>Quantidade comprada (BTC)</label><input type="number" id="irpfEditQty" step="0.00000001" min="0" oninput="updateIrpfHint()"></div>
       <div class="field full"><label>Observação</label><input id="irpfEditNote" maxlength="60" placeholder="Ex.: valor declarado na DARF"></div>
       <div class="field full"><div class="form-help" id="irpfEditPriceHint"></div></div>
-      <div class="field full"><div class="form-help" id="irpfEditHint"></div></div>
+      <div class="field full"><div class="form-help" id="irpfEditHint"></div><div class="preview-actions"><button type="button" class="soft-btn" onclick="updateIrpfHint()">Atualizar prévia</button><button type="button" class="soft-btn" onclick="clearIrpfPreview()">Limpar prévia</button></div></div>
     </div>
     <div class="modal-actions"><button class="soft-btn" id="irpfEditRemove" onclick="removeIrpfItem()">Voltar ao ledger</button><button class="primary-btn" id="irpfEditSave" onclick="saveIrpfItem()">Salvar ajuste fiscal</button></div></div></div>
 
@@ -2321,7 +2321,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
           '<div class="bp-s private">'+directMoney(shown*fx,'BRL')+'</div>'+
           '<div class="bp-edit"><input id="bpPmInput" inputmode="decimal" placeholder="'+(pm?pm.toFixed(2):'0,00')+'">'+
           '<button type="button" class="primary-btn" style="padding:7px 10px;font-size:10.5px" onclick="saveIrpfPm()">Salvar</button>'+
-          '<button type="button" class="soft-btn" style="padding:7px 10px;font-size:10.5px" onclick="cancelIrpfPm()">Cancelar</button></div></div>'+
+          '<button type="button" class="soft-btn" style="padding:7px 10px;font-size:10.5px" onclick="cancelIrpfPm()">Cancelar</button><button type="button" class="soft-btn" style="padding:7px 10px;font-size:10.5px" onclick="clearIrpfPm()">Limpar</button></div></div>'+
       '</div>'+
       '<div class="bp-var private"><span class="var-pill '+(difAtual>=0?'up':'down')+'">'+(difAtual>=0?'▲':'▼')+' '+pctAtualTxt+'</span>'+
         '<span class="bp-var-txt">valorização no período · <b>'+difAtualTxt+'</b>'+
@@ -2375,6 +2375,10 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
       +' · câmbio R$ '+fx.toFixed(4).replace('.',',')+(origem?' ('+origem+')':'')
       +' · custo '+directMoney(price*q*fx,'BRL');
   }
+  function clearIrpfPreview(){
+    state.irpfFxStatus='stale';state.irpfFx=0;
+    const el=$('irpfEditPriceHint');if(el){el.className='form-help tax-warn';el.textContent='Prévia limpa. Clique em Atualizar prévia (ou altere um campo) antes de salvar.'}
+  }
   async function updateIrpfHint(){
     const el=$('irpfEditPriceHint');if(!el)return;
     const date=$('irpfEditDate').value;
@@ -2419,6 +2423,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     if(!(qty>0)){toast('Informe a quantidade comprada.','error');return null}
     const date=$('irpfEditDate').value;
     if(!date){toast('Informe a data da compra fiscal.','error');return null}
+    if(state.irpfFxStatus==='stale'){toast('Atualize a prévia antes de salvar.','error');return null}
     const key=$('irpfEditKey').value||'';
     if(!key.startsWith('r')){
       if(state.irpfFxDate!==date||state.irpfFxStatus!=='ok'||!(state.irpfFx>0)){
@@ -2498,6 +2503,13 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
 
   function editIrpfPm(){const box=$('bpPm');if(!box)return;box.classList.add('editing');const i=$('bpPmInput');if(i){i.focus();i.select&&i.select()}}
   function cancelIrpfPm(){const box=$('bpPm');if(box)box.classList.remove('editing')}
+  async function clearIrpfPm(){
+    try{
+      const res=await gas('setIrpfPm','',state.investor);
+      state.data.irpfPm=n(res.irpfPm);state.data.irpfPmMap=res.irpfPmMap||state.data.irpfPmMap||{};
+      toast(res.message);renderBandit();
+    }catch(e){toast(e.message,'error')}
+  }
   async function saveIrpfPm(){
     const raw=$('bpPmInput').value;const box=$('bpPm');
     const parsed=parseNum_(raw);
@@ -4991,11 +5003,11 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     }
     updateEstimate();
   }
-  function openTradeModal(){if(!state.data)return;$('tradeModalTitle').textContent='Nova movimentação';if($('tradeIrpf'))$('tradeIrpf').checked=false;$('tradeRow').value='';$('tradeDate').value=todayIso();$('tradeDate').max=todayIso();$('tradeType').value='buy';$('tradeCurrency').value=state.currency==='BRL'?'BRL':'USD';$('tradeInvestor').value=state.investor==='all'?'':state.investor;const brl=$('tradeCurrency').value==='BRL';const fxIni=n(fxDaData_(todayIso()))||n(state.data.market.usdBrl)||0;$('tradeFx').value=fxIni>0?fxIni.toFixed(4):'';$('tradeFx').dataset.source='today';$('tradeFx').dataset.manual='0';$('tradeFx').dataset.fxDate=todayIso();$('tradePrice').value=(brl?state.data.market.btcBrl:state.data.market.btcUsd).toFixed(2);$('tradeAmount').value='';setTradeOrigin('Novo');$('tradePriceLabel').textContent='Cotação do BTC ('+(brl?'R$':'US$')+')';$('tradeAmountLabel').textContent='Valor da movimentação ('+(brl?'R$':'US$')+')';$('tradePrice').placeholder=brl?'Ex.: 350000':'Ex.: 65000';$('tradeAmount').placeholder=brl?'Ex.: 2500':'Ex.: 500';state.tradeRequestId=novoRequestId_();updateEstimate();openModal('tradeModal')}
+  function openTradeModal(){if(!state.data)return;$('tradeModalTitle').textContent='Nova movimentação';if($('tradeIrpf'))$('tradeIrpf').checked=false;$('tradeRow').value='';$('tradeDate').value=todayIso();$('tradeDate').max=todayIso();$('tradeType').value='buy';$('tradeCurrency').value=state.currency==='BRL'?'BRL':'USD';$('tradeInvestor').value=state.investor==='all'?'':state.investor;const brl=$('tradeCurrency').value==='BRL';const fxIni=n(fxDaData_(todayIso()))||n(state.data.market.usdBrl)||0;$('tradeFx').value=fxIni>0?fxIni.toFixed(4):'';$('tradeFx').dataset.source='today';$('tradeFx').dataset.manual='0';$('tradeFx').dataset.fxDate=todayIso();$('tradePrice').value=(brl?state.data.market.btcBrl:state.data.market.btcUsd).toFixed(2);$('tradeAmount').value='';setTradeOrigin('Novo');$('tradePriceLabel').textContent='Cotação do BTC ('+(brl?'R$':'US$')+')';$('tradeAmountLabel').textContent='Valor da movimentação ('+(brl?'R$':'US$')+')';$('tradePrice').placeholder=brl?'Ex.: 350000':'Ex.: 65000';$('tradeAmount').placeholder=brl?'Ex.: 2500':'Ex.: 500';state.tradeRequestId=novoRequestId_();state.tradePreviewStale=false;updateEstimate();openModal('tradeModal')}
   function editTrade(row){const t=state.data.contributions.find(x=>x.row===row);if(!t)return;
     // Linhas de ajuste de caixa não são editáveis pelo modal de movimentação.
     if(isAdjustment(t)){toast('Ajustes de caixa são gerenciados pelo botão de caixa.','error');return}
-    $('tradeModalTitle').textContent='Editar movimentação';if($('tradeIrpf'))$('tradeIrpf').checked=!!t.irpf;$('tradeRow').value=t.row;$('tradeDate').value=t.date;$('tradeDate').max=todayIso();$('tradeType').value=n(t.amountUsd)>=0?'buy':'sell';const editCurrency=t.currency==='BRL'?'BRL':'USD';$('tradeCurrency').value=editCurrency;let tfx=n(t.usdBrl);if(!(tfx>0)&&n(t.priceUsd)>0&&n(t.priceBrl)>0)tfx=n(t.priceBrl)/n(t.priceUsd);if(!(tfx>0))tfx=n(fxDaData_(t.date))||n(state.data.market.usdBrl)||0;$('tradeFx').value=tfx>0?tfx.toFixed(4):'';$('tradeFx').dataset.source='saved';$('tradeFx').dataset.manual='0';$('tradeFx').dataset.fxDate=t.date||'';$('tradeInvestor').value=t.investor;const editBrl=editCurrency==='BRL';$('tradePrice').value=(editBrl?n(t.priceBrl):n(t.priceUsd)).toFixed(2);$('tradeAmount').value=(editBrl?Math.abs(n(t.amountUsd))*tfx:Math.abs(n(t.amountUsd))).toFixed(2);$('tradePriceLabel').textContent='Cotação do BTC ('+(editBrl?'R$':'US$')+')';$('tradeAmountLabel').textContent='Valor da movimentação ('+(editBrl?'R$':'US$')+')';$('tradePrice').placeholder=editBrl?'Ex.: 350000':'Ex.: 65000';$('tradeAmount').placeholder=editBrl?'Ex.: 2500':'Ex.: 500';setTradeOrigin(normOrigin(t.origin)==='Especial'?'CaixaEspecial':(normOrigin(t.origin)==='Caixa'?'Caixa':'Novo'));state.tradeRequestId=novoRequestId_();updateEstimate();openModal('tradeModal')}
+    $('tradeModalTitle').textContent='Editar movimentação';if($('tradeIrpf'))$('tradeIrpf').checked=!!t.irpf;$('tradeRow').value=t.row;$('tradeDate').value=t.date;$('tradeDate').max=todayIso();$('tradeType').value=n(t.amountUsd)>=0?'buy':'sell';const editCurrency=t.currency==='BRL'?'BRL':'USD';$('tradeCurrency').value=editCurrency;let tfx=n(t.usdBrl);if(!(tfx>0)&&n(t.priceUsd)>0&&n(t.priceBrl)>0)tfx=n(t.priceBrl)/n(t.priceUsd);if(!(tfx>0))tfx=n(fxDaData_(t.date))||n(state.data.market.usdBrl)||0;$('tradeFx').value=tfx>0?tfx.toFixed(4):'';$('tradeFx').dataset.source='saved';$('tradeFx').dataset.manual='0';$('tradeFx').dataset.fxDate=t.date||'';$('tradeInvestor').value=t.investor;const editBrl=editCurrency==='BRL';$('tradePrice').value=(editBrl?n(t.priceBrl):n(t.priceUsd)).toFixed(2);$('tradeAmount').value=(editBrl?Math.abs(n(t.amountUsd))*tfx:Math.abs(n(t.amountUsd))).toFixed(2);$('tradePriceLabel').textContent='Cotação do BTC ('+(editBrl?'R$':'US$')+')';$('tradeAmountLabel').textContent='Valor da movimentação ('+(editBrl?'R$':'US$')+')';$('tradePrice').placeholder=editBrl?'Ex.: 350000':'Ex.: 65000';$('tradeAmount').placeholder=editBrl?'Ex.: 2500':'Ex.: 500';setTradeOrigin(normOrigin(t.origin)==='Especial'?'CaixaEspecial':(normOrigin(t.origin)==='Caixa'?'Caixa':'Novo'));state.tradeRequestId=novoRequestId_();state.tradePreviewStale=false;updateEstimate();openModal('tradeModal')}
   // Define a origem selecionada nos botões toggle e atualiza a legenda.
   function setTradeOrigin(value){$('tradeOrigin').value=value;document.querySelectorAll('#tradeOriginToggle .origin-opt').forEach(b=>b.classList.toggle('active',b.dataset.value===value));syncOriginField()}
   // Origem só se aplica a compras. Em vendas, esconde o campo (a venda alimenta o caixa).
@@ -5015,6 +5027,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   }
 
   function updateEstimate(){
+    state.tradePreviewStale=false;
     const taxEl=$('tradeTaxPreview');if(taxEl){taxEl.textContent='';taxEl.className='form-help'}
     const priceP=parseNum_($('tradePrice').value),amountP=parseNum_($('tradeAmount').value),fxP=parseNum_($('tradeFx').value);
     const brl=$('tradeCurrency').value==='BRL';
@@ -5066,7 +5079,13 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     el.className='form-help '+(over?'tax-warn':'tax-ok');
     el.innerHTML='Vendas em '+monthName(month)+': <b>'+directMoney(base,'BRL')+'</b> · esta venda: <b>'+directMoney(saleBrl,'BRL')+'</b> · total: <b>'+directMoney(novo,'BRL')+'</b>'+(over?' · <b>passa '+directMoney(novo-TAX_LIMIT_BRL,'BRL')+'</b> do limite de R$ 35.000':' · dentro do limite de R$ 35.000');
   }
+  function clearTradePreview(){
+    state.tradePreviewStale=true;
+    const a=$('tradeEstimate');if(a){a.textContent='Prévia limpa. Clique em Atualizar prévia.';a.className='form-help tax-warn'}
+    const b=$('tradeTaxPreview');if(b){b.textContent='Prévia fiscal limpa. Clique em Atualizar prévia antes de salvar.';b.className='form-help tax-warn'}
+  }
   function saveTrade(){
+    if(state.tradePreviewStale){toast('Atualize a prévia antes de salvar.','error');return}
     const btn=$('saveTradeBtn'),isSell=$('tradeType').value==='sell',rawOrigin=$('tradeOrigin').value,special=(!isSell&&rawOrigin==='CaixaEspecial'),origin=isSell?'Novo':(rawOrigin==='CaixaEspecial'?'Caixa':rawOrigin),payload={row:n($('tradeRow').value)||undefined,date:$('tradeDate').value,type:$('tradeType').value,currency:$('tradeCurrency').value,price:0,amount:0,investor:$('tradeInvestor').value.trim()||'Principal',irpf:!!($('tradeIrpf')&&$('tradeIrpf').checked),origin:origin,special:special,requestId:state.tradeRequestId||undefined};
     const priceP=parseNum_($('tradePrice').value),amountP=parseNum_($('tradeAmount').value),fxP=parseNum_($('tradeFx').value);
     if(!priceP.ok){toast('Cotação: '+priceP.error,'error');return}
@@ -6184,7 +6203,7 @@ let _settingsPrefetched = false;
   async function init(){state.theme=localStorage.getItem('satoshi-theme')||'dark';state.privacy=localStorage.getItem('satoshi-privacy')==='true';document.body.dataset.theme=state.theme;bindControls();bindExplainers();bindSpecialModal();initPrivacyTitlesObserver();await refreshData()}
 
   // Expõe no escopo global os handlers usados por onclick inline (necessário no iframe do Apps Script).
-  Object.assign(window,{goToSection,openTradeModal,editTrade,askDelete,saveTrade,openCoinModal,updateCoinDelta,saveCoin,openBanditMode,newIrpfItem,editIrpfItem,updateIrpfHint,saveIrpfItem,removeIrpfItem,removeFiscalItem,hideIrpfItem,restoreIrpfHidden,editIrpfPm,saveIrpfPm,cancelIrpfPm,openModal,closeModal,modalBackdrop,toggleTheme,togglePrivacy,refreshData,updateEstimate,openTaxDetail,openDcaOriginModal,openRangeModal,applyCustomRange,openChartFull,closeChartFull,openCashModal,saveCash,setTradeOrigin,openDcaHelp,closeDcaHelp,openNotif,openSettings,prefetchSettings,setSettingsTab,loadNotifSettings,loadAutomations,renderAutomations,runAutomation,runAutomationConfirmed,reinstalarGatilhos,reinstalarGatilhosConfirmed,clearAutoNotice,saveNotif,onTradeCurrencyChange,sendTypeTest,sendDcaTest,openSpecialModal,openSpecialHelp,pickSpecialPreset,setSpecialType,updateSpecialPreview,saveSpecial});
+  Object.assign(window,{goToSection,openTradeModal,editTrade,askDelete,saveTrade,openCoinModal,updateCoinDelta,saveCoin,openBanditMode,newIrpfItem,editIrpfItem,updateIrpfHint,saveIrpfItem,removeIrpfItem,removeFiscalItem,hideIrpfItem,restoreIrpfHidden,editIrpfPm,saveIrpfPm,cancelIrpfPm,openModal,closeModal,modalBackdrop,toggleTheme,togglePrivacy,refreshData,updateEstimate,openTaxDetail,openDcaOriginModal,openRangeModal,applyCustomRange,openChartFull,closeChartFull,openCashModal,saveCash,setTradeOrigin,openDcaHelp,closeDcaHelp,openNotif,openSettings,prefetchSettings,setSettingsTab,loadNotifSettings,loadAutomations,renderAutomations,runAutomation,runAutomationConfirmed,reinstalarGatilhos,reinstalarGatilhosConfirmed,clearAutoNotice,saveNotif,onTradeCurrencyChange,sendTypeTest,sendDcaTest,openSpecialModal,openSpecialHelp,pickSpecialPreset,setSpecialType,updateSpecialPreview,saveSpecial,clearTradePreview,clearIrpfPreview,clearIrpfPm});
 
   document.addEventListener('DOMContentLoaded',init);
 </script>
