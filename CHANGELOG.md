@@ -19,6 +19,15 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.92 · 12/12/2026 — Primeira tentativa sem travar
+
+- Restaurar colateral não reconstrói históricos/IRPF no mesmo request.
+- Grava a remoção mínima e marca `AAVE_HISTORY_DIRTY`/`IRPF_SHEET_DIRTY`.
+- Lock curto de 5s com erro claro se ocupado.
+- Timeout visível de 20s no botão Restaurar; vira “Tentar novamente”.
+- Mesmo padrão idempotente já usado na exclusão fiscal.
+- Nenhum cálculo alterado.
+
 ## 3.5.91 · 12/12/2026 — Exclusão fiscal rápida e com timeout
 
 - Remoção fiscal não reconstrói a aba IRPF no mesmo request (causa da demora).

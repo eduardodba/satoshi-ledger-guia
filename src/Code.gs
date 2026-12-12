@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '3.5.91',
+  VERSION: '3.5.92',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -1628,7 +1628,7 @@ function clearAaveLoan() {
 function restaurarParesSupplyOrfaos() {
   exigirDonoWeb_();
   var lock = LockService.getScriptLock();
-  lock.waitLock(30000);
+  if (!lock.tryLock(5000)) throw new Error('Restauração ocupada no momento. Tente novamente; nada foi alterado.');
   try {
     var ss = getSpreadsheet_();
     if (getAaveLoan_(true)) throw new Error('Há um empréstimo cadastrado. Remova-o pelo Aave para desfazer os pares.');
@@ -1660,8 +1660,15 @@ function restaurarParesSupplyOrfaos() {
     var sheetDel = ss.getSheetByName(APP.SHEETS.CONTRIBUTIONS);
     aRemover.forEach(function (c) { try { sheetDel.deleteRow(c.row); removidos++; rowsRemovidas.push(c.row); } catch (e) { throw e; } });
     if (rowsRemovidas.length) ajustarFiscalAposRemoverLinhas_(rowsRemovidas);
-    if (rebuild) { try { rebuildHistoriesFrom_(ss, rebuild); } catch (eRbOrf) { throw new Error('Pares removidos, mas o rebuild dos históricos falhou: ' + eRbOrf.message); } }
-    if (rowsRemovidas.length) { try { rebuildIrpfSheet_(ss); } catch (eIrpfOrf) { throw new Error('Pares removidos, mas a aba IRPF falhou: ' + eIrpfOrf.message); } }
+    // Rebuild pesado (históricos/IRPF) NÃO roda neste request: ele segurava o
+    // botão por mais de 60s. Fica marcado como sujo para a próxima edição.
+    if (rowsRemovidas.length) {
+      try {
+        var props = PropertiesService.getScriptProperties();
+        props.setProperty('AAVE_HISTORY_DIRTY', '1');
+        props.setProperty('IRPF_SHEET_DIRTY', '1');
+      } catch (eDirtyOrf) {}
+    }
     try { CacheService.getScriptCache().remove(APP.CACHE.AUTO_STATUS); } catch (eCacheOrf) {}
     return {
       success: true,

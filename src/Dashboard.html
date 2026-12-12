@@ -2639,14 +2639,23 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     $('confirmDeleteBtn').textContent='Restaurar';
     openModal('confirmModal');
     $('confirmDeleteBtn').onclick=async()=>{
-      const btn=$('confirmDeleteBtn');btn.disabled=true;
+      const btn=$('confirmDeleteBtn');if(!btn)return;
+      btn.disabled=true;btn.textContent='Restaurando…';
+      let acabou=false;
+      const hardTimer=setTimeout(function(){
+        if(acabou)return;acabou=true;
+        btn.disabled=false;btn.textContent='Tentar novamente';
+        toast('A restauração demorou mais de 20s. O botão foi liberado; tente novamente. A operação é idempotente.','error');
+      },20000);
       try{
         const r=await gas('restaurarParesSupplyOrfaos');
+        if(acabou)return;
+        acabou=true;clearTimeout(hardTimer);
         toast(r.message||'Pares restaurados.');
         closeModal('confirmModal');
         refreshData();
-      }catch(e){toast(e.message,'error')}
-      finally{btn.disabled=false;btn.textContent='Restaurar'}
+      }catch(e){if(!acabou){acabou=true;clearTimeout(hardTimer);toast(e.message,'error')}}
+      finally{if(!acabou&&btn){btn.disabled=false;btn.textContent='Restaurar'}}
     };
   }
 
