@@ -19,6 +19,12 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.97 · 12/12/2026 — DCA no spot do dashboard
+
+- Valor e percentual do ciclo DCA usam o spot atual da tela em todos os ciclos.
+- O preço histórico do fim da janela fica só na série/gráfico histórico.
+- Nenhum outro cálculo alterado.
+
 ## 3.5.96 · 12/12/2026 — Patrimônio × custo coerente com os cards
 
 - Série histórica usa a mesma posição/caixa dos cards e capital alocado.

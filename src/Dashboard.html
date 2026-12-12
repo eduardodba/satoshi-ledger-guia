@@ -4278,9 +4278,13 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     if(serieEnd&&dca.series&&dca.series.length){
       const ultima=dca.series[dca.series.length-1];
       precoCiclo=n(ultima.price)||precoCiclo;
-      dca.currentValueUsd=n(dca.btcInCycle)*precoCiclo;
+      // O card do DCA usa o MESMO spot da tela, inclusive em ciclo histórico.
+      // O preço do fim da janela fica apenas na série/gráfico histórico.
+      const precoAtual=n(state.data.market&&state.data.market.btcUsd)||precoCiclo;
+      dca.currentValueUsd=n(dca.btcInCycle)*precoAtual;
       dca.pnlUsd=dca.currentValueUsd-n(dca.investedUsd);
       dca.pnlPct=n(dca.investedUsd)>0?(dca.pnlUsd/n(dca.investedUsd))*100:0;
+      dca.precoAtual=precoAtual;
       dca.endIso=serieEnd;
       dca.fxEnd=fxCiclo;
       dca.fxEndIso=fxInfo.date;
@@ -5362,6 +5366,9 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   // Só entra aqui o que muda o USO: recurso novo, funcionalidade, regra de
   // cálculo. Ajuste de cor, botão, espaçamento e afins fica no CHANGELOG.
   const NOVIDADES=[
+    {v:'3.5.97',d:'12/12',t:'DCA no mesmo spot do dashboard',b:[
+      'Valor e percentual do ciclo usam o spot atual da tela em todos os ciclos.',
+      'O preço histórico fica apenas na série do gráfico.']},
     {v:'3.5.96',d:'12/12',t:'Patrimônio × custo igual aos cards',b:[
       'A série histórica usa posição a mercado + caixa e capital alocado.',
       'Aave interno não entra como aporte/custo comum nem duplica patrimônio.',
