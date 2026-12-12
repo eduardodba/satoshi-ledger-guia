@@ -19,6 +19,13 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.70 · 11/12/2026 — DCA atual coerente
+
+- Ciclo atual com aportes mostra valor, BTC e origem reais, mesmo sem plano de 2 semanas.
+- Ciclo sem aporte zera caixa especial, progresso e datas; mostra aviso explícito.
+- Sem números residuais contraditórios.
+- Nenhum outro cálculo alterado.
+
 ## 3.5.69 · 11/12/2026 — Aave BRL gravado e sem busca repetida
 
 - Liquidação Aave grava FX da aquisição e da liquidação e os valores BRL.

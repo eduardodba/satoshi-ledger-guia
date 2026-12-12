@@ -1215,7 +1215,7 @@
     .dca-a.dca-new .dca-summary-row .k{font-size:10.5px}
     .dca-a.dca-new .dca-summary-row .v{font-size:12px}
     .dca-a.dca-new .dca-summary-special{margin-top:7px;padding:7px 10px}
-    .dca-summary-sub{font-size:8.5px;line-height:1.2;color:var(--soft);text-align:right;padding:0 0 5px;margin-top:-4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+    .dca-empty-note{font-size:9px;line-height:1.35;color:var(--soft);background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:6px 8px;margin:0 0 12px}.dca-summary-sub{font-size:8.5px;line-height:1.2;color:var(--soft);text-align:right;padding:0 0 5px;margin-top:-4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
     .dca-a.dca-new .dca-special-value{font-size:18px}
     .dca-a.dca-new .dca-a-sparkhead{margin-top:10px}
     .dca-a.dca-new .dca-a-spark{height:92px;min-height:92px}
@@ -3922,6 +3922,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     el.innerHTML=`
       <article class="card dca-a dca-new${plan.historical?' dca-historical':''}">
         <div class="dca-a-left dca-new-left">
+        ${plan.zeroCycle?'<div class="dca-empty-note">Nenhum aporte neste ciclo. O painel fica zerado até o primeiro aporte.</div>':''}
         <div class="dca-summary-label">Valor no ciclo</div>
         <div class="dca-summary-hero">${heroVal}</div>
         ${deltaPill}
@@ -4278,22 +4279,45 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     const weeksRemaining=today<start?totalWeeks:(today>end?0:Math.max(1,Math.ceil((parseDate(end)-parseDate(today))/86400000/7)));
     const weeksDone=Math.max(0,totalWeeks-weeksRemaining);
     const spot=n(state.data.market&&state.data.market.btcUsd)||0;
+    const buys=(c.buys||[]).filter(t=>n(t.amountUsd)>0&&n(t.quantity)>0);
+    if(buys.length){
+      // Há aportes reais no ciclo: o painel não pode ficar zerado.
+      const invested=buys.reduce((a,t)=>a+n(t.amountUsd),0);
+      const btc=buys.reduce((a,t)=>a+n(t.quantity),0);
+      const value=btc*spot,pnl=value-invested;
+      const novo=buys.filter(t=>normOrigin(t.origin)!=='Caixa'&&normOrigin(t.origin)!=='Especial').reduce((a,t)=>a+n(t.amountUsd),0);
+      const cx=buys.filter(t=>normOrigin(t.origin)==='Caixa').reduce((a,t)=>a+n(t.amountUsd),0);
+      const esp=buys.filter(t=>normOrigin(t.origin)==='Especial').reduce((a,t)=>a+n(t.amountUsd),0);
+      const dca={active:true,paused:true,cycleStartIso:start,buys:buys.length,
+        buysList:buys.map(t=>({date:String(t.date).slice(0,10),amountUsd:n(t.amountUsd),quantity:n(t.quantity),origin:normOrigin(t.origin)})),
+        investedUsd:invested,investedNovo:novo,investedCaixa:cx,investedEspecial:esp,btcInCycle:btc,
+        currentValueUsd:value,pnlUsd:pnl,pnlPct:invested>0?pnl/invested*100:0,cadenceDays:7,
+        series:dcaSeriesFor_(buys,today)};
+      return {
+        plan:{active:false,zeroCycle:false,reason:'manual',inWindow:inWindow,windowStartIso:start,windowEndIso:end,
+          totalWeeks:totalWeeks,weeksDone:weeksDone,weeksRemaining:weeksRemaining,cashUsd:normal,specialUsd:special,
+          totalCashUsd:total,specialPctOfTotal:total>0?Math.round(special/total*1000)/10:0,priceUsd:spot,usdBrl:n(state.data.market&&state.data.market.usdBrl),
+          weeklyTargetUsd:0,doneThisWeekUsd:0,weekComplete:false,suggestedUsd:0,suggestedBtc:0,cycleBuys:buys.length},
+        dca:dca
+      };
+    }
+    // Sem nenhum aporte: zero de verdade, sem caixa especial/progresso residual.
     const series=[];
     if(start&&end){
       let cursor=new Date(parseDate(start).getTime());
       const last=parseDate(today)<parseDate(end)?parseDate(today):parseDate(end);
       let guard=0;
       while(cursor<=last&&guard++<380){
-        series.push({date:dcaIso(cursor),invested:0,value:0,btc:0,price:spot,pm:null,invNovo:0,invCaixa:0});
+        series.push({date:dcaIso(cursor),invested:0,value:0,btc:0,price:spot,pm:null,invNovo:0,invCaixa:0,invEspecial:0});
         cursor=new Date(cursor.getTime()+86400000);
       }
     }
     return {
-      plan:{active:false,zeroCycle:true,reason:inWindow?'no-cash':'no-cycle',inWindow:inWindow,windowStartIso:start,windowEndIso:end,
-        totalWeeks:totalWeeks,weeksDone:weeksDone,weeksRemaining:weeksRemaining,cashUsd:normal,specialUsd:special,
-        totalCashUsd:total,specialPctOfTotal:total>0?Math.round(special/total*1000)/10:0,priceUsd:spot,usdBrl:n(state.data.market&&state.data.market.usdBrl),
+      plan:{active:false,zeroCycle:true,reason:'not-started',inWindow:false,windowStartIso:start,windowEndIso:end,
+        totalWeeks:totalWeeks,weeksDone:0,weeksRemaining:totalWeeks,cashUsd:0,specialUsd:0,
+        totalCashUsd:0,specialPctOfTotal:0,priceUsd:spot,usdBrl:n(state.data.market&&state.data.market.usdBrl),
         weeklyTargetUsd:0,doneThisWeekUsd:0,weekComplete:false,suggestedUsd:0,suggestedBtc:0,cycleBuys:0},
-      dca:{active:true,paused:false,cycleStartIso:start,buys:0,buysList:[],investedUsd:0,investedNovo:0,investedCaixa:0,investedEspecial:0,
+      dca:{active:true,paused:true,cycleStartIso:start,buys:0,buysList:[],investedUsd:0,investedNovo:0,investedCaixa:0,investedEspecial:0,
         btcInCycle:0,currentValueUsd:0,pnlUsd:0,pnlPct:0,cadenceDays:7,series:series}
     };
   }
