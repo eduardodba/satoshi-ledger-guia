@@ -1128,7 +1128,7 @@
       @media(max-width:820px){
       .table-toolbar-actions{width:100%;flex-wrap:wrap;gap:8px}
       #tradeOpFilter{flex:1 1 100%;width:100%}
-      #tradeRangeFilter{display:grid;grid-template-columns:repeat(5,1fr);width:100%;gap:4px;overflow:visible}
+      #tradeRangeFilter{display:grid;grid-template-columns:repeat(3,1fr);width:100%;gap:4px;overflow:visible}
       #tradeRangeFilter .seg-btn{flex:none;width:100%;padding:6px 2px;font-size:8.5px}
       #tradeModal .modal-box{display:flex;flex-direction:column;max-height:calc(100dvh - 20px);overflow:hidden;padding:18px 18px 0}
       #tradeModal .modal-head{flex:none}
@@ -1386,7 +1386,7 @@
 
       <section id="activity">
         <div class="section-head"><div><div class="section-kicker">Ledger</div><h2 class="section-title">Movimentações</h2></div><div class="section-note">Cadastro, edição e exclusão pelo dashboard</div></div>
-        <article class="card table-card"><div class="table-toolbar"><div><div class="card-title">Histórico de aportes e resgates</div><div class="card-sub" id="tradeCount">0 registros</div></div><div class="table-toolbar-actions"><select id="tradeOpFilter" class="select-compact" aria-label="Filtrar por operação"><option value="all">Todas as operações</option><option value="buy">Compra</option><option value="sell">Venda</option><option value="new">Compra · Saldo novo</option><option value="cash">Compra · Caixa</option><option value="special">Compra · Especial</option><option value="adjust">Ajuste de caixa</option><option value="coin">Ajuste de BTC</option><option value="supply">Saída para supply</option><option value="aave">Empréstimo Aave</option><option value="settlement">Liquidação Aave</option></select><div class="segmented" id="tradeRangeFilter"><button class="seg-btn" data-value="7">7D</button><button class="seg-btn active" data-value="30">30D</button><button class="seg-btn" data-value="180">6M</button><button class="seg-btn" data-value="365">1A</button><button class="seg-btn" data-value="all">Tudo</button></div><button class="primary-btn" onclick="openTradeModal()">+ Nova movimentação</button></div></div><div class="table-scroll" id="tradeTable"></div></article>
+        <article class="card table-card"><div class="table-toolbar"><div><div class="card-title">Histórico de aportes e resgates</div><div class="card-sub" id="tradeCount">0 registros</div></div><div class="table-toolbar-actions"><select id="tradeOpFilter" class="select-compact" aria-label="Filtrar por operação"><option value="all">Todas as operações</option><option value="buy">Compra</option><option value="sell">Venda</option><option value="new">Compra · Saldo novo</option><option value="cash">Compra · Caixa</option><option value="special">Compra · Especial</option><option value="adjust">Ajuste de caixa</option><option value="coin">Ajuste de BTC</option><option value="supply">Saída para supply</option><option value="aave">Empréstimo Aave</option><option value="settlement">Liquidação Aave</option></select><div class="segmented" id="tradeRangeFilter"><button class="seg-btn" data-value="7">7D</button><button class="seg-btn active" data-value="30">30D</button><button class="seg-btn" data-value="180">6M</button><button class="seg-btn" data-value="365">1A</button><button class="seg-btn" data-value="all">Tudo</button><button class="seg-btn seg-custom" data-value="custom"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg><span>Personalizado</span></button></div><button class="primary-btn" onclick="openTradeModal()">+ Nova movimentação</button></div></div><div class="table-scroll" id="tradeTable"></div></article>
       </section>
     </main>
     <footer class="footer">Satoshi Ledger v<span id="appVersion">—</span> · Dados informativos, não constituem recomendação financeira.</footer>
@@ -1621,7 +1621,7 @@
     <div class="modal-actions"><button class="soft-btn" id="dcaTestBtn" onclick="sendDcaTest()">Enviar alerta de teste</button><button class="primary-btn" onclick="closeDcaHelp()">Entendi</button></div></div></div>
 
   <div class="modal" id="rangeModal" onclick="modalBackdrop(event,'rangeModal')"><div class="modal-box" style="max-width:400px"><div class="modal-head"><h3>Período personalizado</h3><button class="close-btn" onclick="closeModal('rangeModal')">×</button></div><div class="form-grid"><div class="field"><label>De</label><input type="date" id="rangeStart"></div><div class="field"><label>Até</label><input type="date" id="rangeEnd"></div><div class="field full"><div class="form-help" id="rangeHelp">Escolha o intervalo que deseja analisar.</div></div></div><div class="modal-actions"><button class="soft-btn" onclick="closeModal('rangeModal')">Cancelar</button><button class="primary-btn" id="applyRangeBtn" onclick="applyCustomRange()">Aplicar intervalo</button></div></div></div>
-  <div class="chart-full" id="chartFull"><div class="chart-full-inner"><div class="chart-full-head"><div><div class="chart-full-title" id="chartFullTitle">Gráfico</div><div class="chart-full-sub" id="chartFullSub"></div></div><div class="chart-full-tools"><div class="segmented" id="chartFullRange"><button class="seg-btn" data-value="7">7D</button><button class="seg-btn" data-value="30">30D</button><button class="seg-btn" data-value="180">6M</button><button class="seg-btn" data-value="365">1A</button><button class="seg-btn active" data-value="all">Tudo</button></div><button class="ruler-btn" id="rulerBtn" onclick="toggleRuler()" title="Régua: clique em dois pontos para medir a variação" aria-label="Régua de medição"><svg viewBox="0 0 24 24"><path d="M3 9h18M3 15h18M7 4v16M17 4v16"/></svg>Régua</button><button class="close-btn" onclick="closeChartFull()" title="Fechar" aria-label="Fechar tela cheia">×</button></div></div><div class="chart-full-body"><canvas id="fullChart"></canvas></div></div></div>
+  <div class="chart-full" id="chartFull"><div class="chart-full-inner"><div class="chart-full-head"><div><div class="chart-full-title" id="chartFullTitle">Gráfico</div><div class="chart-full-sub" id="chartFullSub"></div></div><div class="chart-full-tools"><div class="segmented" id="chartFullRange"><button class="seg-btn" data-value="7">7D</button><button class="seg-btn" data-value="30">30D</button><button class="seg-btn" data-value="180">6M</button><button class="seg-btn" data-value="365">1A</button><button class="seg-btn active" data-value="all">Tudo</button><button class="seg-btn seg-custom" data-value="custom"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg><span>Personalizado</span></button></div><button class="ruler-btn" id="rulerBtn" onclick="toggleRuler()" title="Régua: clique em dois pontos para medir a variação" aria-label="Régua de medição"><svg viewBox="0 0 24 24"><path d="M3 9h18M3 15h18M7 4v16M17 4v16"/></svg>Régua</button><button class="close-btn" onclick="closeChartFull()" title="Fechar" aria-label="Fechar tela cheia">×</button></div></div><div class="chart-full-body"><canvas id="fullChart"></canvas></div></div></div>
   <div class="toast-stack" id="toasts"></div>
 
 <script>
@@ -1643,7 +1643,7 @@
   })();
 </script>
 <script>
-  const state={data:null,currency:'USD',period:'all',rangeStart:null,rangeEnd:null,investor:'all',tradeRange:'30',tradeOp:'all',privacy:false,theme:'dark',charts:{},view:null,goalBtc:0,fullChart:null,tradeRequestId:null,irpfRequestId:null,tradeLimit:120,dcaCycleYear:null,dcaCurrentYear:null,goalsBtc:{}};
+  const state={data:null,currency:'USD',period:'all',rangeStart:null,rangeEnd:null,rangeTarget:'period',investor:'all',tradeRange:'30',tradeRangeStart:null,tradeRangeEnd:null,tradeOp:'all',privacy:false,theme:'dark',charts:{},view:null,goalBtc:0,fullChart:null,tradeRequestId:null,irpfRequestId:null,tradeLimit:120,dcaCycleYear:null,dcaCurrentYear:null,goalsBtc:{}};
   const $=id=>document.getElementById(id); const n=v=>Number(v)||0;
   /**
    * Parser único de números digitados: aceita pt-BR e en.
@@ -2637,6 +2637,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     $('confirmTitle').textContent='Restaurar colateral de supply?';
     $('confirmText').textContent='Remove o par Saída para supply/Colateral Aave que ficou sem empréstimo e devolve o BTC às movimentações. Pares de uma liquidação registrada são preservados.';
     $('confirmDeleteBtn').textContent='Restaurar';
+    $('confirmDeleteBtn').disabled=false;
     openModal('confirmModal');
     $('confirmDeleteBtn').onclick=async()=>{
       const btn=$('confirmDeleteBtn');if(!btn)return;
@@ -4814,7 +4815,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     if($('chartFullTitle'))$('chartFullTitle').textContent=meta.title;
     if($('chartFullSub'))$('chartFullSub').textContent=meta.sub;
     // Sincroniza o filtro de range do fullscreen com o período atual do dashboard.
-    setActive('chartFullRange',state.period==='custom'?'all':state.period);
+    setActive('chartFullRange',state.period==='custom'?'custom':state.period);
     limparRegua();
     syncRulerBtn();
     $('chartFull').classList.add('open');
@@ -4846,7 +4847,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   }
 
   // Filtro de range exclusivo da seção de aportes (7/30/180/365 dias ou tudo).
-  function filterTradeRange(rows){if(state.tradeRange==='all')return rows;const cutoff=new Date();cutoff.setHours(0,0,0,0);cutoff.setDate(cutoff.getDate()-Number(state.tradeRange));return rows.filter(t=>parseDate(t.date)>=cutoff)}
+  function filterTradeRange(rows){if(state.tradeRange==='all')return rows;if(state.tradeRange==='custom'){if(!state.tradeRangeStart||!state.tradeRangeEnd)return rows;const a=parseDate(state.tradeRangeStart),b=parseDate(state.tradeRangeEnd);return rows.filter(t=>{const d=parseDate(t.date);return d>=a&&d<=b})}const cutoff=new Date();cutoff.setHours(0,0,0,0);cutoff.setDate(cutoff.getDate()-Number(state.tradeRange));return rows.filter(t=>parseDate(t.date)>=cutoff)}
   // Filtro por tipo de operação da tabela de movimentações.
   function filterTradeOp(rows){
     const op=state.tradeOp; if(!op||op==='all')return rows;
@@ -4869,7 +4870,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
       return true;
     });
   }
-  const TRADE_RANGE_LABEL={'7':'últimos 7 dias','30':'últimos 30 dias','180':'últimos 6 meses','365':'último ano','all':'todo o histórico'};
+  const TRADE_RANGE_LABEL={'7':'últimos 7 dias','30':'últimos 30 dias','180':'últimos 6 meses','365':'último ano','all':'todo o histórico','custom':'período personalizado'};
   // Variação do preço atual do BTC sobre o preço pago naquela movimentação.
   function variacaoVsHoje(price){
     const px=n(price), spot=n(state.data.market&&state.data.market.btcUsd);
@@ -4990,9 +4991,9 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   function closeExplainers(except){document.querySelectorAll('.explainable-card.explainer-open').forEach(card=>{if(card!==except)setExplainerOpen(card,false)})}
   function bindExplainers(){document.addEventListener('click',event=>{const button=event.target.closest('.card-info');if(button){event.preventDefault();event.stopPropagation();const card=button.closest('.explainable-card'),open=!card.classList.contains('explainer-open');closeExplainers(card);setExplainerOpen(card,open);if(!open)button.blur();return}if(!event.target.closest('.explainable-card'))closeExplainers()});document.addEventListener('keydown',event=>{if(event.key==='Escape'){closeExplainers();if(document.activeElement?.classList.contains('card-info'))document.activeElement.blur()}})}
   function populateFilters(){const investors=[...new Set((state.data.contributions||[]).filter(t=>!isAdjustment(t)&&!isCoinAdjustment(t)).map(t=>t.investor))].sort();$('investorFilter').innerHTML='<option value="all">Todos</option>'+investors.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('');$('investorList').innerHTML=investors.map(x=>`<option value="${esc(x)}">`).join('')}
-  function bindControls(){document.querySelectorAll('#currencyFilter .seg-btn').forEach(b=>b.onclick=()=>{state.currency=b.dataset.value;setActive('currencyFilter',state.currency);render()});document.querySelectorAll('#periodFilter .seg-btn').forEach(b=>b.onclick=()=>{if(b.dataset.value==='custom'){openRangeModal();return}state.period=b.dataset.value;syncPeriodLabel();setActive('periodFilter',state.period);render()});$('investorFilter').onchange=e=>{state.investor=e.target.value;render()};document.querySelectorAll('#tradeRangeFilter .seg-btn').forEach(b=>b.onclick=()=>{state.tradeRange=b.dataset.value;setActive('tradeRangeFilter',state.tradeRange);renderTrades()});const opSel=$('tradeOpFilter');if(opSel)opSel.onchange=e=>{state.tradeOp=e.target.value;renderTrades()};
+  function bindControls(){document.querySelectorAll('#currencyFilter .seg-btn').forEach(b=>b.onclick=()=>{state.currency=b.dataset.value;setActive('currencyFilter',state.currency);render()});document.querySelectorAll('#periodFilter .seg-btn').forEach(b=>b.onclick=()=>{if(b.dataset.value==='custom'){openRangeModal();return}state.period=b.dataset.value;syncPeriodLabel();setActive('periodFilter',state.period);render()});$('investorFilter').onchange=e=>{state.investor=e.target.value;render()};document.querySelectorAll('#tradeRangeFilter .seg-btn').forEach(b=>b.onclick=()=>{if(b.dataset.value==='custom'){openRangeModal('trade');return}state.tradeRange=b.dataset.value;setActive('tradeRangeFilter',state.tradeRange);renderTrades()});const opSel=$('tradeOpFilter');if(opSel)opSel.onchange=e=>{state.tradeOp=e.target.value;renderTrades()};
     // Range dentro da tela cheia: muda o período global (sincroniza dashboard) e redesenha.
-    document.querySelectorAll('#chartFullRange .seg-btn').forEach(b=>b.onclick=()=>{state.period=b.dataset.value;setActive('chartFullRange',state.period);setActive('periodFilter',state.period);syncPeriodLabel();render();renderFullChart()});
+    document.querySelectorAll('#chartFullRange .seg-btn').forEach(b=>b.onclick=()=>{if(b.dataset.value==='custom'){openRangeModal('chart');return}state.period=b.dataset.value;setActive('chartFullRange',state.period);setActive('periodFilter',state.period);syncPeriodLabel();render();renderFullChart()});
     // Fechar tela cheia com ESC ou clique no fundo do overlay.
     document.addEventListener('keydown',e=>{if(e.key==='Escape'&&state.fullChart)closeChartFull()});
     const cf=$('chartFull');if(cf)cf.addEventListener('click',e=>{if(e.target===cf)closeChartFull()});
@@ -5005,8 +5006,32 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   function setActive(id,value){document.querySelectorAll('#'+id+' .seg-btn').forEach(b=>b.classList.toggle('active',b.dataset.value===value))}
   function fmtRangeShort(iso){const d=parseDate(iso);return d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})}
   function syncPeriodLabel(){const label=$('periodCustomLabel');if(!label)return;if(state.period==='custom'&&state.rangeStart&&state.rangeEnd)label.textContent=fmtRangeShort(state.rangeStart)+'–'+fmtRangeShort(state.rangeEnd);else label.textContent='Personalizado'}
-  function openRangeModal(){const today=todayIso();$('rangeStart').value=state.rangeStart||( state.data&&state.data.contributions&&state.data.contributions.length?state.data.contributions[0].date:today);$('rangeEnd').value=state.rangeEnd||today;$('rangeHelp').textContent='Escolha o intervalo que deseja analisar.';openModal('rangeModal')}
-  function applyCustomRange(){const start=$('rangeStart').value,end=$('rangeEnd').value;if(!start||!end){$('rangeHelp').textContent='Informe as duas datas.';return}if(start>end){$('rangeHelp').textContent='A data inicial deve ser anterior à final.';return}state.rangeStart=start;state.rangeEnd=end;state.period='custom';syncPeriodLabel();setActive('periodFilter','custom');closeModal('rangeModal');render()}
+  function openRangeModal(target){
+    state.rangeTarget=target||'period';
+    const isTrade=state.rangeTarget==='trade';
+    const isChart=state.rangeTarget==='chart';
+    const start=isTrade?state.tradeRangeStart:state.rangeStart;
+    const end=isTrade?state.tradeRangeEnd:state.rangeEnd;
+    const today=todayIso();
+    $('rangeStart').value=start||(state.data&&state.data.contributions&&state.data.contributions.length?state.data.contributions[0].date:today);
+    $('rangeEnd').value=end||today;
+    $('rangeHelp').textContent=isTrade?'Escolha o intervalo do histórico de movimentações.':(isChart?'Escolha o intervalo do gráfico em tela cheia.':'Escolha o intervalo que deseja analisar.');
+    openModal('rangeModal');
+  }
+  function applyCustomRange(){
+    const start=$('rangeStart').value,end=$('rangeEnd').value;
+    if(!start||!end){$('rangeHelp').textContent='Informe as duas datas.';return}
+    if(start>end){$('rangeHelp').textContent='A data inicial deve ser anterior à final.';return}
+    const target=state.rangeTarget||'period';
+    if(target==='trade'){
+      state.tradeRangeStart=start;state.tradeRangeEnd=end;state.tradeRange='custom';
+      setActive('tradeRangeFilter','custom');closeModal('rangeModal');renderTrades();return;
+    }
+    state.rangeStart=start;state.rangeEnd=end;state.period='custom';syncPeriodLabel();
+    setActive('periodFilter','custom');
+    if(target==='chart')setActive('chartFullRange','custom');else setActive('chartFullRange',state.fullChart?'custom':'all');
+    closeModal('rangeModal');render();if(state.fullChart)renderFullChart();
+  }
   function toggleTheme(){state.theme=state.theme==='dark'?'light':'dark';document.body.dataset.theme=state.theme;localStorage.setItem('satoshi-theme',state.theme);if(state.data)render()}
   function applyPrivacyTitles(){
     document.querySelectorAll('[title]').forEach(function(el){
@@ -6226,7 +6251,7 @@ let _settingsPrefetched = false;
   async function saveSpecial(){const mode=specialModeNow();let payload;if(mode==='pct'){const p=n($('specialPctInput').value);if(p<0||p>100){toast('Informe uma porcentagem entre 0 e 100.','error');return}payload={mode:'pct',pct:p}}else{const amt=n($('specialAmountInput').value);if(amt<0){toast('Informe um valor válido.','error');return}payload={mode:'fixed',amount:amt,currency:$('specialCurrency').value}}const btn=$('specialSaveBtn');btn.disabled=true;const old=btn.textContent;btn.textContent='Confirmando…';try{const res=await gas('reserveSpecialCash',payload);if(res&&res.success){toast(res.message||'Caixa especial atualizado.');closeModal('specialModal');refreshData(false)}else{toast((res&&res.message)||'Não foi possível reservar.','error')}}catch(e){toast(e.message,'error')}finally{btn.disabled=false;btn.textContent=old}}
 
   function goToSection(id){const el=$(id);if(el)el.scrollIntoView({behavior:'smooth',block:'start'})}
-  function openModal(id){$(id).classList.add('open')} function closeModal(id){$(id).classList.remove('open')} function modalBackdrop(e,id){if(e.target===$(id))closeModal(id)}
+  function openModal(id){$(id).classList.add('open');if(id==='confirmModal'){const b=$('confirmDeleteBtn');if(b)b.disabled=false}} function closeModal(id){$(id).classList.remove('open')} function modalBackdrop(e,id){if(e.target===$(id))closeModal(id)}
   function toast(message,type='ok'){const el=document.createElement('div');el.className='toast '+type;el.textContent=message;$('toasts').appendChild(el);setTimeout(()=>el.remove(),4200)}
 
   let _onchainLoaded=false;

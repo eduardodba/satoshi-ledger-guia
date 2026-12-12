@@ -19,6 +19,14 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.93 · 12/12/2026 — Período personalizado em todos os filtros + restaurar
+
+- Filtro de movimentações ganhou “Personalizado” com o mesmo modal do topo.
+- Gráfico em tela cheia ganhou “Personalizado”.
+- Restaurar colateral: botão abre sempre habilitado (reset no modal).
+- Timeout de 20s, “Tentar novamente”, lock 5s e gravação mínima.
+- Nenhum cálculo alterado.
+
 ## 3.5.92 · 12/12/2026 — Primeira tentativa sem travar
 
 - Restaurar colateral não reconstrói históricos/IRPF no mesmo request.
