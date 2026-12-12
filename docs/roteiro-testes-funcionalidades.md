@@ -1,6 +1,6 @@
 # Roteiro de testes — Funcionalidades PC e celular
 
-**Versão alvo:** 3.6.7 · **Atualizado em:** 12/12/2026
+**Versão alvo:** 3.6.8 · **Atualizado em:** 12/12/2026
 **Uso:** ambiente de teste, dados fictícios, foco no crítico. Fixtures e registro detalhado em `TESTES.md`, seções 0 e 2 a 10.
 
 ## Preparação
@@ -17,7 +17,7 @@
 - [ ] **Valores inválidos** — BTC a US$ 1, zero, negativo, texto, vírgula/ponto; bloquear ou corrigir sem gravar errado.
 - [ ] **Retroativa** — data passada sem usar câmbio de hoje; histórico recalculado; se cair fora do filtro do grid, o grid muda para Tudo e mostra a linha.
 - [ ] **Câmbio manual** — valor digitado prevalece.
-- [ ] **Editar/excluir** — restaurar valores exatos; exclusão com confirmação e progresso.
+- [ ] **Editar/excluir** — editar salva e fecha na primeira tentativa, com valor novo; excluir restaura valores exatos; progresso e retry.
 - [ ] **Duplo clique/retry** — não duplicar compra, venda, edição ou exclusão.
 - [ ] **Multiusuários** — investidores separados; venda usa o custo do próprio investidor; filtro Todos = soma; excluir compra/venda restaura o realizado exato.
 - [ ] **Ajustes** — BTC e caixa sem alterar o que não deve.
