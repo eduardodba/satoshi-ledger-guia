@@ -19,6 +19,13 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.89 · 12/12/2026 — Bases de custo de volta ao layout anterior
+
+- Remove a legenda em pílulas e volta aos rótulos presos aos pontos.
+- Igual ao layout anterior, com valores, nome e delta junto de cada marcador.
+- Mantém a correção do CSS do DCA (3.5.88) e as demais da 3.5.87.
+- Nenhum cálculo alterado.
+
 ## 3.5.88 · 12/12/2026 — Corrige CSS quebrado do card DCA
 
 - Corrige a regra duplicada `.av-hist-hint` que quebrava o CSS a partir dali.
