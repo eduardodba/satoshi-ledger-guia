@@ -19,6 +19,14 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.64 · 11/12/2026 — Fiscal Aave com câmbio histórico
+
+- Custo Aave usa o câmbio da aquisição/colateral, não o de hoje.
+- Receita usa o câmbio da liquidação.
+- Colunas Custo vendido R$ e Valor pago R$ no histórico Aave.
+- Custo histórico do lote é validado; sem PTAX o evento é bloqueado com aviso.
+- Nenhum outro cálculo alterado.
+
 ## 3.5.63 · 11/12/2026 — Câmbio manual preservado no servidor
 
 - `normalizeLegacyPayload_` agora preserva `fxSource` e `fxManual`.

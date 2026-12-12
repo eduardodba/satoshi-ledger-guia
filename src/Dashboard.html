@@ -3143,16 +3143,22 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     var fiscalHtml='';
     if(fiscal.length){
       var frows=fiscal.slice().sort(function(a,b){return String(b.liquidadoEm).localeCompare(String(a.liquidadoEm));}).map(function(h){
-        var custoVend = h.custoSold>0 ? h.custoSold : (h.btcTotal>0 ? h.custoTotal*(h.btcVendido/h.btcTotal) : 0);
-        var lucroF = h.valorPago - custoVend;
-        var roiF = custoVend>0 ? lucroF/custoVend*100 : 0;
+        var custoVendUsd = h.custoSold>0 ? h.custoSold : (h.btcTotal>0 ? h.custoTotal*(h.btcVendido/h.btcTotal) : 0);
+        var custoBrl = n(h.custoSoldBrl), pagoBrl = n(h.valorPagoBrl);
+        var usaBrl = cur==='BRL' && custoBrl>0 && pagoBrl>0;
+        var pagoTxt = usaBrl ? directMoney(pagoBrl,'BRL') : money(h.valorPago,cur);
+        var custoTxt = usaBrl ? directMoney(custoBrl,'BRL') : money(custoVendUsd,cur);
+        var lucroF = usaBrl ? pagoBrl-custoBrl : h.valorPago-custoVendUsd;
+        var baseLucro = usaBrl ? custoBrl : custoVendUsd;
+        var lucroTxt = usaBrl ? ((lucroF>=0?'+':'-')+directMoney(Math.abs(lucroF),'BRL')) : money(lucroF,cur);
+        var roiF = baseLucro>0 ? lucroF/baseLucro*100 : 0;
         return '<tr>'+
           td('Data',esc(h.liquidadoEm||''))+
           td('Investidor',esc(h.investor||'Principal'))+
           td('BTC vendido',aaveQty_(h.btcVendido,7))+
-          td('Pago',money(h.valorPago,cur))+
-          td('Custo vendido',money(custoVend,cur))+
-          td('Lucro',money(lucroF,cur),lucroF>=0?'pos':'neg')+
+          td('Pago',pagoTxt)+
+          td('Custo vendido',custoTxt)+
+          td('Lucro',lucroTxt,lucroF>=0?'pos':'neg')+
           td('ROI',n(roiF).toFixed(1).replace('.',',')+'%',lucroF>=0?'pos':'neg')+
         '</tr>';
       }).join('');
