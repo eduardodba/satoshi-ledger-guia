@@ -2007,8 +2007,9 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
       return item;
     });
     const extra=((state.data&&state.data.irpfExtra)||[]).filter(function(x){return state.investor==='all'||x.investor===state.investor}).map(function(x){
+      const p=n(x.priceUsd),q=n(x.quantity),cost=n(x.costUsd)>0?n(x.costUsd):(p>0&&q>0?p*q:n(x.amountUsd));
       return {key:'e'+x.id, id:x.id, ledger:false, irpf:true, overridden:true,
-        date:x.date, amountUsd:x.amountUsd, costUsd:n(x.costUsd!==undefined?x.costUsd:(n(x.priceUsd)*n(x.quantity)||x.amountUsd)), priceUsd:x.priceUsd, quantity:x.quantity, usdBrl:n(x.fx)||0,
+        date:x.date, amountUsd:cost, costUsd:cost, priceUsd:x.priceUsd, quantity:x.quantity, usdBrl:n(x.fx)||0,
         irpfNote:x.note||'', origin:'Novo', investor:x.investor||'', fiscalOnly:true};
     });
     return doLedger.concat(extra).sort((a,b)=>a.date.localeCompare(b.date));
@@ -3194,12 +3195,12 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     const td=(label,value,cls)=>'<td data-label="'+label+'"'+(cls?' class="'+cls+'"':'')+'>'+value+'</td>';
     const moedaMain=cur==='BRL'?'R$':'US$';
     const pend='<span class="tax-warn">Câmbio pendente</span>';
-    const brlCell=(brlVal,usdVal,btcVal,ready)=>{
+    const brlCell=(brlVal,usdVal,btcVal,ready,rowHasData)=>{
       if(cur!=='BRL')return money(n(usdVal),'USD');
       if(!ready)return pend;
       const b=n(brlVal),u=n(usdVal),btc=n(btcVal);
       if(b!==0)return directMoney(b,'BRL');
-      if(u===0&&btc===0)return directMoney(0,'BRL');
+      if(u===0&&btc===0)return rowHasData?pend:directMoney(0,'BRL');
       return pend;
     };
     const hasPendingBrl=(h)=>cur==='BRL'&&(
@@ -3212,7 +3213,8 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     const fallbackMainWarn=pendingMain?'<div class="form-help tax-warn" style="margin:0 0 8px">⚠ '+pendingMain+' linha(s) com câmbio pendente no servidor. Abra novamente após a PTAX ser gravada; o valor não foi substituído pelo câmbio de hoje.</div>':'';
     const linhas=list.map(function(h){
       const readyCusto=n(h.fxCusto)>0, readyLiq=n(h.fxLiq)>0, readyBoth=readyCusto&&readyLiq;
-      const temLucroFonte=n(h.valorPago)>0||n(h.equityUsd)>0||n(h.equityBtc)>0;
+      const rowHasData=n(h.btcTotal)>0||n(h.btcProprio)>0||n(h.btcNovo)>0||n(h.btcVendido)>0||n(h.principal)>0||n(h.divida)>0;
+      const temLucroFonte=n(h.valorPago)>0;
       const lucro=(cur==='BRL'?n(h.lucroBrl):n(h.lucroUsd))>=0?'pos':'neg';
       return '<tr>'+
         td('Tipo',esc(h.tipo||'Total'))+
@@ -3221,16 +3223,16 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
         td('Investidor',esc(h.investor||'Principal'))+
         td('BTC próprio',aaveQty_(h.btcProprio,7))+
         td('BTC novo',aaveQty_(h.btcNovo,7))+
-        td('Aporte próprio '+moedaMain,brlCell(h.custoProprioBrl,h.custoProprio,0,readyCusto))+
-        td('Principal '+moedaMain,brlCell(h.principalBrl,h.principal,0,readyCusto))+
-        td('Juros '+moedaMain,brlCell(h.jurosBrl,h.juros,0,readyLiq))+
-        td('Pago '+moedaMain,brlCell(h.valorPagoBrl,h.valorPago,0,readyLiq))+
+        td('Aporte próprio '+moedaMain,brlCell(h.custoProprioBrl,h.custoProprio,0,readyCusto,rowHasData))+
+        td('Principal '+moedaMain,brlCell(h.principalBrl,h.principal,0,readyCusto,rowHasData))+
+        td('Juros '+moedaMain,brlCell(h.jurosBrl,h.juros,0,readyLiq,rowHasData))+
+        td('Pago '+moedaMain,brlCell(h.valorPagoBrl,h.valorPago,0,readyLiq,rowHasData))+
         td('BTC vendido',aaveQty_(h.btcVendido,7))+
-        td('PM retorno '+moedaMain,brlCell(h.precoMedioBrl,h.precoMedio,0,readyCusto))+
-        td('Equity final '+moedaMain,brlCell(h.equityBrl,h.equityUsd,h.equityBtc,readyLiq))+
-        td('Lucro '+moedaMain,brlCell(h.lucroBrl,h.lucroUsd,0,readyBoth&&temLucroFonte),lucro)+
+        td('PM retorno '+moedaMain,brlCell(h.precoMedioBrl,h.precoMedio,0,readyCusto,rowHasData))+
+        td('Equity final '+moedaMain,brlCell(h.equityBrl,h.equityUsd,h.equityBtc,readyLiq,rowHasData))+
+        td('Lucro '+moedaMain,brlCell(h.lucroBrl,h.lucroUsd,0,readyBoth&&temLucroFonte,rowHasData),lucro)+
         td('Lucro BTC',aaveQty_(h.lucroBtc,7),lucro)+
-        td('ROI',cur==='BRL'?((readyBoth&&temLucroFonte&&n(h.custoProprioBrl)>0)?((n(h.lucroBrl)/n(h.custoProprioBrl)*100).toFixed(1).replace('.',',')+'%'):pend):(n(h.roi).toFixed(1).replace('.',',')+'%'),lucro)+
+        td('ROI',cur==='BRL'?((readyBoth&&temLucroFonte&&n(h.custoProprioBrl)>0&&n(h.valorPagoBrl)>0)?((n(h.lucroBrl)/n(h.custoProprioBrl)*100).toFixed(1).replace('.',',')+'%'):pend):(n(h.roi).toFixed(1).replace('.',',')+'%'),lucro)+
       '</tr>';
     }).join('');
     var fiscal = list.filter(function(h){return h.tipo==='Parcial';});

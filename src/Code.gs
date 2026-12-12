@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '3.5.82',
+  VERSION: '3.5.83',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -3059,7 +3059,7 @@ function backfillAaveHistoryBrl_(rows) {
       h.equityBrl = equityUsdCalc * fxL;
       h.fxLiq = fxL;
     }
-    if ((h.equityUsd > 0 || h.equityBtc > 0 || h.valorPago > 0) && h.custoProprioBrl > 0) {
+    if (h.valorPago > 0 && h.custoProprioBrl > 0) {
       h.lucroBrl = (h.equityBrl || 0) + (h.valorPagoBrl || 0) - (h.custoProprioBrl || 0);
     } else {
       h.lucroBrl = 0;

@@ -19,6 +19,14 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.83 · 11/12/2026 — Tela BRL e custo fiscal no caminho real
+
+- Linha Aave com qualquer dado e zero/BRL faltando mostra Câmbio pendente em Equity, Pago, Lucro e ROI.
+- Lucro/ROI só com Pago gravado; nunca -96,2% falso.
+- Compra fiscal antiga: custo = preço × quantidade, mesmo que o valor gravado antigo seja 51,05.
+- Relatório e planilha usam o custo normalizado.
+- Nenhum outro cálculo alterado.
+
 ## 3.5.82 · 11/12/2026 — Pendente coerente e custo fiscal antigo
 
 - Linha sem FX mostra Câmbio pendente em equity, pago, lucro e ROI (nunca R$ 0 falso).
