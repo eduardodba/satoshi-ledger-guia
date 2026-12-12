@@ -19,6 +19,14 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.6.9 · 12/12/2026 — Ajustes de layout PC
+
+- Fiscal Aave em seção recolhível, sem linhas duplicadas.
+- Caixa especial do ciclo vs disponível com rótulos distintos.
+- Subtextos sem corte; PM sem card duplicado no hero.
+- Fluxo mensal e caixa especial na moeda da página (BRL/USD).
+- Nenhum cálculo alterado.
+
 ## 3.6.8 · 12/12/2026 — Edição fecha na primeira tentativa
 
 - Edição de movimentação não espera rebuild de históricos/IRPF no mesmo request.
