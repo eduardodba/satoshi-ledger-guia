@@ -19,6 +19,13 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.99 · 12/12/2026 — Histórico Aave abre no topo e ROI inteiro
+
+- O modal reseta o scroll ao abrir: começa nos ciclos, não na seção fiscal.
+- Coluna ROI fica sticky à direita no PC, sempre inteira.
+- Indicação “Role para o lado” permanece.
+- Nenhum cálculo alterado.
+
 ## 3.5.98 · 12/12/2026 — Parcial Aave identificada como parcial
 
 - Lucro/ROI de liquidação parcial recebem selo “parcial”.

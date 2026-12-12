@@ -1160,7 +1160,9 @@
     #aaveHistoryModal .av-hist{font-size:10px;min-width:1180px}
     #aaveHistoryModal .av-hist th{font-size:7px;padding:7px 5px;letter-spacing:.25px}
     #aaveHistoryModal .av-hist td{padding:7px 5px}
-    .av-hist th:last-child,.av-hist td:last-child{padding-right:14px}.av-partial-tag{display:inline-block;margin-left:5px;padding:1px 5px;border-radius:5px;background:color-mix(in srgb,var(--btc) 14%,transparent);border:1px solid color-mix(in srgb,var(--btc) 35%,transparent);color:var(--btc);font-size:6.5px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;vertical-align:1px}.av-hist-wrap{scroll-padding-right:14px}
+    .av-hist th:last-child,.av-hist td:last-child{padding-right:14px}
+    @media(min-width:1001px){#aaveHistoryModal .av-hist th:last-child,#aaveHistoryModal .av-hist td:last-child{position:sticky;right:0;z-index:2;background:var(--surface);box-shadow:-8px 0 10px -8px rgba(0,0,0,.45)}#aaveHistoryModal .av-hist thead th:last-child{z-index:3}}
+    .av-partial-tag{display:inline-block;margin-left:5px;padding:1px 5px;border-radius:5px;background:color-mix(in srgb,var(--btc) 14%,transparent);border:1px solid color-mix(in srgb,var(--btc) 35%,transparent);color:var(--btc);font-size:6.5px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;vertical-align:1px}.av-hist-wrap{scroll-padding-right:14px}
     .av-hist-hint{display:flex;align-items:center;gap:6px;margin:0 0 7px;font-size:9px;color:var(--btc);font-weight:700}
     @media(max-width:1000px){
       .av-hist-hint{display:none}
@@ -3190,6 +3192,12 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     state.aaveHistoryFetched=state.aaveHistoryFetched||false;
     renderAaveHistory();
     openModal('aaveHistoryModal');
+    const resetScroll=function(){
+      const mb=document.querySelector('#aaveHistoryModal .modal-box');if(mb)mb.scrollTop=0;
+      const wrap=document.getElementById('aaveHistoryBody');if(wrap){wrap.scrollTop=0;wrap.scrollLeft=0;}
+    };
+    resetScroll();
+    requestAnimationFrame(resetScroll);
     if(!state.aaveHistoryLoading){
       state.aaveHistoryLoading=true;
       state.aaveHistoryFetched=true;
@@ -5368,6 +5376,9 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   // Só entra aqui o que muda o USO: recurso novo, funcionalidade, regra de
   // cálculo. Ajuste de cor, botão, espaçamento e afins fica no CHANGELOG.
   const NOVIDADES=[
+    {v:'3.5.99',d:'12/12',t:'Histórico Aave abre no topo',b:[
+      'O modal abre nos ciclos, não na seção fiscal.',
+      'A coluna ROI fica fixa e inteira visível; há indicação de rolagem lateral.']},
     {v:'3.5.98',d:'12/12',t:'Parcial Aave identificada como parcial',b:[
       'Lucro/ROI de liquidação parcial aparece com selo “parcial”.',
       'O ciclo continua aberto; o resultado final só aparece na linha Total.']},
