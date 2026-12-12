@@ -19,6 +19,13 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.58 · 11/12/2026 — Card do DCA ainda menor
+
+- Botão "Ver aportes do ciclo" removido do card.
+- Coluna esquerda 400px, linhas 30px, hero 30px e gráfico 92px.
+- Card caiu para ~345px de altura em tela de 1440px.
+- Nenhum cálculo alterado.
+
 ## 3.5.57 · 11/12/2026 — Card do DCA compacto
 
 - Linha longa do "Aporte sugerido" não invade mais o gráfico.
