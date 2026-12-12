@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '3.6.6',
+  VERSION: '3.6.7',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -3130,14 +3130,19 @@ function aavePriorPartialByInv_(historico, loanPartials, inv, excludeId) {
     var id = String(h.id || '');
     return Object.keys(ids).some(function (pid) { return id === 'par:' + pid || id.indexOf('par:' + pid + ':') === 0; });
   }).sort(function (a, b) { return String(a.liquidadoEm).localeCompare(String(b.liquidadoEm)); });
-  var btc = 0, custo = 0, pago = 0, last = null;
+  var btc = 0, custo = 0, pago = 0, propBtc = 0, propCusto = 0, novoBtc = 0, novoCusto = 0, last = null;
   rows.forEach(function (h) {
-    btc += cleanNumber_(h.btcVendido);
-    custo += cleanNumber_(h.custoSold) > 0 ? cleanNumber_(h.custoSold) : (cleanNumber_(h.btcTotal) > 0 ? cleanNumber_(h.custoTotal) * (cleanNumber_(h.btcVendido) / cleanNumber_(h.btcTotal)) : 0);
-    pago += cleanNumber_(h.valorPago);
+    var sold = cleanNumber_(h.btcVendido), total = cleanNumber_(h.btcTotal), costSold = cleanNumber_(h.custoSold) > 0 ? cleanNumber_(h.custoSold) : (total > 0 ? cleanNumber_(h.custoTotal) * (sold / total) : 0);
+    var ownShare = total > 0 ? cleanNumber_(h.btcProprio) / total : 0;
+    var ownCostShare = cleanNumber_(h.custoTotal) > 0 ? cleanNumber_(h.custoProprio) / cleanNumber_(h.custoTotal) : ownShare;
+    var newShare = total > 0 ? cleanNumber_(h.btcNovo) / total : 0;
+    var newCostShare = cleanNumber_(h.custoTotal) > 0 ? cleanNumber_(h.custoNovo) / cleanNumber_(h.custoTotal) : newShare;
+    btc += sold; custo += costSold; pago += cleanNumber_(h.valorPago);
+    propBtc += sold * ownShare; propCusto += costSold * ownCostShare;
+    novoBtc += sold * newShare; novoCusto += costSold * newCostShare;
     last = h;
   });
-  return { btc: btc, custo: custo, pago: pago, last: last };
+  return { btc: btc, custo: custo, pago: pago, propBtc: propBtc, propCusto: propCusto, novoBtc: novoBtc, novoCusto: novoCusto, last: last };
 }
 
 /** Grava um ciclo encerrado, uma linha por investidor. */
@@ -3153,6 +3158,8 @@ function registrarCicloAave_(loan, ctx) {
   var parciais = loan.partials || [];
   var pNovoBtc = parciais.reduce(function (a, p) { return a + cleanNumber_(p.btcNovo); }, 0);
   var pNovoCusto = parciais.reduce(function (a, p) { return a + cleanNumber_(p.custoNovo); }, 0);
+  var pPropBtc = parciais.reduce(function (a, p) { return a + cleanNumber_(p.btcProprio); }, 0);
+  var pPropCusto = parciais.reduce(function (a, p) { return a + cleanNumber_(p.custoProprio); }, 0);
   var totalPrincipalCiclo = principal + parciais.reduce(function (a, p) { return a + cleanNumber_(p.principalUsd); }, 0);
   var totalJurosCiclo = juros + parciais.reduce(function (a, p) { return a + cleanNumber_(p.interestUsd); }, 0);
   var totalPagoCiclo = debt + parciais.reduce(function (a, p) { return a + cleanNumber_(p.amountUsd); }, 0);
@@ -3166,10 +3173,12 @@ function registrarCicloAave_(loan, ctx) {
     var inv = String(l.investor || loan.investor || 'Principal');
     if (!grupos[inv]) grupos[inv] = { btc: 0, custo: 0, propBtc: 0, propCusto: 0, novoBtc: 0, novoCusto: 0 };
     var u = cleanNumber_(l.usd) > 0 ? cleanNumber_(l.usd) : cleanNumber_(l.btc) * cleanNumber_(l.price);
-    grupos[inv].btc += cleanNumber_(l.btc);
-    grupos[inv].custo += u;
-    grupos[inv].propBtc += cleanNumber_(l.btc); grupos[inv].propCusto += u;
-    if (l.source !== 'supply') { grupos[inv].novoBtc += cleanNumber_(l.btc); grupos[inv].novoCusto += u; }
+    grupos[inv].btc += cleanNumber_(l.btc); grupos[inv].custo += u;
+    if (l.source === 'supply') {
+      grupos[inv].propBtc += cleanNumber_(l.btc); grupos[inv].propCusto += u;
+    } else {
+      grupos[inv].novoBtc += cleanNumber_(l.btc); grupos[inv].novoCusto += u;
+    }
   });
   var existentes = lerHistoricoAave_();
   var escritos = [];
@@ -3181,8 +3190,8 @@ function registrarCicloAave_(loan, ctx) {
     // não entram como custo de novo: eles são resultado recebido (pago) no ciclo.
     var btcI = g.btc + prev.btc;
     var custoI = g.custo + prev.custo;
-    var propBtcI = g.propBtc + prev.btc;
-    var propCustoI = g.propCusto + prev.custo;
+    var propBtcI = g.propBtc + pPropBtc * share;
+    var propCustoI = g.propCusto + pPropCusto * share;
     var novoBtcI = g.novoBtc + pNovoBtc * share;
     var novoCustoI = g.novoCusto + pNovoCusto * share;
     var principalI = totalPrincipalCiclo * share;
@@ -3259,8 +3268,11 @@ function registrarParcialAave_(loan, partial) {
     if (!grupos[inv]) grupos[inv] = { btc: 0, custo: 0, propBtc: 0, propCusto: 0, novoBtc: 0, novoCusto: 0 };
     var u = cleanNumber_(l.usd) > 0 ? cleanNumber_(l.usd) : cleanNumber_(l.btc) * cleanNumber_(l.price);
     grupos[inv].btc += cleanNumber_(l.btc); grupos[inv].custo += u;
-    grupos[inv].propBtc += cleanNumber_(l.btc); grupos[inv].propCusto += u;
-    if (l.source !== 'supply') { grupos[inv].novoBtc += cleanNumber_(l.btc); grupos[inv].novoCusto += u; }
+    if (l.source === 'supply') {
+      grupos[inv].propBtc += cleanNumber_(l.btc); grupos[inv].propCusto += u;
+    } else {
+      grupos[inv].novoBtc += cleanNumber_(l.btc); grupos[inv].novoCusto += u;
+    }
   });
   var existentes = lerHistoricoAave_();
   var anterioresParc = (loan.partials || []).filter(function (p) { return p && p.id !== partial.id; });
@@ -3276,10 +3288,10 @@ function registrarParcialAave_(loan, partial) {
     // Colateral/custo ORIGINAIS; o vendido é resultado, não custo adicional.
     var btcCicloI = g.btc + prev.btc + soldBtcI;
     var custoCicloI = g.custo + prev.custo + custoSoldI;
-    var propBtcI = g.propBtc + prev.btc + soldBtcI;
-    var propCustoI = g.propCusto + prev.custo + custoSoldI;
-    var novoBtcI = g.novoBtc + (prevNovo + cleanNumber_(partial.btcNovo)) * share;
-    var novoCustoI = g.novoCusto + (prevNovoCusto + cleanNumber_(partial.custoNovo)) * share;
+    var propBtcI = g.propBtc + prev.propBtc + cleanNumber_(partial.btcProprio) * share;
+    var propCustoI = g.propCusto + prev.propCusto + cleanNumber_(partial.custoProprio) * share;
+    var novoBtcI = g.novoBtc + prev.novoBtc + cleanNumber_(partial.btcNovo) * share;
+    var novoCustoI = g.novoCusto + prev.novoCusto + cleanNumber_(partial.custoNovo) * share;
     var btcVendAcumI = prev.btc + soldBtcI;
     var pagoAcumI = prev.pago + cleanNumber_(partial.amountUsd) * share;
     var equityI = price > 0 ? Math.max(0, g.btc - (debt * share) / price) : 0;

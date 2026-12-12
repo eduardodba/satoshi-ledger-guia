@@ -19,6 +19,12 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.6.7 · 12/12/2026 — Aave: custo existente e próprio
+
+- Lote de saldo existente sem custo deriva custo = BTC × PM.
+- Histórico separa BTC/custo próprio (supply) de saldo novo.
+- Nenhum outro cálculo alterado.
+
 ## 3.6.6 · 12/12/2026 — Meta sincronizada
 
 - Centro, arco, faltante e percentual da meta no valor final imediatamente.

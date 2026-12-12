@@ -1568,7 +1568,7 @@
     </div>
   </div></div>
 
-<div class="modal" id="aaveHistoryModal" onclick="modalBackdrop(event,'aaveHistoryModal')"><div class="modal-box" style="max-width:1400px;width:min(1400px,96vw)"><div class="modal-head"><h3>Histórico de ciclos Aave</h3><button class="close-btn" onclick="closeModal('aaveHistoryModal')">×</button></div><p class="form-help" style="margin:0 0 12px">Linhas <b>Total</b> são ciclos encerrados. Linhas <b>Parcial</b> são resultados parciais e o ciclo continua aberto; o lucro/ROI final do ciclo só aparece na linha Total. BTC próprio é o colateral total; BTC novo é a parte que entrou como saldo novo.</p><div class="av-hist-wrap" id="aaveHistoryBody"></div></div></div>
+<div class="modal" id="aaveHistoryModal" onclick="modalBackdrop(event,'aaveHistoryModal')"><div class="modal-box" style="max-width:1400px;width:min(1400px,96vw)"><div class="modal-head"><h3>Histórico de ciclos Aave</h3><button class="close-btn" onclick="closeModal('aaveHistoryModal')">×</button></div><p class="form-help" style="margin:0 0 12px">Linhas <b>Total</b> são ciclos encerrados. Linhas <b>Parcial</b> são resultados parciais e o ciclo continua aberto; o lucro/ROI final do ciclo só aparece na linha Total. <b>BTC próprio</b> é a parte de saldo existente; <b>BTC novo</b> é a parte de saldo novo; juntos formam o colateral.</p><div class="av-hist-wrap" id="aaveHistoryBody"></div></div></div>
 
 <div class="modal" id="dcaOriginModal" onclick="modalBackdrop(event,'dcaOriginModal')"><div class="modal-box" style="max-width:720px;width:min(720px,94vw)"><div class="modal-head"><h3>Aportes do ciclo</h3><button class="close-btn" onclick="closeModal('dcaOriginModal')">×</button></div><div id="dcaOriginBody"></div><div class="modal-actions"><button class="soft-btn" onclick="closeModal('dcaOriginModal')">Fechar</button></div></div></div>
 <div class="modal" id="taxDetailModal" onclick="modalBackdrop(event,'taxDetailModal')"><div class="modal-box" style="max-width:820px;width:min(820px,94vw)"><div class="modal-head"><h3>Detalhe fiscal</h3><button class="close-btn" onclick="closeModal('taxDetailModal')">×</button></div><div id="taxDetailBody"></div><div class="modal-actions"><button class="soft-btn" onclick="closeModal('taxDetailModal')">Fechar</button></div></div></div>
@@ -2578,11 +2578,19 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   }
   function aaveLots_(loan){
     return (loan&&loan.lots?loan.lots:[]).map(function(l){
-      const btc=n(l.btc), usd=n(l.usd)>0?n(l.usd):btc*n(l.price);
-      const price=n(l.price)>0?n(l.price):(btc>0?usd/btc:0);
+      const btc=n(l.btc);
+      const investor=(l.investor||(loan&&loan.investor)||'Principal');
+      let usd=n(l.usd)>0?n(l.usd):btc*n(l.price);
+      let price=n(l.price)>0?n(l.price):(btc>0?usd/btc:0);
+      // Lote de saldo existente salvo sem custo: deriva do PM do investidor.
+      // Antes o lote era descartado pelo filtro e o custo ficava US$ 0.
+      if((l.source||'novo')==='supply'&&(!(price>0)||!(usd>0))){
+        const pm=aavePrecoMedio_(investor);
+        if(pm>0){price=pm;usd=btc*pm;}
+      }
       return {id:l.id||'',date:l.date||'',btc:btc,usd:usd,price:price,
-        investor:(l.investor||(loan&&loan.investor)||'Principal'),source:l.source||'novo',supplyPairId:l.supplyPairId||'',createdAt:l.createdAt||'',saved:true};
-    }).filter(function(l){return l.btc>0&&l.usd>0});
+        investor:investor,source:l.source||'novo',supplyPairId:l.supplyPairId||'',createdAt:l.createdAt||'',saved:true};
+    }).filter(function(l){return l.btc>0});
   }
   function aaveInvestorOptions_(current){
     const nomes=[];
@@ -3054,6 +3062,23 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'T'+p(d.getHours())+':'+p(d.getMinutes());
   }
   function recalibrarAave(){openAaveModal();setTimeout(function(){const el=$('aaveDebtReal');if(el){el.focus();el.select()}},120)}
+  function aaveAutofillSupplyCosts_(){
+    const rows=document.querySelectorAll('#aaveLotsRows .av-lot');
+    rows.forEach(function(row){
+      const src=row.querySelector('[data-f="source"]'); if(!src||src.value!=='supply')return;
+      const inv=row.querySelector('[data-f="investor"]');
+      const btcEl=row.querySelector('[data-f="btc"]'),usdEl=row.querySelector('[data-f="usd"]'),priceEl=row.querySelector('[data-f="price"]');
+      if(!btcEl||!usdEl||!priceEl)return;
+      const btcP=parseNum_(btcEl.dataset.full||btcEl.value),usdP=parseNum_(usdEl.value);
+      const btc=btcP.ok?btcP.value:0,usd=usdP.ok?usdP.value:0;
+      const pm=aavePrecoMedio_(inv?inv.value:'');
+      if(pm>0){
+        priceEl.value=aaveFmtUsd_(pm);priceEl.readOnly=true;
+        if(btc>0&&!(usd>0)){usdEl.value=brFmt_(btc*pm);aaveLotPreview_(row,btc,btc*pm,pm,'');return}
+      }
+      aaveLotPreview_(row,btc,usd,pm,'');
+    });
+  }
   function openAaveModal(){
     const loan=(state.data&&state.data.aaveLoan)||{};
     $('aaveModalTitle').textContent=(loan.lots&&loan.lots.length)?'Editar empréstimo':'Cadastrar empréstimo';
@@ -3063,6 +3088,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     const lotes=aaveLots_(loan).sort(function(a,b){return String(b.createdAt||'').localeCompare(String(a.createdAt||''))||String(b.date||'').localeCompare(String(a.date||''))});
     if(lotes.length)lotes.forEach(function(l){rows.insertAdjacentHTML('beforeend',aaveLotRow_(l))});
     else addAaveLot({investor:(state.investor!=='all'?state.investor:'')});
+    aaveAutofillSupplyCosts_();
     $('aaveRate').value='';
     $('aaveRate').dataset.source='';
     $('aaveRate').dataset.updatedAt='';
@@ -5457,6 +5483,9 @@ function filterTradeRange(rows){
   // Só entra aqui o que muda o USO: recurso novo, funcionalidade, regra de
   // cálculo. Ajuste de cor, botão, espaçamento e afins fica no CHANGELOG.
   const NOVIDADES=[
+    {v:'3.6.7',d:'12/12',t:'Aave: custo do saldo existente e próprio',b:[
+      'Lote de saldo existente autopreenche custo = BTC × PM.',
+      'Histórico separa aporte próprio (supply) de saldo novo.']},
     {v:'3.6.6',d:'12/12',t:'Meta sincronizada com o valor final',b:[
       'Centro, arco, faltante e percentual mostram o valor final na hora.',
       'Sem contagem atrasada após compra, venda ou Aave.']},
