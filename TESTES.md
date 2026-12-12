@@ -1,7 +1,7 @@
 # Roteiro de testes completo — Satoshi Ledger
 
 **Atualizado em:** 12/12/2026
-**Versão alvo:** 3.6.6
+**Versão alvo:** 3.6.7
 **Fonte:** `TESTES.md` e `docs/roteiro-testes-*.md` do repositório https://github.com/eduardodba/satoshi-ledger-guia.
 **Uso:** roteiro de execução em ambiente de teste, somente com dados fictícios. Este arquivo é o roteiro; ele não afirma que os testes foram executados.
 **Foco:** problemas de lógica — valor errado ou duplicado, validação faltando, resultado seriamente errado, filtro quebrado — e layout quebrado/invasão de campo no PC e no celular. Miudeza e performance só entram quando travarem o uso ou distorcerem resultado.
@@ -116,6 +116,7 @@ Executar também a matriz rápida de `docs/roteiro-testes-design.md` e `docs/rot
 | R-3.6.5-01 | P1 | DCA filtrado com aporte | Filtrar Teste B com um aporte no ciclo | DCA mostra o aporte, valor/PM e semana 1 (não zero/0) |
 | R-3.6.5-02 | P1 | Bases de custo | Spot, LTH e PM próximos | Rótulos em até 3 faixas, sem sobreposição |
 | R-3.6.6-01 | P1 | Meta sincronizada | Fazer compra, venda e Aave e olhar a meta | Centro, arco, faltante e percentual no valor final imediatamente; sem contagem atrasada |
+| R-3.6.7-01 | P1 | Aave custo/próprio | Empréstimo existente 0,02 + novo 0,01; abrir e salvar | Saldo existente autopreenche custo BTC×PM; histórico mostra próprio 0,02/US$1.000 e novo 0,01/US$500 |
 
 ---
 

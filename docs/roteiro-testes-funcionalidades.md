@@ -1,6 +1,6 @@
 # Roteiro de testes — Funcionalidades PC e celular
 
-**Versão alvo:** 3.6.6 · **Atualizado em:** 12/12/2026
+**Versão alvo:** 3.6.7 · **Atualizado em:** 12/12/2026
 **Uso:** ambiente de teste, dados fictícios, foco no crítico. Fixtures e registro detalhado em `TESTES.md`, seções 0 e 2 a 10.
 
 ## Preparação
@@ -43,12 +43,13 @@
 - [ ] **Fiscal — BRL/Aave** — valores gravados; sem câmbio mostra “Câmbio pendente”, nunca zero/travessão silencioso.
 
 ## Aave
-- [ ] **Cadastro** — saldo novo e saldo existente; pares de supply; dívida/health/LTV coerentes.
+- [ ] **Cadastro** — saldo novo e saldo existente; pares de supply; dívida/health/LTV coerentes; saldo existente autopreenche custo BTC×PM.
 - [ ] **Parcial** — ciclo continua aberto; linha Parcial tem selo “parcial”; não apresentar como ROI final.
 - [ ] **Total** — ciclo encerra; linha Total com lucro/ROI do ciclo inteiro; sem duplicar parciais.
 - [ ] **Restaurar colateral** — primeira tentativa conclui ou erro em até 20s com botão “Tentar novamente”; nada duplica/apaga a mais.
 - [ ] **Histórico Aave** — abre no topo; ROI inteiro/sticky; Parcial identificada; filtro de ciclo.
 - [ ] **Histórico BRL** — linhas com câmbio mostram valores R$; sem câmbio mostram pendente; ROI coerente.
+- [ ] **Histórico próprio/novo** — aporte próprio mostra só saldo existente; saldo novo fica separado.
 
 ## Outros
 - [ ] **Caixa** — editar saldo e voltar exato.
