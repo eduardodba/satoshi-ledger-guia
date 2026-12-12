@@ -5199,6 +5199,13 @@ function filterTradeRange(rows){
     $('tradeEstimate').textContent='Interpretado: '+directMoney(priceP.value,cur)+' por BTC · '+directMoney(amountP.value,cur)+' · '+q.toFixed(8)+' BTC · custo '+directMoney(usd,'USD')+' · câmbio R$ '+fx.toFixed(4).replace('.',',');
     updateTradeTaxPreview();
   }
+  function tradeAvailableBtc_(investor, excludeRow){
+    const inv=String(investor||'').trim()||'Principal';
+    const tx=((state.data&&state.data.contributions)||[]).filter(function(t){
+      return String(t.investor||'Principal')===inv && (!excludeRow||n(t.row)!==n(excludeRow));
+    });
+    return calculatePosition(tx,n(state.data&&state.data.market&&state.data.market.btcUsd)||0).qty;
+  }
   function updateTradeTaxPreview(){
     const el=$('tradeTaxPreview');if(!el)return;
     if($('tradeType').value!=='sell'){el.textContent='';el.className='form-help';return}
@@ -5216,13 +5223,23 @@ function filterTradeRange(rows){
       el.textContent='Câmbio da data pendente. A prévia do limite será calculada depois de confirmar o câmbio.';el.className='form-help tax-warn';return;
     }
     const month=date.slice(0,7);
-    const investor=$('tradeInvestor').value.trim()||'Principal';
+    const investor=$('tradeInvestor').value.trim();
+    if(!investor){
+      el.textContent='Informe o investidor da venda para conferir o saldo e a isenção.';
+      el.className='form-help tax-warn';return;
+    }
+    const q=Math.abs(amountP.value/priceP.value);
+    const editRow=n($('tradeRow').value);
+    const disponivel=tradeAvailableBtc_(investor,editRow);
+    if(q>disponivel+1e-9){
+      el.textContent='Saldo insuficiente para '+investor+': disponível '+disponivel.toFixed(8)+' BTC; esta venda pede '+q.toFixed(8)+' BTC. Nada será gravado.';
+      el.className='form-help tax-warn';return;
+    }
     const t=calcSalesTax(month,investor);
     const fx=fxP.ok&&fxP.value>0?fxP.value:(n($('tradeFx').value)||n(state.data.market.usdBrl)||1);
     const brl=$('tradeCurrency').value==='BRL';
     const saleBrl=brl?amountP.value:amountP.value*fx;
     let oldSaleBrl=0;
-    const editRow=n($('tradeRow').value);
     if(editRow){
       const old=(state.data.contributions||[]).find(x=>n(x.row)===editRow&&(n(x.amountUsd)<0||n(x.quantity)<0));
       if(old&&String(old.date).slice(0,7)===month&&(investor==='all'||old.investor===investor)){
@@ -5275,6 +5292,12 @@ function filterTradeRange(rows){
     if(Math.abs(amountUsd)>100000)avisosSanidade.push('O valor de '+directMoney(Math.abs(amountUsd),'USD')+' em uma única movimentação é incomum. Confira.');
     let avisoLimite='';
     if(isSell){
+      if(!$('tradeInvestor').value.trim()){toast('Informe o investidor da venda.','error');return}
+      const disponivel=tradeAvailableBtc_(payload.investor,payload.row);
+      if(qty>disponivel+1e-9){
+        toast('Saldo insuficiente para '+payload.investor+': disponível '+disponivel.toFixed(8)+' BTC; esta venda pede '+qty.toFixed(8)+' BTC. Nada foi gravado.','error');
+        return;
+      }
       const mes=payload.date.slice(0,7),t=calcSalesTax(mes,payload.investor);
       const saleBrl=payload.currency==='BRL'?payload.amount:payload.amount*fx;
       const oldTx=payload.row?((state.data.contributions||[]).find(x=>n(x.row)===n(payload.row)&&(n(x.amountUsd)<0||n(x.quantity)<0))):null;
@@ -5426,6 +5449,9 @@ function filterTradeRange(rows){
   // Só entra aqui o que muda o USO: recurso novo, funcionalidade, regra de
   // cálculo. Ajuste de cor, botão, espaçamento e afins fica no CHANGELOG.
   const NOVIDADES=[
+    {v:'3.6.4',d:'12/12',t:'Venda valida saldo antes da isenção',b:[
+      'Venda acima do saldo do investidor é bloqueada com o disponível e o pedido.',
+      'Investidor vazio pede o investidor; a isenção não mostra mais R$ 0 falso.']},
     {v:'3.6.3',d:'12/12',t:'Retroativa visível no grid',b:[
       'Operação retroativa fora do filtro de data muda o grid para Tudo.',
       'A linha recém-salva aparece sem precisar trocar filtro manualmente.']},

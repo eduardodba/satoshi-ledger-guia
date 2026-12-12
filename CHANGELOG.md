@@ -19,6 +19,13 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.6.4 · 12/12/2026 — Venda valida saldo antes da isenção
+
+- Venda acima do saldo do investidor é bloqueada com disponível e pedido.
+- Investidor vazio pede o investidor; a isenção não mostra R$ 0 falso.
+- Prévia e salvamento usam o mesmo cálculo por investidor.
+- Nenhum outro cálculo alterado.
+
 ## 3.6.3 · 12/12/2026 — Retroativa visível no grid
 
 - Após salvar, se a data da operação estiver fora do filtro do grid, ele passa para Tudo.
