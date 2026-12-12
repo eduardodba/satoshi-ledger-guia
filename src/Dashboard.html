@@ -1160,7 +1160,7 @@
     #aaveHistoryModal .av-hist{font-size:10px;min-width:1180px}
     #aaveHistoryModal .av-hist th{font-size:7px;padding:7px 5px;letter-spacing:.25px}
     #aaveHistoryModal .av-hist td{padding:7px 5px}
-    .av-hist th:last-child,.av-hist td:last-child{padding-right:14px}.av-hist-wrap{scroll-padding-right:14px}
+    .av-hist th:last-child,.av-hist td:last-child{padding-right:14px}.av-partial-tag{display:inline-block;margin-left:5px;padding:1px 5px;border-radius:5px;background:color-mix(in srgb,var(--btc) 14%,transparent);border:1px solid color-mix(in srgb,var(--btc) 35%,transparent);color:var(--btc);font-size:6.5px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;vertical-align:1px}.av-hist-wrap{scroll-padding-right:14px}
     .av-hist-hint{display:flex;align-items:center;gap:6px;margin:0 0 7px;font-size:9px;color:var(--btc);font-weight:700}
     @media(max-width:1000px){
       .av-hist-hint{display:none}
@@ -1565,7 +1565,7 @@
     </div>
   </div></div>
 
-<div class="modal" id="aaveHistoryModal" onclick="modalBackdrop(event,'aaveHistoryModal')"><div class="modal-box" style="max-width:1400px;width:min(1400px,96vw)"><div class="modal-head"><h3>Histórico de ciclos Aave</h3><button class="close-btn" onclick="closeModal('aaveHistoryModal')">×</button></div><p class="form-help" style="margin:0 0 12px">Cada linha é um empréstimo encerrado. BTC próprio é o colateral total; BTC novo é a parte que entrou como saldo novo. O lucro/ROI usa o custo total do colateral, inclusive após parciais.</p><div class="av-hist-wrap" id="aaveHistoryBody"></div></div></div>
+<div class="modal" id="aaveHistoryModal" onclick="modalBackdrop(event,'aaveHistoryModal')"><div class="modal-box" style="max-width:1400px;width:min(1400px,96vw)"><div class="modal-head"><h3>Histórico de ciclos Aave</h3><button class="close-btn" onclick="closeModal('aaveHistoryModal')">×</button></div><p class="form-help" style="margin:0 0 12px">Linhas <b>Total</b> são ciclos encerrados. Linhas <b>Parcial</b> são resultados parciais e o ciclo continua aberto; o lucro/ROI final do ciclo só aparece na linha Total. BTC próprio é o colateral total; BTC novo é a parte que entrou como saldo novo.</p><div class="av-hist-wrap" id="aaveHistoryBody"></div></div></div>
 
 <div class="modal" id="dcaOriginModal" onclick="modalBackdrop(event,'dcaOriginModal')"><div class="modal-box" style="max-width:720px;width:min(720px,94vw)"><div class="modal-head"><h3>Aportes do ciclo</h3><button class="close-btn" onclick="closeModal('dcaOriginModal')">×</button></div><div id="dcaOriginBody"></div><div class="modal-actions"><button class="soft-btn" onclick="closeModal('dcaOriginModal')">Fechar</button></div></div></div>
 <div class="modal" id="taxDetailModal" onclick="modalBackdrop(event,'taxDetailModal')"><div class="modal-box" style="max-width:820px;width:min(820px,94vw)"><div class="modal-head"><h3>Detalhe fiscal</h3><button class="close-btn" onclick="closeModal('taxDetailModal')">×</button></div><div id="taxDetailBody"></div><div class="modal-actions"><button class="soft-btn" onclick="closeModal('taxDetailModal')">Fechar</button></div></div></div>
@@ -3242,6 +3242,8 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     const pendingMain=list.filter(hasPendingBrl).length;
     const fallbackMainWarn=pendingMain?'<div class="form-help tax-warn" style="margin:0 0 8px">⚠ '+pendingMain+' linha(s) com câmbio pendente no servidor. Abra novamente após a PTAX ser gravada; o valor não foi substituído pelo câmbio de hoje.</div>':'';
     const linhas=list.map(function(h){
+      const isPartial=String(h.tipo||'')==='Parcial';
+      const partialTag=isPartial?'<span class="av-partial-tag" title="Resultado parcial; o ciclo continua aberto até a liquidação total">parcial</span>':'';
       const readyCusto=n(h.fxCusto)>0, readyLiq=n(h.fxLiq)>0, readyBoth=readyCusto&&readyLiq;
       const rowHasData=n(h.btcTotal)>0||n(h.btcProprio)>0||n(h.btcNovo)>0||n(h.btcVendido)>0||n(h.principal)>0||n(h.divida)>0;
       const temLucroFonte=n(h.valorPago)>0;
@@ -3264,9 +3266,9 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
         td('BTC vendido',aaveQty_(h.btcVendido,7))+
         td('PM retorno '+moedaMain,brlCell(h.precoMedioBrl,h.precoMedio,0,readyCusto,rowHasData))+
         td('Equity final '+moedaMain,brlCell(h.equityBrl,h.equityUsd,h.equityBtc,readyLiq,rowHasData))+
-        td('Lucro '+moedaMain,brlCell(h.lucroBrl,h.lucroUsd,0,lucroReady,rowHasData),lucro)+
-        td('Lucro BTC',aaveQty_(h.lucroBtc,7),lucro)+
-        td('ROI',cur==='BRL'?(lucroReady?((n(h.lucroBrl)/n(h.custoProprioBrl)*100).toFixed(1).replace('.',',')+'%'):pend):(n(h.roi).toFixed(1).replace('.',',')+'%'),lucro)+
+        td('Lucro '+moedaMain,brlCell(h.lucroBrl,h.lucroUsd,0,lucroReady,rowHasData)+partialTag,lucro)+
+        td('Lucro BTC',aaveQty_(h.lucroBtc,7)+partialTag,lucro)+
+        td('ROI',(cur==='BRL'?(lucroReady?((n(h.lucroBrl)/n(h.custoProprioBrl)*100).toFixed(1).replace('.',',')+'%'):pend):(n(h.roi).toFixed(1).replace('.',',')+'%'))+partialTag,lucro)+
       '</tr>';
     }).join('');
     var fiscal = list.filter(function(h){return h.tipo==='Parcial';});
@@ -3296,7 +3298,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
       }).join('');
       const fallbackCount=fiscal.filter(function(h){return !(n(h.custoSoldBrl)>0)||!(n(h.valorPagoBrl)>0)}).length;
       const fallbackWarn=fallbackCount?'<div class="form-help tax-warn" style="margin:0 0 8px">⚠ '+fallbackCount+' linha(s) com câmbio pendente no servidor. Abra novamente após a PTAX ser gravada; não usamos o câmbio de hoje.</div>':'';
-      fiscalHtml='<div style="margin-top:16px"><div class="av-hist-tools"><span><b>Fiscal Aave — parciais</b> · fora do R$ 35 mil comum</span></div>'+fallbackWarn+'<div class="av-hist-wrap"><table class="av-hist"><thead><tr><th>Data</th><th>Investidor</th><th>BTC vendido</th><th>Pago '+moedaFiscal+'</th><th>Custo vendido '+moedaFiscal+'</th><th>Lucro '+moedaFiscal+'</th><th>ROI</th></tr></thead><tbody>'+frows+'</tbody></table></div></div>';
+      fiscalHtml='<div style="margin-top:16px"><div class="av-hist-tools"><span><b>Fiscal Aave — parciais</b> · fora do R$ 35 mil comum</span></div><div class="form-help" style="margin:0 0 8px">Resultado <b>parcial</b>; o ciclo continua aberto até a liquidação total. Estes valores não são o fechamento final.</div>'+fallbackWarn+'<div class="av-hist-wrap"><table class="av-hist"><thead><tr><th>Data</th><th>Investidor</th><th>BTC vendido</th><th>Pago '+moedaFiscal+'</th><th>Custo vendido '+moedaFiscal+'</th><th>Lucro '+moedaFiscal+'</th><th>ROI</th></tr></thead><tbody>'+frows+'</tbody></table></div></div>';
     }
     box.innerHTML=sel+fallbackMainWarn+'<div class="form-help" style="margin:0 0 8px">Lucro R$ = equity final R$ + pago R$ − custo próprio R$. Cada parcela usa o câmbio gravado do evento; por isso o sinal em R$ pode diferir do US$.</div>'+'<div class="av-hist-hint">↔ Role para o lado para ver Lucro e ROI</div>'+'<table class="av-hist"><thead><tr><th>Tipo</th><th>Liquidado</th><th>Aberto</th><th>Investidor</th><th>BTC próprio</th><th>BTC novo</th><th>Aporte próprio '+moedaMain+'</th><th>Principal '+moedaMain+'</th><th>Juros '+moedaMain+'</th><th>Pago '+moedaMain+'</th><th>BTC vendido</th><th>PM retorno '+moedaMain+'</th><th>Equity final '+moedaMain+'</th><th>Lucro '+moedaMain+'</th><th>Lucro BTC</th><th>ROI</th></tr></thead><tbody>'+linhas+'</tbody></table>'+fiscalHtml;
   }
@@ -5366,6 +5368,9 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   // Só entra aqui o que muda o USO: recurso novo, funcionalidade, regra de
   // cálculo. Ajuste de cor, botão, espaçamento e afins fica no CHANGELOG.
   const NOVIDADES=[
+    {v:'3.5.98',d:'12/12',t:'Parcial Aave identificada como parcial',b:[
+      'Lucro/ROI de liquidação parcial aparece com selo “parcial”.',
+      'O ciclo continua aberto; o resultado final só aparece na linha Total.']},
     {v:'3.5.97',d:'12/12',t:'DCA no mesmo spot do dashboard',b:[
       'Valor e percentual do ciclo usam o spot atual da tela em todos os ciclos.',
       'O preço histórico fica apenas na série do gráfico.']},

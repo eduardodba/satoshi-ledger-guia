@@ -19,6 +19,13 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.98 · 12/12/2026 — Parcial Aave identificada como parcial
+
+- Lucro/ROI de liquidação parcial recebem selo “parcial”.
+- O ciclo continua aberto; o resultado final só aparece na linha Total.
+- Tabela fiscal de parciais ganhou o mesmo aviso.
+- Nenhum cálculo alterado.
+
 ## 3.5.97 · 12/12/2026 — DCA no spot do dashboard
 
 - Valor e percentual do ciclo DCA usam o spot atual da tela em todos os ciclos.
