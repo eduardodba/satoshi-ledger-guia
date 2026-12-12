@@ -19,6 +19,15 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.6.0 · 12/12/2026 — Layout PC: header, cards, DCA, gráfico e exclusão
+
+- Header recolhe ao rolar e mantém margem de 110px nas seções.
+- Capital alocado e textos do DCA sem corte; linhas com colunas fixas.
+- Gráfico de 1 dia desenha o ponto.
+- Datas da interface em DD/MM/YYYY; inputs com lang pt-BR.
+- Botão Excluir com progresso e contraste no tema claro.
+- Nenhum cálculo alterado.
+
 ## 3.5.99 · 12/12/2026 — Histórico Aave abre no topo e ROI inteiro
 
 - O modal reseta o scroll ao abrir: começa nos ciclos, não na seção fiscal.
