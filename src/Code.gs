@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '3.5.83',
+  VERSION: '3.5.84',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -6209,7 +6209,7 @@ function rebuildIrpfSheet_(ss) {
     var preco = cleanNumber_(x.priceUsd);
     var qtd = cleanNumber_(x.quantity);
     var fxLinha = cleanNumber_(x.fx) > 0 ? cleanNumber_(x.fx) : fxAtual;
-    var valorExtra = cleanNumber_(x.costUsd) > 0 ? cleanNumber_(x.costUsd) : (preco > 0 && qtd > 0 ? preco * qtd : cleanNumber_(x.amountUsd));
+    var valorExtra = (preco > 0 && qtd > 0) ? preco * qtd : (cleanNumber_(x.costUsd) > 0 ? cleanNumber_(x.costUsd) : cleanNumber_(x.amountUsd));
     linhas.push([
       x.date, 'BTC', valorExtra, preco, preco * fxLinha, qtd,
       x.investor || 'Fiscal', 'Fiscal', fxLinha

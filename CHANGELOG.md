@@ -19,6 +19,14 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.84 · 11/12/2026 — Parcial pendente e custo fiscal por preço×quantidade
+
+- Lucro/ROI BRL ficam pendentes quando equity/pago/custo estão pendentes.
+- Fim do lucro -R$ 7.375,70/ROI -96,2% calculado com equity zero.
+- Compra fiscal usa sempre preço × quantidade para o custo, mesmo com costUsd antigo.
+- Custo de US$ 50 sobe US$ 50 no total remanescente.
+- Nenhum outro cálculo alterado.
+
 ## 3.5.83 · 11/12/2026 — Tela BRL e custo fiscal no caminho real
 
 - Linha Aave com qualquer dado e zero/BRL faltando mostra Câmbio pendente em Equity, Pago, Lucro e ROI.
