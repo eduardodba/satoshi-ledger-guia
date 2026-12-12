@@ -4428,7 +4428,25 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     if(!dca||!dca.active||!canvas)return;
     const curr=state.currency==='BTC'?'USD':state.currency;
     const mult=curr==='BRL'?state.data.market.usdBrl:1;
-    const hist=target?rangeRows(dca.series||[]):(dca.series||[]);
+    let serie=dca.series||[];
+    // Se a série histórica vier vazia/zerada, monta dos aportes do próprio ciclo.
+    if((serie.length<2||Math.abs(n(serie[serie.length-1]&&serie[serie.length-1].invested)-n(dca.investedUsd))>0.01)&&dca.buysList&&dca.buysList.length){
+      const priceByDate={};(state.data.dailyHistory||[]).forEach(function(d){if(d&&d.date)priceByDate[String(d.date).slice(0,10)]=n(d.btcPrice)||n(d.btcUsd)});
+      let inv=0,btc=0,novo=0,cx=0,esp=0,lastPrice=n(state.data.market&&state.data.market.btcUsd)||0;
+      const pts=[];
+      const startIso=dca.cycleStartIso||dca.buysList[0].date;
+      if(startIso&&startIso<dca.buysList[0].date)pts.push({date:startIso,invested:0,value:0,btc:0,price:lastPrice,pm:null,invNovo:0,invCaixa:0,invEspecial:0});
+      dca.buysList.slice().sort(function(a,b){return String(a.date).localeCompare(String(b.date))}).forEach(function(b){
+        const o=normOrigin(b.origin);inv+=n(b.amountUsd);btc+=n(b.quantity);
+        if(o==='Caixa')cx+=n(b.amountUsd);else if(o==='Especial')esp+=n(b.amountUsd);else novo+=n(b.amountUsd);
+        lastPrice=priceByDate[String(b.date).slice(0,10)]||lastPrice||n(b.priceUsd)||0;
+        pts.push({date:String(b.date).slice(0,10),invested:inv,value:btc*lastPrice,btc:btc,price:lastPrice,pm:btc>0?inv/btc:null,invNovo:novo,invCaixa:cx,invEspecial:esp});
+      });
+      const spot=n(state.data.market&&state.data.market.btcUsd)||lastPrice;
+      if(pts.length&&spot>0){pts[pts.length-1].value=btc*spot;pts[pts.length-1].price=spot}
+      serie=pts;
+    }
+    const hist=target?rangeRows(serie):serie;
     const labels=hist.map(p=>fmtDate(p.date));
     const invested=hist.map(p=>p.invested*mult);
     const value=hist.map(p=>p.value*mult);

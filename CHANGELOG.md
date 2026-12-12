@@ -19,6 +19,13 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.76 · 11/12/2026 — DCA histórico sempre desenha
+
+- Se a série diária vier vazia/zerada, o gráfico é montado dos aportes do próprio ciclo.
+- Curvas Aportado × Valor, legenda e tooltip com valores reais.
+- Série inclui o último aporte e aportes após a janela.
+- Nenhum outro cálculo alterado.
+
 ## 3.5.75 · 11/12/2026 — Prévia fiscal com Limpar/Atualizar
 
 - Botões visíveis **Atualizar prévia** e **Limpar prévia** na venda e no ajuste fiscal.
