@@ -19,6 +19,14 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.61 · 11/12/2026 — Ajustes de topo, loading e DCA
+
+- Versão saiu do topo e foi para o Sobre.
+- Cotação do BTC alinhada ao centro do logo.
+- Loading ficou só com logo e barra de progresso.
+- Fundo laranja do card do DCA removido; agora usa o padrão do tema.
+- Nenhum cálculo alterado.
+
 ## 3.5.60 · 11/12/2026 — Logo no carregamento e no GitHub
 
 - Tela "Sincronizando ledger" agora usa o novo logo.
