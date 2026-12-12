@@ -19,6 +19,14 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.71 · 11/12/2026 — DCA histórico: origem, eixo e tooltip
+
+- Card histórico separa dinheiro novo, caixa e especial uma única vez.
+- Gráfico do ciclo de aportes começa no buyStart e termina no buyEnd.
+- Tooltip mostra aportado, dinheiro novo, caixa, especial, valor e PM.
+- Eixo acompanha a janela real do ciclo.
+- Nenhum outro cálculo alterado.
+
 ## 3.5.70 · 11/12/2026 — DCA atual coerente
 
 - Ciclo atual com aportes mostra valor, BTC e origem reais, mesmo sem plano de 2 semanas.

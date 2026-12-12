@@ -4169,8 +4169,14 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
       const especial=c.buys.filter(b=>normOrigin(b.origin||b.origem)==='Especial').reduce((s2,b)=>s2+n(b.amountUsd),0);
       dca={active:true,paused:true,cycleStartIso:c.buys[0].date,buys:c.buys.length,buysList:c.buys.map(b=>({date:String(b.date).slice(0,10),amountUsd:n(b.amountUsd),quantity:n(b.quantity),origin:normOrigin(b.origin||b.origem)})),investedUsd:invested,investedNovo:novo,investedCaixa:caixa,investedEspecial:especial,btcInCycle:btc,currentValueUsd:btc*spot,pnlUsd:btc*spot-invested,pnlPct:invested>0?(btc*spot-invested)/invested*100:0,series:[]};
     }
-    const serieEnd=(c.sellEnd&&todayIso()>c.sellEnd)?c.sellEnd:'';
+    // O gráfico do ciclo de APORTES termina na janela de aportes (buyEnd),
+    // não no fim da janela de venda. O eixo começa no buyStart.
+    const serieEnd=c.buyEnd||'';
     dca.series=dcaSeriesFor_(c.buys,serieEnd);
+    if(dca.series.length&&c.buyStart&&dca.series[0].date>c.buyStart){
+      const p0=n(dca.series[0].price)||n(state.data.market.btcUsd)||0;
+      dca.series.unshift({date:c.buyStart,invested:0,value:0,btc:0,price:p0,pm:null,invNovo:0,invCaixa:0,invEspecial:0});
+    }
     let precoCiclo=n(state.data.market.btcUsd)||1;
     const fxInfo=dcaFxInfo_(serieEnd||todayIso());
     const fxCiclo=fxInfo.fx;
@@ -4482,8 +4488,12 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
             callbacks:{label:function(c){
               const i=c.dataIndex;
               const pmv=pmNoIndice(i);
+              const h=hist[i]||{};
               const linhas=[
                 'Aportado no ciclo: '+directMoney(invested[i],curr),
+                'Dinheiro novo: '+directMoney(n(h.invNovo)*mult,curr),
+                'Do caixa: '+directMoney(n(h.invCaixa)*mult,curr),
+                'Caixa especial: '+directMoney(n(h.invEspecial)*mult,curr),
                 'Valor atual: '+directMoney(value[i],curr)
               ];
               if(pmv!==null)linhas.push('PM do ciclo: '+directMoney(pmv,curr));
