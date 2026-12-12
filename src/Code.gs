@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '3.5.62',
+  VERSION: '3.5.63',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -5157,7 +5157,10 @@ function normalizeLegacyPayload_(payload) {
     special: payload.special,
     irpf: payload.irpf !== undefined ? payload.irpf : payload.reportar,
     requestId: payload.requestId,
-    fx: payload.fx !== undefined ? payload.fx : (payload.dolar !== undefined ? payload.dolar : payload.cambio)
+    fx: payload.fx !== undefined ? payload.fx : (payload.dolar !== undefined ? payload.dolar : payload.cambio),
+    // Preserva a decisão do formulário: manual vence a busca automática da data.
+    fxSource: payload.fxSource,
+    fxManual: payload.fxManual
   };
 }
 
@@ -5176,7 +5179,7 @@ function saveContribution_(payload, rowNumber) {
   var lock = LockService.getScriptLock();
   lock.waitLock(30000);
   var requestId = String(payload.requestId || '').slice(0, 100);
-  var requestHash = JSON.stringify({row:payload.row||'',date:payload.date||'',type:payload.type||'',currency:payload.currency||'',price:payload.price||'',amount:payload.amount||'',investor:payload.investor||'',origin:payload.origin||'',special:!!payload.special,irpf:!!payload.irpf,fx:payload.fx||''});
+  var requestHash = JSON.stringify({row:payload.row||'',date:payload.date||'',type:payload.type||'',currency:payload.currency||'',price:payload.price||'',amount:payload.amount||'',investor:payload.investor||'',origin:payload.origin||'',special:!!payload.special,irpf:!!payload.irpf,fx:payload.fx||'',fxSource:String(payload.fxSource||''),fxManual:payload.fxManual===true});
   var reqCache = CacheService.getScriptCache();
   try {
     if (requestId) {

@@ -19,6 +19,13 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.63 · 11/12/2026 — Câmbio manual preservado no servidor
+
+- `normalizeLegacyPayload_` agora preserva `fxSource` e `fxManual`.
+- Servidor respeita o câmbio manual em compra retroativa.
+- R$ 3.000,00 com câmbio 5,00 grava US$ 600,00 e dólar 5,00.
+- Nenhum outro cálculo alterado.
+
 ## 3.5.62 · 11/12/2026 — Câmbio manual não é mais sobrescrito
 
 - Câmbio digitado manualmente vence a busca automática da PTAX.
