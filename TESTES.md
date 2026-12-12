@@ -1,7 +1,7 @@
 # Roteiro de testes completo — Satoshi Ledger
 
 **Atualizado em:** 12/12/2026
-**Versão alvo:** 3.6.4
+**Versão alvo:** 3.6.5
 **Fonte:** `TESTES.md` e `docs/roteiro-testes-*.md` do repositório https://github.com/eduardodba/satoshi-ledger-guia.
 **Uso:** roteiro de execução em ambiente de teste, somente com dados fictícios. Este arquivo é o roteiro; ele não afirma que os testes foram executados.
 **Foco:** problemas de lógica — valor errado ou duplicado, validação faltando, resultado seriamente errado, filtro quebrado — e layout quebrado/invasão de campo no PC e no celular. Miudeza e performance só entram quando travarem o uso ou distorcerem resultado.
@@ -113,6 +113,8 @@ Executar também a matriz rápida de `docs/roteiro-testes-design.md` e `docs/rot
 | R-3.6.2-01 | P0 | Realizado por investidor | Compra Teste B, editar, vender, excluir compra e venda; comparar com o estado inicial | Venda usa custo do Teste B; exclusão volta exatamente ao realizado inicial; Todos = soma dos investidores; sem resíduo |
 | R-3.6.3-01 | P1 | Retroativa visível no grid | Compra BRL com data fora do filtro 30D e salvar | Grid muda para Tudo e mostra a linha sem trocar filtro manualmente; cards e grid coerentes |
 | R-3.6.4-01 | P0 | Venda acima do saldo | Abrir venda sem investidor; preencher; tentar US$ 100.000 acima da posição; cancelar | Pede o investidor; bloqueia com “disponível X BTC / pedido Y BTC”; isenção não mostra R$ 0 falso; nada gravado |
+| R-3.6.5-01 | P1 | DCA filtrado com aporte | Filtrar Teste B com um aporte no ciclo | DCA mostra o aporte, valor/PM e semana 1 (não zero/0) |
+| R-3.6.5-02 | P1 | Bases de custo | Spot, LTH e PM próximos | Rótulos em até 3 faixas, sem sobreposição |
 
 ---
 

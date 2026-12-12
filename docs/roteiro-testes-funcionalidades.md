@@ -1,6 +1,6 @@
 # Roteiro de testes — Funcionalidades PC e celular
 
-**Versão alvo:** 3.6.4 · **Atualizado em:** 12/12/2026
+**Versão alvo:** 3.6.5 · **Atualizado em:** 12/12/2026
 **Uso:** ambiente de teste, dados fictícios, foco no crítico. Fixtures e registro detalhado em `TESTES.md`, seções 0 e 2 a 10.
 
 ## Preparação
@@ -35,6 +35,7 @@
 - [ ] **Patrimônio × custo** — último ponto do gráfico = patrimônio do card (posição + caixa) e custo = capital alocado; com e sem Aave ativo.
 - [ ] **Meu DCA atual** — janela, semanas, aporte, caixa especial.
 - [ ] **DCA histórico** — ciclo anterior sem misturar dados atuais; card, legenda e último ponto do gráfico usam BTC do ciclo × spot atual; origem caixa especial zero é omitida no encerrado.
+- [ ] **DCA filtrado** — filtrar um investidor com um aporte no ciclo: card mostra o aporte, valor/PM e semana 1; sem zero/0.
 - [ ] **DCA compra/venda/especial** — alvos, progresso e caixa.
 - [ ] **Fiscal — compra** — compra fiscal entra só no caderno; custo = preço × quantidade, sem reconversão.
 - [ ] **Fiscal — exclusão** — primeira tentativa conclui; timeout de 20s/erro claro se necessário; retry não duplica.

@@ -1,6 +1,6 @@
 # Roteiro de testes — Design/Layout PC e celular
 
-**Versão alvo:** 3.6.4 · **Atualizado em:** 12/12/2026
+**Versão alvo:** 3.6.5 · **Atualizado em:** 12/12/2026
 **Uso:** ambiente de teste, somente dados fictícios. Este arquivo é um roteiro; marcar um item não substitui a evidência da execução.
 **Detalhamento dos mesmos cenários:** `TESTES.md`, seção 11.
 
@@ -15,8 +15,8 @@
   - Esperado: rótulo quebra em linha se precisar; valor completo; sem “…” cortando número.
 - [ ] **Meu DCA**: recarregar e abrir ciclo atual e anterior.
   - Esperado: cada linha mostra rótulo, valor e percentual em colunas separadas, com espaço; nada grudado como “Dinheiro novo$1.150,00100%”.
-- [ ] **Bases de custo**: conferir Spot, LTH, RP, Seu PM, PM 200s e STH.
-  - Esperado: rótulos presos aos pontos sem sobreposição; legenda/valores legíveis.
+- [ ] **Bases de custo**: conferir Spot, LTH, RP, Seu PM, PM 200s e STH, inclusive valores próximos.
+  - Esperado: rótulos presos aos pontos em até 3 faixas, sem sobreposição; legenda/valores legíveis.
 
 ### Gráficos
 - [ ] **Gráficos com legenda, eixo e tooltip**: Performance, Preço e Patrimônio; passar o mouse/tocar.
