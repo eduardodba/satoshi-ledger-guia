@@ -19,6 +19,13 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.6.5 · 12/12/2026 — DCA filtrado e bases
+
+- DCA filtrado mostra o aporte do investidor mesmo com um único aporte.
+- Semana inicial com aporte aparece como 1, não 0.
+- Rótulos das bases de custo em até 3 faixas, sem sobreposição.
+- Nenhum outro cálculo alterado.
+
 ## 3.6.4 · 12/12/2026 — Venda valida saldo antes da isenção
 
 - Venda acima do saldo do investidor é bloqueada com disponível e pedido.

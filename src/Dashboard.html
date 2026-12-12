@@ -90,7 +90,7 @@
 .cr-top{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
 .cr-top .k{font-size:9.5px;font-weight:750;letter-spacing:.8px;text-transform:uppercase;color:var(--muted)}
 .cr-top .d{margin-left:auto;font-size:9px;color:var(--soft);text-align:right}
-.cr-stage{position:relative;height:132px;margin-top:4px}
+.cr-stage{position:relative;height:182px;margin-top:4px}
 .cr-track{position:absolute;left:0;right:0;top:60px;height:12px;border-radius:99px;background:linear-gradient(90deg,rgba(52,211,153,.16) 0%,rgba(52,211,153,.22) 8%,rgba(247,147,26,.20) 22%,rgba(247,147,26,.24) 42%,rgba(167,139,250,.26) 76%,rgba(167,139,250,.42) 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.07),inset 0 -1px 0 rgba(0,0,0,.35)}
 .cr-track:after{content:"";position:absolute;left:0;right:0;top:0;height:1px;border-radius:99px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.10),transparent)}
 .cr-mk{position:absolute;top:61.5px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;width:0}
@@ -101,7 +101,7 @@
 .cr-mk .lab{margin-top:2px;font-size:8px;font-weight:750;letter-spacing:.75px;text-transform:uppercase;color:var(--muted)}
 .cr-mk .delta{margin-top:1px;font-size:8.5px;color:var(--soft)}
 .cr-mk.up{top:70.5px;transform:translate(-50%,-100%);flex-direction:column-reverse}
-.cr-mk.up .lbl{padding-top:0;padding-bottom:4px}
+.cr-mk.up .lbl{padding-top:0;padding-bottom:4px}.cr-mk.row2 .stem{height:54px}.cr-mk.row2 .lbl{padding-top:6px}
 .cr-mk.mine .lab{background:color-mix(in srgb,var(--blue) 14%,transparent);color:var(--blue);padding:1px 6px;border-radius:5px;margin-top:2px}
 .cr-mk.mine .dot{border-color:var(--blue);background:var(--blue)}
 .cr-mk.mine .stem{opacity:.85}
@@ -3748,17 +3748,17 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
           const lbl=el.querySelector('.lbl');
           return {el:el,x:parseFloat(el.style.left)/100*w,w:lbl?lbl.offsetWidth:0};
         }).sort((a,b)=>a.x-b.x);
-        const rowEnd=[-1e9,-1e9];
+        const rowEnd=[-1e9,-1e9,-1e9];
         info.forEach(function(it){
           const left=it.x-it.w/2,right=it.x+it.w/2;
           let row=0;
-          if(left<rowEnd[0]+10){
-            row=1;
-            if(left<rowEnd[1]+10)row=(rowEnd[0]<=rowEnd[1])?0:1;
-          }
+          while(row<2&&left<rowEnd[row]+10)row++;
           it.row=row;rowEnd[row]=right;
         });
-        info.forEach(function(it){if(it.row===1)it.el.classList.add('up');});
+        info.forEach(function(it){
+          if(it.row===1)it.el.classList.add('up');
+          else if(it.row===2)it.el.classList.add('row2');
+        });
       }
     }
 
@@ -3956,7 +3956,9 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     const semCaixaAviso=plan.reason==='no-cash'&&plan.inWindow;
     const sugValor=cur==='BTC'?directMoney(n(plan.suggestedBtc),'BTC'):money(n(plan.suggestedUsd),cur);
     const total=n(plan.totalWeeks),faltam=n(plan.weeksRemaining),feitos=Math.max(0,total-faltam);
-    const pctProg=total>0?Math.min(100,Math.round(feitos/total*100)):0;
+    const dcaPreview=state.view&&state.view.dca;
+    const feitosView=(feitos===0&&dcaPreview&&dcaPreview.active&&n(dcaPreview.buys)>0)?1:feitos;
+    const pctProg=total>0?Math.min(100,Math.round(feitosView/total*100)):0;
     const dIni=plan.windowStartIso?fmtDate(plan.windowStartIso):'—';
     const dFim=plan.windowEndIso?fmtDate(plan.windowEndIso):'—';
     const complete=plan.weekComplete===true;
@@ -3995,7 +3997,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     const fmtCurta=iso=>{const d=parseDate(iso);return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')};
     let ticks='';
     for(let i=1;i<=total;i++){
-      const done=i<=feitos,atual=i===feitos+1;
+      const done=i<=feitosView,atual=i===feitosView+1;
       const sw=porSemana[i-1];
       const tip=sw?(`Semana ${sw.n} · ${fmtCurta(sw.a)} a ${fmtCurta(sw.b)} · `+(sw.qtd>0?money(sw.qtd,cur)+' em '+sw.nCompras+(sw.nCompras===1?' aporte':' aportes'):'sem aporte')):(`Semana ${i} de ${total}`);
       ticks+=`<i data-tip="${esc(tip)}" class="${done?'on':(atual?'now':'')}"></i>`;
@@ -4058,7 +4060,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
         </div>`}
         </div>
         <div class="dca-a-right">
-          <div class="dca-a-head"><span>Ciclo de aportes</span><b>semana ${feitos} de ${total}</b>${n(plan.cycleBuys)>0?`<span class="dca-live" title="Janela real do ciclo: ${dIni} a ${dFim} · ${n(plan.cycleBuys)} aportes">${n(plan.cycleBuys)} aportes</span>`:''}${estimativa?'<span class="dca-est" title="Janela baseada na estimativa fixa do halving; o trigger de 15 min atualiza.">estimada</span>':''}<em>${pctProg}%</em></div>
+          <div class="dca-a-head"><span>Ciclo de aportes</span><b>semana ${feitosView} de ${total}</b>${n(plan.cycleBuys)>0?`<span class="dca-live" title="Janela real do ciclo: ${dIni} a ${dFim} · ${n(plan.cycleBuys)} aportes">${n(plan.cycleBuys)} aportes</span>`:''}${estimativa?'<span class="dca-est" title="Janela baseada na estimativa fixa do halving; o trigger de 15 min atualiza.">estimada</span>':''}<em>${pctProg}%</em></div>
           <div class="dca-a-ticks">${ticks}</div>
           <div class="dca-a-dates"><span>${dIni}</span><span>${plan.historical?'encerrado':'faltam '+faltam+' '+(faltam===1?'semana':'semanas')}</span><span>${dFim}</span></div>
           <div class="dca-a-sparkhead"><span>Aportado × valor</span><em class="${deltaPos?'positive':'negative'}">${deltaTxt}</em><span class="dca-mini-leg buy"><i class="l1"></i>Aportado<i class="l2"></i>Valor</span></div>
@@ -4458,7 +4460,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   }
 
   function renderDca(){
-    const dca=state.view&&state.view.dca,plan=dcaPlanForInvestor_(state.data&&state.data.accumulationPlan);
+    let dca=state.view&&state.view.dca,plan=dcaPlanForInvestor_(state.data&&state.data.accumulationPlan);
     const sp=dcaSellPlanForInvestor_(state.data&&state.data.sellPlan);
     const section=$('dca'),nav=$('navDca'),navM=$('navDcaMobile');
     const cycles=dcaCycleDefs_();
@@ -4469,6 +4471,19 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     let sel=cycles.find(function(c){return c.year===state.dcaCycleYear})||cycles.find(function(c){return c.current})||cycles[0];
     state.dcaCycleYear=sel.year;
     renderDcaCyclePicker_(cycles,sel);
+    // DCA filtrado: um aporte do investidor já precisa aparecer no card.
+    // buildDca exige 2 aportes/2 semanas para declarar o ciclo "DCA"; aqui a
+    // visão filtrada usa o ciclo selecionado do próprio investidor.
+    if(sel.current&&!(dca&&dca.active)&&sel.hasBuy&&sel.buys.length){
+      const buys=sel.buys.slice().sort(function(a,b){return String(a.date).localeCompare(String(b.date))});
+      const invested=buys.reduce(function(x,b){return x+n(b.amountUsd)},0);
+      const btc=buys.reduce(function(x,b){return x+n(b.quantity)},0);
+      const novo=buys.filter(function(b){return !['Caixa','Especial'].includes(normOrigin(b.origin||b.origem))}).reduce(function(x,b){return x+n(b.amountUsd)},0);
+      const caixa=buys.filter(function(b){return normOrigin(b.origin||b.origem)==='Caixa'}).reduce(function(x,b){return x+n(b.amountUsd)},0);
+      const especial=buys.filter(function(b){return normOrigin(b.origin||b.origem)==='Especial'}).reduce(function(x,b){return x+n(b.amountUsd)},0);
+      const spot=n(state.data.market&&state.data.market.btcUsd)||0;
+      dca={active:true,paused:true,cycleStartIso:String(buys[0].date).slice(0,10),buys:buys.length,buysList:buys.map(function(b){return {date:String(b.date).slice(0,10),amountUsd:n(b.amountUsd),quantity:n(b.quantity),origin:normOrigin(b.origin||b.origem)}}),investedUsd:invested,investedNovo:novo,investedCaixa:caixa,investedEspecial:especial,btcInCycle:btc,currentValueUsd:btc*spot,pnlUsd:btc*spot-invested,pnlPct:invested>0?(btc*spot-invested)/invested*100:0,series:dcaSeriesFor_(buys,todayIso()),precoAtual:spot};state.view.dca=dca;
+    }
     if(!sel.current){
       if(section)section.classList.remove('hidden');
       if(nav)nav.classList.remove('hidden');
@@ -5449,6 +5464,10 @@ function filterTradeRange(rows){
   // Só entra aqui o que muda o USO: recurso novo, funcionalidade, regra de
   // cálculo. Ajuste de cor, botão, espaçamento e afins fica no CHANGELOG.
   const NOVIDADES=[
+    {v:'3.6.5',d:'12/12',t:'DCA filtrado aparece e semana conta',b:[
+      'Um aporte do investidor já mostra o DCA filtrado.',
+      'Semana inicial com aporte aparece como 1, não 0.',
+      'Rótulos das bases de custo em até 3 faixas, sem sobreposição.']},
     {v:'3.6.4',d:'12/12',t:'Venda valida saldo antes da isenção',b:[
       'Venda acima do saldo do investidor é bloqueada com o disponível e o pedido.',
       'Investidor vazio pede o investidor; a isenção não mostra mais R$ 0 falso.']},
