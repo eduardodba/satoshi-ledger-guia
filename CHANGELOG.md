@@ -19,6 +19,14 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.77 · 11/12/2026 — Aave BRL gravado e coerente
+
+- Backfill usa o câmbio do Diário mais próximo, ledger e PTAX; salva na planilha.
+- Recalcula linhas antigas incoerentes a partir dos US$ e do câmbio gravado.
+- Tela exibe apenas o gravado; faltou = Câmbio pendente.
+- ROI BRL calculado dos valores R$ gravados.
+- Nenhum outro cálculo alterado.
+
 ## 3.5.76 · 11/12/2026 — DCA histórico sempre desenha
 
 - Se a série diária vier vazia/zerada, o gráfico é montado dos aportes do próprio ciclo.

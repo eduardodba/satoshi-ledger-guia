@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '3.5.76',
+  VERSION: '3.5.77',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -2985,6 +2985,16 @@ function backfillAaveHistoryBrl_(rows) {
       if (usd > 0 && brl > 0) dailyFx[String(d.date).slice(0, 10)] = brl / usd;
     });
   } catch (eD) {}
+  var dailyDates = Object.keys(dailyFx).sort();
+  function dailyFxAt(iso) {
+    iso = String(iso || '').slice(0, 10);
+    if (dailyFx[iso]) return dailyFx[iso];
+    var best = '';
+    for (var di = 0; di < dailyDates.length; di++) {
+      if (dailyDates[di] <= iso) best = dailyDates[di]; else break;
+    }
+    return best ? dailyFx[best] : 0;
+  }
   // Linhas Aave gravadas no ledger (compra fictícia/custos e venda da dívida).
   try {
     readContributions_(ss).forEach(function (c) {
@@ -3025,25 +3035,31 @@ function backfillAaveHistoryBrl_(rows) {
     var aberto = String(h.abertoEm || '').slice(0, 10), liq = String(h.liquidadoEm || '').slice(0, 10);
     var inv = String(h.investor || 'Principal');
     // Usa primeiro o câmbio ja gravado na propria linha; depois Diario/Ledger/PTAX.
-    var fxA = h.fxCusto > 0 ? h.fxCusto : (dailyFx[aberto] || costLedger(inv, aberto || '0000-00-00', liq || '9999-99-99') || fx(aberto));
-    var fxL = h.fxLiq > 0 ? h.fxLiq : (dailyFx[liq] || sellLedger(inv, liq) || fx(liq) || fxA);
+    var fxA = h.fxCusto > 0 ? h.fxCusto : (dailyFxAt(aberto) || costLedger(inv, aberto || '0000-00-00', liq || '9999-99-99') || fx(aberto));
+    var fxL = h.fxLiq > 0 ? h.fxLiq : (dailyFxAt(liq) || sellLedger(inv, liq) || fx(liq) || fxA);
     if (!(fxA > 0)) fxA = fxL;
     if (!(fxL > 0)) fxL = fxA;
     var before = [h.custoSoldBrl, h.valorPagoBrl, h.custoTotalBrl, h.custoProprioBrl, h.custoNovoBrl, h.principalBrl, h.jurosBrl, h.equityBrl, h.lucroBrl, h.precoMedioBrl, h.fxCusto, h.fxLiq].join('|');
-    if (!(h.custoTotalBrl > 0) && h.custoTotal > 0 && fxA > 0) h.custoTotalBrl = h.custoTotal * fxA;
-    if (!(h.custoProprioBrl > 0) && h.custoProprio > 0 && fxA > 0) h.custoProprioBrl = h.custoProprio * fxA;
-    if (!(h.custoNovoBrl > 0) && h.custoNovo > 0 && fxA > 0) h.custoNovoBrl = h.custoNovo * fxA;
-    if (!(h.principalBrl > 0) && h.principal > 0 && fxA > 0) h.principalBrl = h.principal * fxA;
-    if (!(h.jurosBrl > 0) && h.juros > 0 && fxL > 0) h.jurosBrl = h.juros * fxL;
-    if (!(h.valorPagoBrl > 0) && h.valorPago > 0 && fxL > 0) h.valorPagoBrl = h.valorPago * fxL;
-    if (!(h.equityBrl > 0) && h.equityUsd > 0 && fxL > 0) h.equityBrl = h.equityUsd * fxL;
-    if (!(h.custoSoldBrl > 0) && h.custoSold > 0 && fxA > 0) h.custoSoldBrl = h.custoSold * fxA;
-    if (!(h.precoMedioBrl > 0) && h.precoMedio > 0 && fxA > 0) h.precoMedioBrl = h.precoMedio * fxA;
-    if ((h.lucroBrl === undefined || h.lucroBrl === 0) && (h.custoProprioBrl > 0 || h.equityBrl > 0 || h.valorPagoBrl > 0)) {
+    if (fxA > 0) {
+      // Recalcula SEMPRE a partir dos US$ + câmbio gravado, para corrigir linhas
+      // antigas que ficaram com valores BRL incoerentes.
+      h.custoTotalBrl = h.custoTotal * fxA;
+      h.custoProprioBrl = h.custoProprio * fxA;
+      h.custoNovoBrl = h.custoNovo * fxA;
+      h.principalBrl = h.principal * fxA;
+      h.custoSoldBrl = h.custoSold * fxA;
+      h.precoMedioBrl = h.precoMedio * fxA;
+      h.fxCusto = fxA;
+    }
+    if (fxL > 0) {
+      h.jurosBrl = h.juros * fxL;
+      h.valorPagoBrl = h.valorPago * fxL;
+      h.equityBrl = h.equityUsd * fxL;
+      h.fxLiq = fxL;
+    }
+    if (h.custoProprioBrl > 0 || h.equityBrl > 0 || h.valorPagoBrl > 0) {
       h.lucroBrl = (h.equityBrl || 0) + (h.valorPagoBrl || 0) - (h.custoProprioBrl || 0);
     }
-    if (!(h.fxCusto > 0) && fxA > 0) h.fxCusto = fxA;
-    if (!(h.fxLiq > 0) && fxL > 0) h.fxLiq = fxL;
     var after = [h.custoSoldBrl, h.valorPagoBrl, h.custoTotalBrl, h.custoProprioBrl, h.custoNovoBrl, h.principalBrl, h.jurosBrl, h.equityBrl, h.lucroBrl, h.precoMedioBrl, h.fxCusto, h.fxLiq].join('|');
     if (after !== before) changed.push(h);
   });
