@@ -2254,7 +2254,8 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     let qty=0,costUsd=0,costBrl=0;
     it.forEach(function(t){
       const q=n(t.quantity),price=n(t.priceUsd);
-      const amount=t.fiscalOnly&&t.costUsd!==undefined?n(t.costUsd):(t.amountUsd!==undefined&&t.amountUsd!==null?n(t.amountUsd):price*q);
+      // O total usa o MESMO valor da linha (preço × quantidade), não o amount/costUsd antigo.
+      const amount=(price>0&&q>0)?price*q:(t.fiscalOnly&&t.costUsd!==undefined?n(t.costUsd):(t.amountUsd!==undefined&&t.amountUsd!==null?n(t.amountUsd):price*q));
       const lineFx=t.ledger?(n(t.usdBrl)||(n(t.priceBrl)&&n(t.priceUsd)?n(t.priceBrl)/n(t.priceUsd):fx)):(n(t.usdBrl)||fx);
       if(q>0){qty+=q;costUsd+=amount;costBrl+=amount*lineFx;}
       else if(q<0){

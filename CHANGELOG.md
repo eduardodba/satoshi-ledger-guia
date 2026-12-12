@@ -19,6 +19,13 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.85 · 11/12/2026 — Total fiscal usa preço × quantidade
+
+- O total remanescente soma o mesmo valor da linha: preço × quantidade.
+- Compra fiscal de US$ 50 sobe o total exatamente US$ 50.
+- Registros antigos com 51,05 não afetam mais o total.
+- Nenhum outro cálculo alterado.
+
 ## 3.5.84 · 11/12/2026 — Parcial pendente e custo fiscal por preço×quantidade
 
 - Lucro/ROI BRL ficam pendentes quando equity/pago/custo estão pendentes.
