@@ -19,6 +19,14 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.73 · 11/12/2026 — Prévia fiscal sempre atualizada
+
+- Prévia do limite recalcula a cada valor/data/moeda/câmbio.
+- Campo vazio/inválido limpa a prévia; não fica número velho.
+- Data sem câmbio confirmado mostra "câmbio pendente".
+- Prévia e confirmação mostram quanto passa do limite (ex.: R$ 5.000).
+- Nenhum outro cálculo alterado.
+
 ## 3.5.72 · 11/12/2026 — Parser único nos lotes Aave
 
 - BTC, custo e cotação dos lotes usam o parser único.

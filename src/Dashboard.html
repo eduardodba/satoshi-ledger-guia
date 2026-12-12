@@ -5012,6 +5012,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   }
 
   function updateEstimate(){
+    const taxEl=$('tradeTaxPreview');if(taxEl){taxEl.textContent='';taxEl.className='form-help'}
     const priceP=parseNum_($('tradePrice').value),amountP=parseNum_($('tradeAmount').value),fxP=parseNum_($('tradeFx').value);
     const brl=$('tradeCurrency').value==='BRL';
     if(!priceP.ok&&!priceP.empty){$('tradeEstimate').textContent='Cotação: '+priceP.error;return}
@@ -5031,11 +5032,19 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     const date=$('tradeDate').value;
     if(!date){el.textContent='Informe a data da venda.';el.className='form-help';return}
     if(date>todayIso()){el.textContent='Data futura não é permitida. Use hoje ou uma data anterior.';el.className='form-help tax-warn';return}
+    const priceP=parseNum_($('tradePrice').value),amountP=parseNum_($('tradeAmount').value),fxP=parseNum_($('tradeFx').value);
+    if(!priceP.ok&&!priceP.empty){el.textContent='Cotação: '+priceP.error;el.className='form-help tax-warn';return}
+    if(!amountP.ok&&!amountP.empty){el.textContent='Valor: '+amountP.error;el.className='form-help tax-warn';return}
+    if(!fxP.ok&&!fxP.empty){el.textContent='Câmbio: '+fxP.error;el.className='form-help tax-warn';return}
+    if(priceP.empty||amountP.empty||priceP.value<=0||amountP.value<=0){el.textContent='Preencha cotação e valor para ver o limite do mês.';el.className='form-help';return}
+    const fxSource=$('tradeFx').dataset.source||'';
+    const fxManual=$('tradeFx').dataset.manual==='1'||fxSource==='manual';
+    if(date<todayIso()&&!fxManual&&!['history','date','saved'].includes(fxSource)){
+      el.textContent='Câmbio da data pendente. A prévia do limite será calculada depois de confirmar o câmbio.';el.className='form-help tax-warn';return;
+    }
     const month=date.slice(0,7);
     const investor=$('tradeInvestor').value.trim()||'Principal';
     const t=calcSalesTax(month,investor);
-    const priceP=parseNum_($('tradePrice').value),amountP=parseNum_($('tradeAmount').value),fxP=parseNum_($('tradeFx').value);
-    if(!priceP.ok||!amountP.ok){el.textContent='Preencha cotação e valor para ver o limite do mês.';el.className='form-help';return}
     const fx=fxP.ok&&fxP.value>0?fxP.value:(n($('tradeFx').value)||n(state.data.market.usdBrl)||1);
     const brl=$('tradeCurrency').value==='BRL';
     const saleBrl=brl?amountP.value:amountP.value*fx;
@@ -5052,7 +5061,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     const novo=base+saleBrl;
     const over=novo>TAX_LIMIT_BRL;
     el.className='form-help '+(over?'tax-warn':'tax-ok');
-    el.innerHTML='Vendas em '+monthName(month)+': <b>'+directMoney(base,'BRL')+'</b> · esta venda: <b>'+directMoney(saleBrl,'BRL')+'</b> · total: <b>'+directMoney(novo,'BRL')+'</b>'+(over?' · acima do limite de R$ 35.000':' · dentro do limite de R$ 35.000');
+    el.innerHTML='Vendas em '+monthName(month)+': <b>'+directMoney(base,'BRL')+'</b> · esta venda: <b>'+directMoney(saleBrl,'BRL')+'</b> · total: <b>'+directMoney(novo,'BRL')+'</b>'+(over?' · <b>passa '+directMoney(novo-TAX_LIMIT_BRL,'BRL')+'</b> do limite de R$ 35.000':' · dentro do limite de R$ 35.000');
   }
   function saveTrade(){
     const btn=$('saveTradeBtn'),isSell=$('tradeType').value==='sell',rawOrigin=$('tradeOrigin').value,special=(!isSell&&rawOrigin==='CaixaEspecial'),origin=isSell?'Novo':(rawOrigin==='CaixaEspecial'?'Caixa':rawOrigin),payload={row:n($('tradeRow').value)||undefined,date:$('tradeDate').value,type:$('tradeType').value,currency:$('tradeCurrency').value,price:0,amount:0,investor:$('tradeInvestor').value.trim()||'Principal',irpf:!!($('tradeIrpf')&&$('tradeIrpf').checked),origin:origin,special:special,requestId:state.tradeRequestId||undefined};
@@ -5100,7 +5109,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
       const base=Math.max(0,t.salesBrl-oldSaleBrl);
       const novo=base+saleBrl;
       if(novo>TAX_LIMIT_BRL){
-        avisoLimite='Vendas de '+monthName(mes)+': sem esta venda, o mês está em '+directMoney(base,'BRL')+'. Com '+directMoney(saleBrl,'BRL')+', o total vai para '+directMoney(novo,'BRL')+'. A isenção de R$ 35.000 será perdida e o lucro das vendas passará a ser tributável. Estimativa visual; não substitui a apuração oficial.';
+        avisoLimite='Vendas de '+monthName(mes)+': sem esta venda, o mês está em '+directMoney(base,'BRL')+'. Com '+directMoney(saleBrl,'BRL')+', o total vai para '+directMoney(novo,'BRL')+' — passa '+directMoney(novo-TAX_LIMIT_BRL,'BRL')+' do limite de R$ 35.000. A isenção será perdida e o lucro das vendas passará a ser tributável. Estimativa visual; não substitui a apuração oficial.';
       }
     }
     const partes=[];
