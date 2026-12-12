@@ -19,6 +19,13 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.79 · 11/12/2026 — Custo fiscal exato da compra
+
+- Compra fiscal usa o valor gravado (`amountUsd`), sem reconverter por câmbio.
+- Relatório soma exatamente US$ 50 para compra de US$ 50.
+- Planilha IRPF usa o mesmo valor gravado.
+- Nenhum outro cálculo alterado.
+
 ## 3.5.78 · 11/12/2026 — Capital alocado sobe o valor exato da compra
 
 - Capital alocado usa compras menos o custo das vendas já lançadas.

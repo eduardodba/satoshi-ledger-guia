@@ -2008,7 +2008,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     });
     const extra=((state.data&&state.data.irpfExtra)||[]).filter(function(x){return state.investor==='all'||x.investor===state.investor}).map(function(x){
       return {key:'e'+x.id, id:x.id, ledger:false, irpf:true, overridden:true,
-        date:x.date, amountUsd:x.amountUsd, priceUsd:x.priceUsd, quantity:x.quantity, usdBrl:n(x.fx)||0,
+        date:x.date, amountUsd:x.amountUsd, costUsd:n(x.amountUsd), priceUsd:x.priceUsd, quantity:x.quantity, usdBrl:n(x.fx)||0,
         irpfNote:x.note||'', origin:'Novo', investor:x.investor||'', fiscalOnly:true};
     });
     return doLedger.concat(extra).sort((a,b)=>a.date.localeCompare(b.date));
@@ -2253,7 +2253,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     let qty=0,costUsd=0,costBrl=0;
     it.forEach(function(t){
       const q=n(t.quantity),price=n(t.priceUsd);
-      const amount=t.amountUsd!==undefined&&t.amountUsd!==null?n(t.amountUsd):price*q;
+      const amount=t.fiscalOnly&&t.costUsd!==undefined?n(t.costUsd):(t.amountUsd!==undefined&&t.amountUsd!==null?n(t.amountUsd):price*q);
       const lineFx=t.ledger?(n(t.usdBrl)||(n(t.priceBrl)&&n(t.priceUsd)?n(t.priceBrl)/n(t.priceUsd):fx)):(n(t.usdBrl)||fx);
       if(q>0){qty+=q;costUsd+=amount;costBrl+=amount*lineFx;}
       else if(q<0){
