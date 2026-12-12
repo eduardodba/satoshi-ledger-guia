@@ -19,6 +19,14 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.72 · 11/12/2026 — Parser único nos lotes Aave
+
+- BTC, custo e cotação dos lotes usam o parser único.
+- Campos aceitam pt-BR e ponto decimal; valor ambíguo é bloqueado.
+- Prévia por lote mostra BTC, custo e cotação interpretados.
+- Salvar fica bloqueado enquanto houver formato inválido.
+- Nenhum outro cálculo alterado.
+
 ## 3.5.71 · 11/12/2026 — DCA histórico: origem, eixo e tooltip
 
 - Card histórico separa dinheiro novo, caixa e especial uma única vez.
