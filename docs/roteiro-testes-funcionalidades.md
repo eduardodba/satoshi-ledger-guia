@@ -1,6 +1,6 @@
 # Roteiro de testes — Funcionalidades PC e celular
 
-**Versão alvo:** 3.6.5 · **Atualizado em:** 12/12/2026
+**Versão alvo:** 3.6.6 · **Atualizado em:** 12/12/2026
 **Uso:** ambiente de teste, dados fictícios, foco no crítico. Fixtures e registro detalhado em `TESTES.md`, seções 0 e 2 a 10.
 
 ## Preparação
@@ -60,7 +60,7 @@
 - [ ] **Notificações** — testar e-mail/Telegram; desligar ao final.
 - [ ] **Sobre/Novidades** — rodapé = Sobre = versão instalada; Novidades começa na atual.
 - [ ] **Backup/restore** — gerar, restaurar em cópia descartável e conferir valores.
-- [ ] **Meta** — editar e conferir acumulado/faltante.
+- [ ] **Meta** — editar e conferir acumulado/faltante; após compra/venda/Aave, centro/arco/faltante/percentual batem no mesmo instante.
 - [ ] **Ajuste de BTC** — posição, PM e custo coerentes.
 - [ ] **Acesso** — somente dono; link fechado fora da sessão.
 - [ ] **Planilha teste** — abas, menus e cabeçalhos.
