@@ -3191,14 +3191,26 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     if(state.aaveHistoryLoading&&!todos.length){box.innerHTML='<div class="av-hist-empty">Carregando histórico…</div>';return;}
     if(!list.length){box.innerHTML=sel+'<div class="av-hist-empty">Nenhum ciclo encerrado'+(ciclo?' neste período':' ainda')+'. O histórico é gravado quando você liquida um empréstimo.</div>';return;}
     const cur=aaveCur_();
-    const pendingMain=list.filter(function(h){return cur==='BRL'&&((n(h.custoProprio)>0&&!(n(h.custoProprioBrl)>0))||(n(h.valorPago)>0&&!(n(h.valorPagoBrl)>0)))}).length;
-    const fallbackMainWarn=pendingMain?'<div class="form-help tax-warn" style="margin:0 0 8px">⚠ '+pendingMain+' linha(s) com câmbio pendente no servidor. Abra novamente após a PTAX ser gravada; o valor não foi substituído pelo câmbio de hoje.</div>':'';
     const td=(label,value,cls)=>'<td data-label="'+label+'"'+(cls?' class="'+cls+'"':'')+'>'+value+'</td>';
     const moedaMain=cur==='BRL'?'R$':'US$';
     const pend='<span class="tax-warn">Câmbio pendente</span>';
-    const mainMoney=(brlVal,usdVal)=>cur==='BRL'?(n(brlVal)>0?directMoney(n(brlVal),'BRL'):(n(usdVal)===0?directMoney(0,'BRL'):pend)):money(n(usdVal),'USD');
+    const brlCell=(brlVal,usdVal,btcVal)=>{
+      if(cur!=='BRL')return money(n(usdVal),'USD');
+      const b=n(brlVal),u=n(usdVal),btc=n(btcVal);
+      if(b!==0)return directMoney(b,'BRL');
+      if(u===0&&btc===0)return directMoney(0,'BRL');
+      return pend;
+    };
+    const hasPendingBrl=(h)=>cur==='BRL'&&(
+      (n(h.custoProprio)>0&&!(n(h.custoProprioBrl)>0))||
+      (n(h.valorPago)>0&&!(n(h.valorPagoBrl)>0))||
+      ((n(h.equityUsd)>0||n(h.equityBtc)>0)&&!(n(h.equityBrl)>0))||
+      (n(h.lucroUsd)!==0&&!(n(h.lucroBrl)!==0))
+    );
+    const pendingMain=list.filter(hasPendingBrl).length;
+    const fallbackMainWarn=pendingMain?'<div class="form-help tax-warn" style="margin:0 0 8px">⚠ '+pendingMain+' linha(s) com câmbio pendente no servidor. Abra novamente após a PTAX ser gravada; o valor não foi substituído pelo câmbio de hoje.</div>':'';
     const linhas=list.map(function(h){
-      const lucro=h.lucroUsd>=0?'pos':'neg';
+      const lucro=(cur==='BRL'?n(h.lucroBrl):n(h.lucroUsd))>=0?'pos':'neg';
       return '<tr>'+
         td('Tipo',esc(h.tipo||'Total'))+
         td('Liquidado',esc(h.liquidadoEm||''))+
@@ -3206,16 +3218,16 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
         td('Investidor',esc(h.investor||'Principal'))+
         td('BTC próprio',aaveQty_(h.btcProprio,7))+
         td('BTC novo',aaveQty_(h.btcNovo,7))+
-        td('Aporte próprio '+moedaMain,mainMoney(h.custoProprioBrl,h.custoProprio))+
-        td('Principal '+moedaMain,mainMoney(h.principalBrl,h.principal))+
-        td('Juros '+moedaMain,mainMoney(h.jurosBrl,h.juros))+
-        td('Pago '+moedaMain,mainMoney(h.valorPagoBrl,h.valorPago))+
+        td('Aporte próprio '+moedaMain,brlCell(h.custoProprioBrl,h.custoProprio))+
+        td('Principal '+moedaMain,brlCell(h.principalBrl,h.principal))+
+        td('Juros '+moedaMain,brlCell(h.jurosBrl,h.juros))+
+        td('Pago '+moedaMain,brlCell(h.valorPagoBrl,h.valorPago))+
         td('BTC vendido',aaveQty_(h.btcVendido,7))+
-        td('PM retorno '+moedaMain,mainMoney(h.precoMedioBrl,h.precoMedio))+
-        td('Equity final '+moedaMain,mainMoney(h.equityBrl,h.equityUsd))+
-        td('Lucro '+moedaMain,mainMoney(h.lucroBrl,h.lucroUsd),lucro)+
+        td('PM retorno '+moedaMain,brlCell(h.precoMedioBrl,h.precoMedio))+
+        td('Equity final '+moedaMain,brlCell(h.equityBrl,h.equityUsd,h.equityBtc))+
+        td('Lucro '+moedaMain,brlCell(h.lucroBrl,h.lucroUsd),lucro)+
         td('Lucro BTC',aaveQty_(h.lucroBtc,7),lucro)+
-        td('ROI',cur==='BRL'?(n(h.custoProprioBrl)>0?(n(h.lucroBrl)/n(h.custoProprioBrl)*100).toFixed(1).replace('.',',')+'%':pend):(n(h.roi).toFixed(1).replace('.',',')+'%'),lucro)+
+        td('ROI',cur==='BRL'?((n(h.fxCusto)>0&&n(h.fxLiq)>0&&n(h.custoProprioBrl)>0)?((n(h.lucroBrl)/n(h.custoProprioBrl)*100).toFixed(1).replace('.',',')+'%'):pend):(n(h.roi).toFixed(1).replace('.',',')+'%'),lucro)+
       '</tr>';
     }).join('');
     var fiscal = list.filter(function(h){return h.tipo==='Parcial';});
@@ -3247,7 +3259,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
       const fallbackWarn=fallbackCount?'<div class="form-help tax-warn" style="margin:0 0 8px">⚠ '+fallbackCount+' linha(s) com câmbio pendente no servidor. Abra novamente após a PTAX ser gravada; não usamos o câmbio de hoje.</div>':'';
       fiscalHtml='<div style="margin-top:16px"><div class="av-hist-tools"><span><b>Fiscal Aave — parciais</b> · fora do R$ 35 mil comum</span></div>'+fallbackWarn+'<div class="av-hist-wrap"><table class="av-hist"><thead><tr><th>Data</th><th>Investidor</th><th>BTC vendido</th><th>Pago '+moedaFiscal+'</th><th>Custo vendido '+moedaFiscal+'</th><th>Lucro '+moedaFiscal+'</th><th>ROI</th></tr></thead><tbody>'+frows+'</tbody></table></div></div>';
     }
-    box.innerHTML=sel+fallbackMainWarn+'<div class="av-hist-hint">↔ Role para o lado para ver Lucro e ROI</div>'+'<table class="av-hist"><thead><tr><th>Tipo</th><th>Liquidado</th><th>Aberto</th><th>Investidor</th><th>BTC próprio</th><th>BTC novo</th><th>Aporte próprio '+moedaMain+'</th><th>Principal '+moedaMain+'</th><th>Juros '+moedaMain+'</th><th>Pago '+moedaMain+'</th><th>BTC vendido</th><th>PM retorno '+moedaMain+'</th><th>Equity final '+moedaMain+'</th><th>Lucro '+moedaMain+'</th><th>Lucro BTC</th><th>ROI</th></tr></thead><tbody>'+linhas+'</tbody></table>'+fiscalHtml;
+    box.innerHTML=sel+fallbackMainWarn+'<div class="form-help" style="margin:0 0 8px">Lucro R$ = equity final R$ + pago R$ − custo próprio R$. Cada parcela usa o câmbio gravado do evento; por isso o sinal em R$ pode diferir do US$.</div>'+'<div class="av-hist-hint">↔ Role para o lado para ver Lucro e ROI</div>'+'<table class="av-hist"><thead><tr><th>Tipo</th><th>Liquidado</th><th>Aberto</th><th>Investidor</th><th>BTC próprio</th><th>BTC novo</th><th>Aporte próprio '+moedaMain+'</th><th>Principal '+moedaMain+'</th><th>Juros '+moedaMain+'</th><th>Pago '+moedaMain+'</th><th>BTC vendido</th><th>PM retorno '+moedaMain+'</th><th>Equity final '+moedaMain+'</th><th>Lucro '+moedaMain+'</th><th>Lucro BTC</th><th>ROI</th></tr></thead><tbody>'+linhas+'</tbody></table>'+fiscalHtml;
   }
 
   function openAavePayModal(){

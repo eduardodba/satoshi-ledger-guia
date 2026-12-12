@@ -19,6 +19,15 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.80 · 11/12/2026 — Histórico Aave BRL coerente
+
+- Linha sem câmbio mostra Câmbio pendente em Pago, Equity, Lucro e ROI juntos.
+- ROI BRL só com custo e lucro BRL gravados; nunca -100% falso.
+- Equity BRL converte equity BTC/US$ pelo câmbio da liquidação.
+- Pago BRL só é zero se Pago US$ for zero.
+- Fórmula do lucro R$ explicada no modal; sinal pode diferir do US$.
+- Nenhum outro cálculo alterado.
+
 ## 3.5.79 · 11/12/2026 — Custo fiscal exato da compra
 
 - Compra fiscal usa o valor gravado (`amountUsd`), sem reconverter por câmbio.

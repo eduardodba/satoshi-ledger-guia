@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '3.5.79',
+  VERSION: '3.5.80',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -3054,7 +3054,9 @@ function backfillAaveHistoryBrl_(rows) {
     if (fxL > 0) {
       h.jurosBrl = h.juros * fxL;
       h.valorPagoBrl = h.valorPago * fxL;
-      h.equityBrl = h.equityUsd * fxL;
+      // Equity em US$ pode estar zerada em linha antiga mesmo com equity BTC > 0.
+      var equityUsdCalc = h.equityUsd > 0 ? h.equityUsd : (h.equityBtc > 0 && h.precoLiquidacao > 0 ? h.equityBtc * h.precoLiquidacao : 0);
+      h.equityBrl = equityUsdCalc * fxL;
       h.fxLiq = fxL;
     }
     if (h.custoProprioBrl > 0 || h.equityBrl > 0 || h.valorPagoBrl > 0) {
