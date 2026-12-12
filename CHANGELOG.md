@@ -19,6 +19,13 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.6.8 · 12/12/2026 — Edição fecha na primeira tentativa
+
+- Edição de movimentação não espera rebuild de históricos/IRPF no mesmo request.
+- Lock curto de 5s com erro claro; nada gravado se ocupado.
+- Modal fecha e valor novo aparece na primeira tentativa.
+- Nenhum outro cálculo alterado.
+
 ## 3.6.7 · 12/12/2026 — Aave: custo existente e próprio
 
 - Lote de saldo existente sem custo deriva custo = BTC × PM.

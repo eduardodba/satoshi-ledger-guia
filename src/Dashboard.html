@@ -5483,6 +5483,9 @@ function filterTradeRange(rows){
   // Só entra aqui o que muda o USO: recurso novo, funcionalidade, regra de
   // cálculo. Ajuste de cor, botão, espaçamento e afins fica no CHANGELOG.
   const NOVIDADES=[
+    {v:'3.6.8',d:'12/12',t:'Edição fecha na primeira tentativa',b:[
+      'Editar movimentação responde sem esperar rebuild pesado.',
+      'Modal e valor novo aparecem na primeira tentativa; lock curto com erro claro.']},
     {v:'3.6.7',d:'12/12',t:'Aave: custo do saldo existente e próprio',b:[
       'Lote de saldo existente autopreenche custo = BTC × PM.',
       'Histórico separa aporte próprio (supply) de saldo novo.']},

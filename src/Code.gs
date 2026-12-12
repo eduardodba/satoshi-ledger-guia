@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '3.6.7',
+  VERSION: '3.6.8',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -5372,7 +5372,7 @@ function saveContribution_(payload, rowNumber) {
   payload = normalizeLegacyPayload_(payload);
   validateContributionPayload_(payload);
   var lock = LockService.getScriptLock();
-  lock.waitLock(30000);
+  if (!lock.tryLock(5000)) throw new Error('O ledger está ocupado no momento. Nada foi gravado; tente novamente em instantes.');
   var requestId = String(payload.requestId || '').slice(0, 100);
   var requestHash = JSON.stringify({row:payload.row||'',date:payload.date||'',type:payload.type||'',currency:payload.currency||'',price:payload.price||'',amount:payload.amount||'',investor:payload.investor||'',origin:payload.origin||'',special:!!payload.special,irpf:!!payload.irpf,fx:payload.fx||'',fxSource:String(payload.fxSource||''),fxManual:payload.fxManual===true});
   var reqCache = CacheService.getScriptCache();
@@ -5600,8 +5600,18 @@ function saveContribution_(payload, rowNumber) {
 
     var fromIso = String(payload.date || '').slice(0, 10);
     if (oldItem && oldItem.date && oldItem.date < fromIso) fromIso = oldItem.date;
-    rebuildHistoriesFrom_(ss, fromIso);
-    if (irpfAntes || irpfTemDados_()) rebuildIrpfSheet_(ss);
+    if (rowNumber && !retryNovo) {
+      // Edição: responde na hora. O rebuild completo (históricos + IRPF) pode
+      // levar dezenas de segundos e era o que mantinha o modal antigo na tela.
+      try {
+        var propsEdit = PropertiesService.getScriptProperties();
+        propsEdit.setProperty('HISTORY_DIRTY', '1');
+        propsEdit.setProperty('IRPF_SHEET_DIRTY', '1');
+      } catch (eDirtyEdit) {}
+    } else {
+      rebuildHistoriesFrom_(ss, fromIso);
+      if (irpfAntes || irpfTemDados_()) rebuildIrpfSheet_(ss);
+    }
 
     // Aviso opcional no Telegram (só em movimentação nova, não em edição).
     if (!rowNumber || retryNovo) {
