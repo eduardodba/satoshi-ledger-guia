@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="images/logo-satoshi-ledger-dark.png">
+    <img src="images/logo-satoshi-ledger-light.png" alt="Satoshi Ledger" width="380">
+  </picture>
+</p>
+
 # Satoshi Ledger — controle de carteira de Bitcoin no Google Sheets
 
 Um **dashboard completo de carteira de Bitcoin** que roda 100% dentro do Google:

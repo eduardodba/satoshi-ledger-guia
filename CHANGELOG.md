@@ -19,6 +19,13 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.60 · 11/12/2026 — Logo no carregamento e no GitHub
+
+- Tela "Sincronizando ledger" agora usa o novo logo.
+- README dos dois repositórios ganhou o logo no topo.
+- Imagem de social preview preparada em `images/social-preview.png`.
+- Nenhum cálculo alterado.
+
 ## 3.5.59 · 11/12/2026 — Novo logo
 
 - Logo do topo trocado pelo wordmark da opção 2.
