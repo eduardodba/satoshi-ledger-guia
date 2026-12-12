@@ -1,6 +1,6 @@
 # Roteiro de testes — Funcionalidades PC e celular
 
-**Versão alvo:** 3.6.1 · **Atualizado em:** 12/12/2026
+**Versão alvo:** 3.6.2 · **Atualizado em:** 12/12/2026
 **Uso:** ambiente de teste, dados fictícios, foco no crítico. Fixtures e registro detalhado em `TESTES.md`, seções 0 e 2 a 10.
 
 ## Preparação
@@ -19,7 +19,7 @@
 - [ ] **Câmbio manual** — valor digitado prevalece.
 - [ ] **Editar/excluir** — restaurar valores exatos; exclusão com confirmação e progresso.
 - [ ] **Duplo clique/retry** — não duplicar compra, venda, edição ou exclusão.
-- [ ] **Multiusuários** — investidores separados; filtro Todos = soma.
+- [ ] **Multiusuários** — investidores separados; venda usa o custo do próprio investidor; filtro Todos = soma; excluir compra/venda restaura o realizado exato.
 - [ ] **Ajustes** — BTC e caixa sem alterar o que não deve.
 
 ## Filtros e moedas
