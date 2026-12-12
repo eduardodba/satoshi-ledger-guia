@@ -1,0 +1,72 @@
+# Roteiro de testes — Funcionalidades PC e celular
+
+**Versão alvo:** 3.6.0 · **Atualizado em:** 12/12/2026
+**Uso:** ambiente de teste, dados fictícios, foco no crítico. Fixtures e registro detalhado em `TESTES.md`, seções 0 e 2 a 10.
+
+## Preparação
+- [ ] Versão instalada = versão publicada; anotar commit, navegador, largura, tema e fixture.
+- [ ] Ambiente de teste confirmado; nenhum dado real.
+- [ ] Baseline (posição, custo, PM, caixa, patrimônio, meta, DCA, Aave, fiscal) registrado.
+
+## Movimentações
+- [ ] **Compra USD** — registrar e conferir posição, PM, aportado, capital, caixa e grid.
+- [ ] **Venda USD** — conferir caixa, realizado, posição e custo removido.
+- [ ] **Compra BRL** — converter pelo câmbio gravado; conferir grid BRL.
+- [ ] **Venda BRL** — receita, lucro, caixa e isenção pelo câmbio da data.
+- [ ] **Venda acima do saldo** — bloquear com erro claro; nada gravar.
+- [ ] **Valores inválidos** — BTC a US$ 1, zero, negativo, texto, vírgula/ponto; bloquear ou corrigir sem gravar errado.
+- [ ] **Retroativa** — data passada sem usar câmbio de hoje; histórico recalculado.
+- [ ] **Câmbio manual** — valor digitado prevalece.
+- [ ] **Editar/excluir** — restaurar valores exatos; exclusão com confirmação e progresso.
+- [ ] **Duplo clique/retry** — não duplicar compra, venda, edição ou exclusão.
+- [ ] **Multiusuários** — investidores separados; filtro Todos = soma.
+- [ ] **Ajustes** — BTC e caixa sem alterar o que não deve.
+
+## Filtros e moedas
+- [ ] **Filtro de investidor** — todas as seções ao mesmo tempo.
+- [ ] **Filtro de período** — 7D/30D/6M/1A/Tudo.
+- [ ] **Personalizado no topo** — escolher intervalo; cards, gráficos e grids coerentes.
+- [ ] **Personalizado nas movimentações** — abre o mesmo modal e filtra só o grid; datas corretas.
+- [ ] **Personalizado no gráfico em tela cheia** — modal acima do gráfico; Aplicar visível; refiltra sem fechar.
+- [ ] **Moeda USD/BRL** — cabeçalho e valores convertidos em todas as seções; linha sem câmbio mostra “—”.
+- [ ] **Datas** — conferir DD/MM/AAAA nos textos, grids, modal e Histórico; datas nativas não podem induzir 12/01 para 1º/dez.
+
+## Patrimônio, DCA e fiscal
+- [ ] **Patrimônio × custo** — último ponto do gráfico = patrimônio do card (posição + caixa) e custo = capital alocado; com e sem Aave ativo.
+- [ ] **Meu DCA atual** — janela, semanas, aporte, caixa especial.
+- [ ] **DCA histórico** — ciclo anterior sem misturar dados atuais; valor/percentual usam o spot atual da tela; gráfico usa o preço histórico do período.
+- [ ] **DCA compra/venda/especial** — alvos, progresso e caixa.
+- [ ] **Fiscal — compra** — compra fiscal entra só no caderno; custo = preço × quantidade, sem reconversão.
+- [ ] **Fiscal — exclusão** — primeira tentativa conclui; timeout de 20s/erro claro se necessário; retry não duplica.
+- [ ] **Fiscal — prévia/limpar** — prévia atualiza e limpar não deixa valor velho.
+- [ ] **Fiscal — BRL/Aave** — valores gravados; sem câmbio mostra “Câmbio pendente”, nunca zero/travessão silencioso.
+
+## Aave
+- [ ] **Cadastro** — saldo novo e saldo existente; pares de supply; dívida/health/LTV coerentes.
+- [ ] **Parcial** — ciclo continua aberto; linha Parcial tem selo “parcial”; não apresentar como ROI final.
+- [ ] **Total** — ciclo encerra; linha Total com lucro/ROI do ciclo inteiro; sem duplicar parciais.
+- [ ] **Restaurar colateral** — primeira tentativa conclui ou erro em até 20s com botão “Tentar novamente”; nada duplica/apaga a mais.
+- [ ] **Histórico Aave** — abre no topo; ROI inteiro/sticky; Parcial identificada; filtro de ciclo.
+- [ ] **Histórico BRL** — linhas com câmbio mostram valores R$; sem câmbio mostram pendente; ROI coerente.
+
+## Outros
+- [ ] **Caixa** — editar saldo e voltar exato.
+- [ ] **Caixa especial** — reservar/liberar sem perder valor.
+- [ ] **Muitos aportes/vendas** — cards, gráficos, fiscal e mensal batem.
+- [ ] **Gráficos** — patrimônio, preço, DCA e mensal coerentes com posição/custo.
+- [ ] **Privacidade** — valores sensíveis borrados; tooltips também.
+- [ ] **Temas** — claro/escuro legíveis em cards, grids, gráficos e modais.
+- [ ] **Notificações** — testar e-mail/Telegram; desligar ao final.
+- [ ] **Sobre/Novidades** — rodapé = Sobre = versão instalada; Novidades começa na atual.
+- [ ] **Backup/restore** — gerar, restaurar em cópia descartável e conferir valores.
+- [ ] **Meta** — editar e conferir acumulado/faltante.
+- [ ] **Ajuste de BTC** — posição, PM e custo coerentes.
+- [ ] **Acesso** — somente dono; link fechado fora da sessão.
+- [ ] **Planilha teste** — abas, menus e cabeçalhos.
+
+## Critério de fechamento
+- [ ] Nenhum P0/P1 aberto sem descrição clara.
+- [ ] Cálculos críticos conferidos por cálculo manual.
+- [ ] Retry/timeout sem duplicar nem apagar a mais.
+- [ ] Dados fictícios restaurados, link fechado e notificações de teste desligadas.
+- [ ] Nenhuma imagem/print com dado real no GitHub.

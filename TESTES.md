@@ -1,9 +1,14 @@
 # Roteiro de testes completo — Satoshi Ledger
 
-**Atualizado em:** 11/12/2026
-**Fonte localizada:** `TESTES.md` na raiz do repositório https://github.com/eduardodba/satoshi-ledger-guia (cópia local conferida em `~/workspace/satoshi-ledger-video/repo-latest-check/TESTES.md`, 1.377 linhas, versão alvo registrada 3.4.1) e baterias em `~/workspace/satoshi-ledger-video/`.
+**Atualizado em:** 12/12/2026
+**Versão alvo:** 3.6.0
+**Fonte:** `TESTES.md` e `docs/roteiro-testes-*.md` do repositório https://github.com/eduardodba/satoshi-ledger-guia.
 **Uso:** roteiro de execução em ambiente de teste, somente com dados fictícios. Este arquivo é o roteiro; ele não afirma que os testes foram executados.
 **Foco:** problemas de lógica — valor errado ou duplicado, validação faltando, resultado seriamente errado, filtro quebrado — e layout quebrado/invasão de campo no PC e no celular. Miudeza e performance só entram quando travarem o uso ou distorcerem resultado.
+
+**Roteiros rápidos (PC e celular):**
+- [Design/Layout](docs/roteiro-testes-design.md) — header, cards, DCA, gráficos, grids, histórico, modais, temas e celular.
+- [Funcionalidades](docs/roteiro-testes-funcionalidades.md) — movimentações, filtros, personalizado, DCA, fiscal, Aave, backup e acesso.
 
 > **Exclusões expressas deste roteiro**
 > - **Não validar o conteúdo do backup** (não abrir/conferir o interior do zip). Backup entra só como existência de pasta/arquivo, data, retenção e falha não mascarada como sucesso.
@@ -84,6 +89,26 @@ Evidência (print/vídeo da tela de teste):
 1. **Arquivo só de problemas** para ajuste: somente o que foi testado, como foi testado e o problema encontrado (críticos e de layout). Nada do que passou.
 2. **Roteiro/documento de testes atualizado** com todos os testes, novos e antigos, e o resultado de cada um.
 3. Se restar problema crítico, dizer isso de forma clara e direta, um item por vez, sem enterrar o crítico no meio de miudezas.
+
+### 0.6 Regressões específicas da v3.6.0
+
+Executar também a matriz rápida de `docs/roteiro-testes-design.md` e `docs/roteiro-testes-funcionalidades.md`.
+
+| ID | Pri. | Cenário | Passos | Esperado |
+|---|---|---|---|---|
+| R-3.6.0-01 | P1 | Header não cobre seção | Rolar para baixo e para cima; usar o menu; abrir Meu DCA | Header recolhe ao descer e volta ao subir; título/valores não ficam sob ele; margem de 110px nas seções |
+| R-3.6.0-02 | P1 | Capital alocado completo | Card com valor USD e BRL, inclusive valor grande | Rótulo/valor sem “…” e sem corte |
+| R-3.6.0-03 | P1 | DCA sem texto grudado | Recarregar e abrir ciclo atual/anterior | Rótulo, valor e percentual em colunas separadas, com espaço |
+| R-3.6.0-04 | P1 | Gráfico de 1 dia | Personalizado com a mesma data inicial/final | Patrimônio e custo desenham o ponto do dia |
+| R-3.6.0-05 | P1 | Datas DD/MM/AAAA | Conferir cards, grids, DCA, Aave e datas nativas | Textos em DD/MM/AAAA; 1º/dez nunca vira 12/01 |
+| R-3.6.0-06 | P1 | Excluir no tema claro | Confirmar exclusão de movimentação | Botão com contraste, “Excluindo…” e reabilitado ao final |
+| R-3.6.0-07 | P1 | Histórico Aave no topo | Abrir, rolar até o fiscal, fechar e reabrir | Abre no topo; ROI inteiro/sticky à direita |
+| R-3.6.0-08 | P1 | Personalizado no fullscreen | Gráfico em tela cheia → Personalizado | Modal acima do gráfico; Aplicar visível; refiltra sem fechar |
+| R-3.6.0-09 | P0 | Patrimônio × custo = cards | Comparar último ponto do gráfico com hero e Capital alocado, com e sem Aave | Patrimônio = posição + caixa; custo = capital alocado; sem linha interna Aave duplicando |
+| R-3.6.0-10 | P0 | DCA no spot da tela | Ciclo 2024 e 2028; conferir valor e percentual | Valor = BTC × spot atual; percentual = spot/PM − 1 |
+| R-3.6.0-11 | P0 | Parcial não é fechamento | Liquidar 50% e abrir Histórico Aave | Linha Parcial com selo “parcial”; ciclo aberto; total só na linha Total |
+| R-3.6.0-12 | P1 | Rodapé/Sobre/Novidades | Abrir Sobre e Novidades; conferir rodapé | Rodapé = Sobre = versão instalada; Novidades começa na atual |
+| R-3.6.0-13 | P0 | Restaurar/excluir primeira tentativa | Restaurar colateral e excluir compra fiscal sem recarregar | Primeira tentativa conclui; se demorar, erro em 20s, botão livre e retry idempotente |
 
 ---
 
