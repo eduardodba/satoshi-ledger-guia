@@ -19,6 +19,14 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.82 · 11/12/2026 — Pendente coerente e custo fiscal antigo
+
+- Linha sem FX mostra Câmbio pendente em equity, pago, lucro e ROI (nunca R$ 0 falso).
+- Lucro/ROI BRL só com pago/equity e custo gravados.
+- Compra fiscal antiga sem `costUsd` usa `preço × quantidade`, não o valor R$ reconvertido.
+- Custo de US$ 50 sobe US$ 50 exatos mesmo em registro antigo.
+- Nenhum outro cálculo alterado.
+
 ## 3.5.81 · 11/12/2026 — Custo da compra fiscal gravado
 
 - Compra fiscal grava `costUsd` junto com o valor e o câmbio.

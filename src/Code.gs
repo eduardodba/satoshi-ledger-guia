@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '3.5.81',
+  VERSION: '3.5.82',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -3059,8 +3059,10 @@ function backfillAaveHistoryBrl_(rows) {
       h.equityBrl = equityUsdCalc * fxL;
       h.fxLiq = fxL;
     }
-    if (h.custoProprioBrl > 0 || h.equityBrl > 0 || h.valorPagoBrl > 0) {
+    if ((h.equityUsd > 0 || h.equityBtc > 0 || h.valorPago > 0) && h.custoProprioBrl > 0) {
       h.lucroBrl = (h.equityBrl || 0) + (h.valorPagoBrl || 0) - (h.custoProprioBrl || 0);
+    } else {
+      h.lucroBrl = 0;
     }
     var after = [h.custoSoldBrl, h.valorPagoBrl, h.custoTotalBrl, h.custoProprioBrl, h.custoNovoBrl, h.principalBrl, h.jurosBrl, h.equityBrl, h.lucroBrl, h.precoMedioBrl, h.fxCusto, h.fxLiq].join('|');
     if (after !== before) changed.push(h);
@@ -6207,7 +6209,7 @@ function rebuildIrpfSheet_(ss) {
     var preco = cleanNumber_(x.priceUsd);
     var qtd = cleanNumber_(x.quantity);
     var fxLinha = cleanNumber_(x.fx) > 0 ? cleanNumber_(x.fx) : fxAtual;
-    var valorExtra = cleanNumber_(x.amountUsd) > 0 ? cleanNumber_(x.amountUsd) : preco * qtd;
+    var valorExtra = cleanNumber_(x.costUsd) > 0 ? cleanNumber_(x.costUsd) : (preco > 0 && qtd > 0 ? preco * qtd : cleanNumber_(x.amountUsd));
     linhas.push([
       x.date, 'BTC', valorExtra, preco, preco * fxLinha, qtd,
       x.investor || 'Fiscal', 'Fiscal', fxLinha
