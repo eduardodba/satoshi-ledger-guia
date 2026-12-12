@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '3.5.86',
+  VERSION: '3.5.87',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -6396,11 +6396,15 @@ function saveIrpfExtra_(payload) {
 /** Remove uma compra do caderno fiscal (não toca no ledger). */
 function removeIrpfExtra(id) {
   exigirDonoWeb_();
-  var alvo = String(id || '');
-  var lista = lerIrpfExtra_().filter(function (x) { return String(x.id) !== alvo; });
-  salvarIrpfExtra_(lista);
-  rebuildIrpfSheet_();
-  return { success: true, message: 'Compra fiscal removida.', irpfExtra: lista };
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(15000)) throw new Error('Caderno fiscal ocupado no momento. Tente novamente em instantes; nada foi apagado.');
+  try {
+    var alvo = String(id || '');
+    var lista = lerIrpfExtra_().filter(function (x) { return String(x.id) !== alvo; });
+    salvarIrpfExtra_(lista);
+    rebuildIrpfSheet_();
+    return { success: true, message: 'Compra fiscal removida.', irpfExtra: lista };
+  } finally { try { lock.releaseLock(); } catch (e) {} }
 }
 
 /** Oculta (ou mostra) uma compra apenas na visão fiscal. */

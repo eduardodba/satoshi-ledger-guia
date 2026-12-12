@@ -19,6 +19,15 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.87 · 11/12/2026 — Bateria: layout, grid BRL, subtexto e exclusão
+
+- Seções com margem para o header fixo; histórico com ROI/padding.
+- Bases de custo viram legenda em grade, sem sobrepor Spot/PM.
+- Grid de movimentações converte pelo câmbio gravado da linha e mostra cabeçalho R$.
+- Subtexto "investi" usa o mesmo capital alocado do KPI.
+- Exclusão fiscal: timeout de 20s com erro claro, botão reabilitado, retry idempotente e lock no servidor.
+- Nenhum cálculo de posição/PM alterado.
+
 ## 3.5.86 · 11/12/2026 — Custo fiscal por ordem de lançamento
 
 - Custo remanescente usa a ordem em que as linhas foram lançadas.
