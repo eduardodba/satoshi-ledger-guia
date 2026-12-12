@@ -19,6 +19,12 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.6.6 · 12/12/2026 — Meta sincronizada
+
+- Centro, arco, faltante e percentual da meta no valor final imediatamente.
+- Fim da contagem de 2,4s que deixava o centro menor que o faltante.
+- Nenhum outro cálculo alterado.
+
 ## 3.6.5 · 12/12/2026 — DCA filtrado e bases
 
 - DCA filtrado mostra o aporte do investidor mesmo com um único aporte.

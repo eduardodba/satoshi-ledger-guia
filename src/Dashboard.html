@@ -1982,21 +1982,14 @@
     const len=fill.getTotalLength?fill.getTotalLength():251.33;
     fill.style.setProperty('--gauge-len',len);
     const target=Math.max(0,Math.min(1,pct/100));
-    const reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion:reduce)').matches;
     if(_goalRaf){cancelAnimationFrame(_goalRaf);_goalRaf=null}
-    // Só anima do zero quando a quantidade de BTC muda (1ª carga / nova movimentação).
-    // Re-renders de UI (moeda, período, tema) apenas ajustam o arco sem reanimar.
-    const animate=!reduce&&_goalLastQty!==qty;
     _goalLastQty=qty;
-    if(!animate){fill.style.transition='none';fill.style.strokeDashoffset=len*(1-target);curEl.textContent=fmtBtc(qty);void fill.getBoundingClientRect();fill.style.transition='';return}
-    fill.style.transition='';
-    fill.style.strokeDashoffset=len;                 // começa vazio
-    void fill.getBoundingClientRect();               // reflow p/ disparar a transição do zero
-    requestAnimationFrame(()=>{fill.style.strokeDashoffset=len*(1-target)});
-    // conta o número central de 0 até qty em sincronia com o arco
-    const dur=2400,t0=performance.now();
-    const tick=now=>{const k=Math.min(1,(now-t0)/dur),e=1-Math.pow(1-k,3);curEl.textContent=fmtBtc(qty*e);if(k<1){_goalRaf=requestAnimationFrame(tick)}else{curEl.textContent=fmtBtc(qty);_goalRaf=null}};
-    _goalRaf=requestAnimationFrame(tick);
+    // Centro, arco, faltante e percentual sempre no valor final. A animação
+    // antiga contava de 0 até qty em 2,4s e deixava o centro menor que o
+    // "faltam" durante a ação.
+    fill.style.transition='none';
+    fill.style.strokeDashoffset=len*(1-target);
+    if(curEl)curEl.textContent=fmtBtc(qty);
   }
 
 
@@ -5464,6 +5457,9 @@ function filterTradeRange(rows){
   // Só entra aqui o que muda o USO: recurso novo, funcionalidade, regra de
   // cálculo. Ajuste de cor, botão, espaçamento e afins fica no CHANGELOG.
   const NOVIDADES=[
+    {v:'3.6.6',d:'12/12',t:'Meta sincronizada com o valor final',b:[
+      'Centro, arco, faltante e percentual mostram o valor final na hora.',
+      'Sem contagem atrasada após compra, venda ou Aave.']},
     {v:'3.6.5',d:'12/12',t:'DCA filtrado aparece e semana conta',b:[
       'Um aporte do investidor já mostra o DCA filtrado.',
       'Semana inicial com aporte aparece como 1, não 0.',
