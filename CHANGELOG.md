@@ -19,6 +19,14 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.57 · 11/12/2026 — Card do DCA compacto
+
+- Linha longa do "Aporte sugerido" não invade mais o gráfico.
+- Sem valor a aportar, a linha "≈ 0 BTC · caixa R$ 0" não aparece.
+- Quando aparece, fica em linha própria com corte por reticências.
+- Card do DCA mais compacto: coluna 440px, linhas de 36px, hero 34px e menos padding.
+- Nenhum cálculo alterado.
+
 ## 3.5.56 · 11/12/2026 — Medidor fiscal volta ao mês atual
 
 - Alerta e medidor de vendas do topo usam o mês atual.
