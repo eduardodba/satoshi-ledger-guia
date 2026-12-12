@@ -19,6 +19,14 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.66 · 11/12/2026 — Aave BRL preenchido e tabela principal
+
+- Histórico Aave principal alterna para R$ em modo BRL, com colunas R$.
+- Valores BRL calculados pelo câmbio histórico de cada evento.
+- Fiscal Aave parcial preenche Pago/Custo/Lucro R$ (inclusive linhas antigas).
+- Compra fiscal retroativa mantém US$ 50 de custo e câmbio 5,6903.
+- Nenhum outro cálculo alterado.
+
 ## 3.5.65 · 11/12/2026 — Câmbio histórico fiscal/Aave
 
 - Histórico Aave principal volta a exibir US$ com cabeçalho US$.
