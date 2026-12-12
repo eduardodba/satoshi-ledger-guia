@@ -19,6 +19,13 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.59 · 11/12/2026 — Novo logo
+
+- Logo do topo trocado pelo wordmark da opção 2.
+- Variante branca no tema escuro e preta no tema claro.
+- Ícone do site (favicon) trocado pelo S da mesma identidade.
+- Nenhum cálculo alterado.
+
 ## 3.5.58 · 11/12/2026 — Card do DCA ainda menor
 
 - Botão "Ver aportes do ciclo" removido do card.
