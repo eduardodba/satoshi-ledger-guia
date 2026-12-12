@@ -19,6 +19,14 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.78 · 11/12/2026 — Capital alocado sobe o valor exato da compra
+
+- Capital alocado usa compras menos o custo das vendas já lançadas.
+- Compra retroativa de US$ 600 sobe exatamente US$ 600.
+- Editar valor acompanha a diferença; excluir restaura.
+- PM/custo da posição e realizado continuam como estavam.
+- Nenhum outro cálculo alterado.
+
 ## 3.5.77 · 11/12/2026 — Aave BRL gravado e coerente
 
 - Backfill usa o câmbio do Diário mais próximo, ledger e PTAX; salva na planilha.
