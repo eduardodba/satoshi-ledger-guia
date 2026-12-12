@@ -1315,7 +1315,7 @@
               <div class="hero-value-wrap"><span class="hero-accent"></span><div class="hero-value private" id="heroValue">—</div></div>
               <div class="hero-seal" id="heroSeal"><span class="hero-seal-arrow" id="heroSealArrow">▲</span><span class="hero-seal-pct private" id="heroPnlPct">—</span><span class="hero-seal-label">Sobre o investido</span></div>
             </div>
-            <div class="hero-btc"><span class="private" id="heroBtc">— BTC</span><button type="button" class="btc-edit" onclick="openCoinModal()" title="Ajustar quantidade de BTC" aria-label="Ajustar quantidade de BTC">✎</button> · <span id="heroInvestor">Todos os investidores</span></div>
+            <div class="hero-btc"><span class="private" id="heroBtc">— BTC</span><button type="button" class="btc-edit" onclick="openCoinModal()" title="Ajustar quantidade de BTC" aria-label="Ajustar quantidade de BTC">✎</button></div>
             <div class="hero-metrics" id="heroMetrics"></div>
             <div class="hero-spark"><canvas id="heroSpark"></canvas></div>
           </div>
@@ -3474,7 +3474,6 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     const totalWealthUsd=p.value+(caixaGlobal?0:cashUsdHero);
     $('heroValue').textContent=state.currency==='BTC'?p.qty.toFixed(8)+' BTC':money(totalWealthUsd);
     $('heroBtc').textContent=p.qty.toFixed(8)+' BTC';
-    $('heroInvestor').textContent=state.investor==='all'?'Todos os investidores':state.investor;
     if($('goalScope'))$('goalScope').textContent=state.investor==='all'?'':'(meta de '+state.investor+')';
     // Selo de variação (percentual sobre o capital líquido investido).
     $('heroSeal').className='hero-seal'+(up?'':' down');
@@ -3488,10 +3487,12 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     // usando o mês da data da venda no formulário.
     const taxMonth=todayIso().slice(0,7);
     const tax=calcSalesTax(taxMonth);
+    const helpAportado='Aportado = soma de todas as compras em US$, pelo valor gravado em cada movimentação. Compras em BRL entram pelo US$ gravado na compra. Não desconta vendas e não inclui ajustes de BTC nem o caixa.';
+    const helpResultado='Resultado não realizado = valor de mercado dos BTC − custo contábil da posição.\n\nValor de mercado = quantidade de BTC × cotação atual.\nCusto contábil = custo que sobrou após compras e vendas (preço médio × quantidade).\n\nNão inclui lucro já realizado em vendas; esse fica no P&L realizado.';
+    const helpBtn=(tip)=>'<span class="av-q" data-tip="'+esc(tip)+'" onclick="aaveTip(event,this)" role="button" tabindex="0" aria-label="Como este valor é calculado">?</span>';
     const metrics=[
-      {label:'Aportado',value:money(p.gross),cls:''},
-      {label:'Resultado',value:(up?'+':'-')+money(Math.abs(p.unreal)),cls:up?'positive':'negative',
-        sub:'investi '+money(p.capitalAlocado)+' · tenho '+money(p.value)},
+      {label:'Aportado',value:money(p.gross),cls:'',action:helpBtn(helpAportado)},
+      {label:'Resultado',value:(up?'+':'-')+money(Math.abs(p.unreal)),cls:up?'positive':'negative',action:helpBtn(helpResultado)},
       {label:'Preço médio',value:p.avg?money(p.avg,quoteCurrency):'—',cls:''},
       {label:caixaGlobal?'Caixa global':'Caixa',value:money(cashUsd,state.currency),cls:cashUsd<-1e-6?'negative':'',action:caixaGlobal?'':`<button class="hm-gear" onclick="openCashModal()" title="Editar caixa" aria-label="Editar caixa">${editSvg}</button>`}
     ];

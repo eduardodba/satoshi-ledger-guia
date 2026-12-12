@@ -19,6 +19,13 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.90 · 12/12/2026 — Ajuda em Aportado e Resultado
+
+- Remove "Todos os investidores" ao lado da quantidade de BTC.
+- Remove o subtexto "investi ... · tenho ...".
+- Adiciona "?" em Aportado e Resultado, com a memória de cálculo no mesmo modelo do BTC na operação.
+- Nenhum cálculo alterado.
+
 ## 3.5.89 · 12/12/2026 — Bases de custo de volta ao layout anterior
 
 - Remove a legenda em pílulas e volta aos rótulos presos aos pontos.
