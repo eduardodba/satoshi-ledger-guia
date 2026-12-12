@@ -19,6 +19,13 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.62 · 11/12/2026 — Câmbio manual não é mais sobrescrito
+
+- Câmbio digitado manualmente vence a busca automática da PTAX.
+- Resposta automática atrasada não sobrescreve mais o valor digitado.
+- Compra de R$ 3.000,00 com câmbio 5,00 grava US$ 600,00.
+- Nenhum outro cálculo alterado.
+
 ## 3.5.61 · 11/12/2026 — Ajustes de topo, loading e DCA
 
 - Versão saiu do topo e foi para o Sobre.

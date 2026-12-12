@@ -4861,7 +4861,8 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     updateEstimate();
     try{
       const res=await gas('getFxForDate',date);
-      if(el.dataset.fxDate!==date)return;
+      // Digitou manualmente depois da busca começar? O valor do usuário vence.
+      if(el.dataset.fxDate!==date||el.dataset.manual==='1'||el.dataset.source==='manual')return;
       if(res&&res.ok&&n(res.fx)>0){
         el.value=n(res.fx).toFixed(4);el.dataset.source='date';
         setTradeFxHint('Câmbio da data (PTAX) aplicado: R$ '+n(res.fx).toFixed(4).replace('.',','),'tax-ok');
@@ -4870,7 +4871,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
         setTradeFxHint('Câmbio da data indisponível. Informe manualmente para salvar.','tax-warn');
       }
     }catch(e){
-      if(el.dataset.fxDate!==date)return;
+      if(el.dataset.fxDate!==date||el.dataset.manual==='1'||el.dataset.source==='manual')return;
       el.dataset.source='missing';
       setTradeFxHint('Câmbio da data indisponível. Informe manualmente para salvar.','tax-warn');
     }
