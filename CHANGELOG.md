@@ -19,6 +19,12 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.6.1 · 12/12/2026 — DCA histórico alinhado ao card
+
+- Gráfico e legenda do ciclo usam BTC do ciclo × spot atual.
+- Origem caixa especial zero é omitida no ciclo encerrado; botão especial não aparece no histórico.
+- Nenhum outro cálculo alterado.
+
 ## 3.6.0 · 12/12/2026 — Layout PC: header, cards, DCA, gráfico e exclusão
 
 - Header recolhe ao rolar e mantém margem de 110px nas seções.

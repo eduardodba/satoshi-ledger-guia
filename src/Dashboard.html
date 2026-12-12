@@ -4003,11 +4003,10 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     const spotRef=n(state.data.market&&state.data.market.btcUsd);
     const premioPm=pmCiclo>0&&spotRef>0?(spotRef/pmCiclo-1)*100:null;
 
-    // variação aportado × valor (último ponto da série)
-    const serie=(state.view&&state.view.dca&&state.view.dca.series)||[];
+    // Legenda = mesma base do card (valor de hoje), não o fechamento histórico.
     let deltaTxt='',deltaPos=true;
-    if(serie.length){
-      const ult=serie[serie.length-1],inv=n(ult.invested),val=n(ult.value);
+    {
+      const inv=n(dcaV&&dcaV.investedUsd),val=n(dcaV&&dcaV.currentValueUsd);
       if(inv>0){
         const d=val-inv,p=(d/inv)*100;
         deltaPos=d>=0;
@@ -4024,6 +4023,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     const resVal=inteiro(Math.abs(resultadoCiclo));
     const deltaPill=deltaCiclo===null?'':`<div class="dca-summary-pill ${deltaCiclo>=0?'pos':'neg'}"><b>${deltaCiclo>=0?'+':''}${deltaCiclo.toFixed(1).replace('.',',')}%</b><span>·</span><b>${resultadoCiclo>=0?'+':'-'}${resVal}</b></div>`;
     const specialPct=semCaixa?'—':pct(n(plan.specialPctOfTotal),1);
+    const mostrarOrigemEspecial=!plan.historical||n(dcaV&&dcaV.investedEspecial)>0;
     el.innerHTML=`
       <article class="card dca-a dca-new${plan.historical?' dca-historical':''}">
         <div class="dca-a-left dca-new-left">
@@ -4034,18 +4034,18 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
         <div class="dca-summary-grid">
           <div class="dca-summary-row"><span class="k"><i class="dot novo"></i>Dinheiro novo</span><b class="v">${money(n(dcaV&&dcaV.investedNovo),cur)}</b><em class="p">${pctNovo}</em></div>
           <div class="dca-summary-row"><span class="k"><i class="dot caixa"></i>Do caixa</span><b class="v">${money(n(dcaV&&dcaV.investedCaixa),cur)}</b><em class="p">${pctCaixa}</em></div>
-          <div class="dca-summary-row"><span class="k"><i class="dot caixa"></i>Caixa especial</span><b class="v">${money(n(dcaV&&dcaV.investedEspecial),cur)}</b><em class="p">${pctEspecial}</em></div>
+          ${mostrarOrigemEspecial?`<div class="dca-summary-row"><span class="k"><i class="dot caixa"></i>Caixa especial</span><b class="v">${money(n(dcaV&&dcaV.investedEspecial),cur)}</b><em class="p">${pctEspecial}</em></div>`:''}
           <div class="dca-summary-row"><span class="k">BTC no ciclo</span><b class="v">${plan.zeroCycle?'0,00000000 BTC':(btcCiclo>0?btcCiclo.toFixed(8).replace('.',',')+' BTC':'—')}</b><em class="p">BTC</em></div>
           <div class="dca-summary-row"><span class="k">PM do ciclo</span><b class="v">${plan.zeroCycle?'$0,00':(pmCiclo>0?money(pmCiclo,cur):'—')}</b><em class="p"></em></div>
           <div class="dca-summary-row"><span class="k">Cota da semana</span><b class="v">${alvoFmt}</b><em class="p">${complete?'concluída':'alvo'}</em></div>
           <div class="dca-summary-row"><span class="k">Aporte sugerido</span><b class="v">${valorMostrado}</b><em class="p">${complete?'concluída':'alvo'}</em></div>
           ${metaResumo?'<div class="dca-summary-sub" title="'+esc(metaResumo)+'">'+esc(metaResumo)+'</div>':''}
         </div>
-        <div class="dca-summary-special" role="button" tabindex="0" onclick="openSpecialModal()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openSpecialModal()}" title="Editar caixa especial">
+        ${plan.historical?'':`<div class="dca-summary-special" role="button" tabindex="0" onclick="openSpecialModal()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openSpecialModal()}" title="Editar caixa especial">
           <div class="dca-special-label"><b>Caixa especial</b><span>próxima semana</span></div>
           <div class="dca-special-value">${money(n(plan.specialUsd),cur)}</div>
           <div class="dca-special-pct">${specialPct}</div>
-        </div>
+        </div>`}
         </div>
         <div class="dca-a-right">
           <div class="dca-a-head"><span>Ciclo de aportes</span><b>semana ${feitos} de ${total}</b>${n(plan.cycleBuys)>0?`<span class="dca-live" title="Janela real do ciclo: ${dIni} a ${dFim} · ${n(plan.cycleBuys)} aportes">${n(plan.cycleBuys)} aportes</span>`:''}${estimativa?'<span class="dca-est" title="Janela baseada na estimativa fixa do halving; o trigger de 15 min atualiza.">estimada</span>':''}<em>${pctProg}%</em></div>
@@ -4300,6 +4300,15 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
       dca.fxEnd=fxCiclo;
       dca.fxEndIso=fxInfo.date;
       dca.precoEstimado=!dcaTemPreco_(serieEnd);
+      // O gráfico e a legenda do ciclo usam a MESMA base do card: valor de hoje
+      // = BTC do ciclo × spot atual. O trecho anterior continua histórico.
+      if(dca.series&&dca.series.length){
+        const hoje=todayIso();
+        const pontoHoje={date:hoje,invested:n(dca.investedUsd),value:n(dca.currentValueUsd),btc:n(dca.btcInCycle),price:precoAtual,pm:n(dca.btcInCycle)>0?n(dca.investedUsd)/n(dca.btcInCycle):null,invNovo:n(dca.investedNovo),invCaixa:n(dca.investedCaixa),invEspecial:n(dca.investedEspecial)};
+        const ult=dca.series[dca.series.length-1];
+        if(String(ult.date).slice(0,10)===hoje)dca.series[dca.series.length-1]=Object.assign({},ult,pontoHoje);
+        else dca.series.push(pontoHoje);
+      }
     }
     const afterBuys=c.txs.filter(b=>n(b.amountUsd)>0&&n(b.quantity)>0&&b.date>c.buyEnd);
     const afterWindowLastIso=afterBuys.reduce((m2,b)=>String(b.date)>String(m2)?b.date:m2,'');
@@ -5377,6 +5386,9 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   // Só entra aqui o que muda o USO: recurso novo, funcionalidade, regra de
   // cálculo. Ajuste de cor, botão, espaçamento e afins fica no CHANGELOG.
   const NOVIDADES=[
+    {v:'3.6.1',d:'12/12',t:'DCA histórico alinhado ao card',b:[
+      'Gráfico e legenda do ciclo usam BTC do ciclo × spot atual.',
+      'Origem caixa especial zero é omitida no ciclo encerrado.']},
     {v:'3.6.0',d:'12/12',t:'Layout PC: header, cards, gráfico e exclusão',b:[
       'Header recolhe ao rolar para não cobrir títulos.',
       'Capital alocado e textos do DCA sem corte; gráfico de 1 dia com ponto.',
