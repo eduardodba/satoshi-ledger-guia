@@ -2009,7 +2009,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     const extra=((state.data&&state.data.irpfExtra)||[]).filter(function(x){return state.investor==='all'||x.investor===state.investor}).map(function(x){
       const p=n(x.priceUsd),q=n(x.quantity),cost=(p>0&&q>0?p*q:(n(x.costUsd)>0?n(x.costUsd):n(x.amountUsd)));
       return {key:'e'+x.id, id:x.id, ledger:false, irpf:true, overridden:true,
-        date:x.date, amountUsd:cost, costUsd:cost, priceUsd:x.priceUsd, quantity:x.quantity, usdBrl:n(x.fx)||0,
+        date:x.date, createdAt:x.createdAt||x.date||'', amountUsd:cost, costUsd:cost, priceUsd:x.priceUsd, quantity:x.quantity, usdBrl:n(x.fx)||0,
         irpfNote:x.note||'', origin:'Novo', investor:x.investor||'', fiscalOnly:true};
     });
     return doLedger.concat(extra).sort((a,b)=>a.date.localeCompare(b.date));
@@ -2252,7 +2252,12 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     // época. Somar vendas como valor negativo (como antes) deixava o "Total pago"
     // e o PM errados, às vezes negativos.
     let qty=0,costUsd=0,costBrl=0;
-    it.forEach(function(t){
+    // Custo remanescente por ORDEM DE LANÇAMENTO: compra retroativa lançada depois
+    // não altera o custo de uma venda já registrada; soma exatamente o valor da compra.
+    const costTx=it.slice().sort(function(a,b){
+      return String(a.createdAt||a.date||'').localeCompare(String(b.createdAt||b.date||''))||(a.row||0)-(b.row||0)||String(a.date||'').localeCompare(String(b.date||''));
+    });
+    costTx.forEach(function(t){
       const q=n(t.quantity),price=n(t.priceUsd);
       // O total usa o MESMO valor da linha (preço × quantidade), não o amount/costUsd antigo.
       const amount=(price>0&&q>0)?price*q:(t.fiscalOnly&&t.costUsd!==undefined?n(t.costUsd):(t.amountUsd!==undefined&&t.amountUsd!==null?n(t.amountUsd):price*q));

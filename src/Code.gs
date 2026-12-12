@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '3.5.85',
+  VERSION: '3.5.86',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -6374,6 +6374,7 @@ function saveIrpfExtra_(payload) {
     priceUsd: preco,
     quantity: qtd,
     fx: fxDia,
+    createdAt: new Date().toISOString(),
     note: sanitizeText_(payload.note || '', 60),
     investor: sanitizeText_(payload.investor || '', 50)
   };

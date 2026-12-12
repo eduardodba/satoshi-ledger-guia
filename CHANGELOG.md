@@ -19,6 +19,13 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.86 · 11/12/2026 — Custo fiscal por ordem de lançamento
+
+- Custo remanescente usa a ordem em que as linhas foram lançadas.
+- Compra retroativa lançada depois não reescreve o custo de venda já registrada.
+- Compra fiscal nova de US$ 50 sobe o total US$ 50 exatos.
+- Nenhum outro cálculo alterado.
+
 ## 3.5.85 · 11/12/2026 — Total fiscal usa preço × quantidade
 
 - O total remanescente soma o mesmo valor da linha: preço × quantidade.
