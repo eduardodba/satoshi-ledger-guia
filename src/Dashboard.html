@@ -2008,7 +2008,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     });
     const extra=((state.data&&state.data.irpfExtra)||[]).filter(function(x){return state.investor==='all'||x.investor===state.investor}).map(function(x){
       return {key:'e'+x.id, id:x.id, ledger:false, irpf:true, overridden:true,
-        date:x.date, amountUsd:x.amountUsd, priceUsd:x.priceUsd, quantity:x.quantity,
+        date:x.date, amountUsd:x.amountUsd, priceUsd:x.priceUsd, quantity:x.quantity, usdBrl:n(x.fx)||0,
         irpfNote:x.note||'', origin:'Novo', investor:x.investor||'', fiscalOnly:true};
     });
     return doLedger.concat(extra).sort((a,b)=>a.date.localeCompare(b.date));
@@ -2254,7 +2254,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     it.forEach(function(t){
       const q=n(t.quantity),price=n(t.priceUsd);
       const amount=t.amountUsd!==undefined&&t.amountUsd!==null?n(t.amountUsd):price*q;
-      const lineFx=t.ledger&&n(t.priceBrl)&&n(t.priceUsd)?n(t.priceBrl)/n(t.priceUsd):fx;
+      const lineFx=t.ledger?(n(t.usdBrl)||(n(t.priceBrl)&&n(t.priceUsd)?n(t.priceBrl)/n(t.priceUsd):fx)):(n(t.usdBrl)||fx);
       if(q>0){qty+=q;costUsd+=amount;costBrl+=amount*lineFx;}
       else if(q<0){
         const sold=Math.min(Math.abs(q),qty);
@@ -2365,18 +2365,50 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
       : 'Compra só do caderno fiscal — não existe no ledger e não afeta sua carteira.';
     openModal('irpfEditModal');
   }
-  function updateIrpfHint(){
+  function irpfHintRender_(price,q,fx,status,source){
+    const el=$('irpfEditPriceHint');if(!el)return;
+    if(status==='loading'){el.className='form-help';el.textContent='Buscando o câmbio da data no servidor…';return}
+    if(status==='missing'||!(fx>0)){el.className='form-help tax-warn';el.textContent='Câmbio da data indisponível. O salvamento está bloqueado até a PTAX responder; não usamos o câmbio de hoje.';return}
+    el.className='form-help tax-ok';
+    const origem=source==='history'?'histórico':(source==='date'?'PTAX da data':'');
+    el.textContent='Valor pago: '+money(price*q,'USD')+' ('+money(price,'USD')+' × '+q.toFixed(8)+' BTC)'
+      +' · câmbio R$ '+fx.toFixed(4).replace('.',',')+(origem?' ('+origem+')':'')
+      +' · custo '+directMoney(price*q*fx,'BRL');
+  }
+  async function updateIrpfHint(){
     const el=$('irpfEditPriceHint');if(!el)return;
     const date=$('irpfEditDate').value;
-    if(!date){el.textContent='';el.className='form-help';return}
     const priceP=parseNum_($('irpfEditPrice').value),qtyP=parseNum_($('irpfEditQty').value);
-    if(!priceP.ok||!qtyP.ok||!(priceP.value>0)||!(qtyP.value>0)){el.textContent='';el.className='form-help';return}
-    const preco=priceP.value,q=qtyP.value;
-    const fx=n(fxDaDataHistory_(date))||n(fxDaData_(date))||0;
-    const brl=preco*q*fx;
-    el.className='form-help '+(fx>0?'':'tax-warn');
-    el.textContent='Valor pago: '+money(preco*q,'USD')+' ('+money(preco,'USD')+' × '+q.toFixed(8)+' BTC)'
-      +(fx>0?(' · câmbio R$ '+fx.toFixed(4).replace('.',',')+' · custo '+directMoney(brl,'BRL')):' · câmbio da data indisponível');
+    const preco=priceP.ok?priceP.value:0,q=qtyP.ok?qtyP.value:0;
+    state.irpfFxDate=date||'';state.irpfFx=0;state.irpfFxStatus='';
+    if(!date){el.textContent='';el.className='form-help';return}
+    if(!(preco>0)||!(q>0)){el.textContent='';el.className='form-help';return}
+    if(date===todayIso()){
+      const fx=n(state.data&&state.data.market&&state.data.market.usdBrl)||0;
+      state.irpfFx=fx;state.irpfFxStatus=fx>0?'ok':'missing';state.irpfFxSource='today';
+      irpfHintRender_(preco,q,fx,state.irpfFxStatus,'today');return;
+    }
+    const local=fxDaDataHistory_(date);
+    if(local>0){
+      state.irpfFx=local;state.irpfFxStatus='ok';state.irpfFxSource='history';
+      irpfHintRender_(preco,q,local,'ok','history');return;
+    }
+    const seq=(state.irpfHintSeq||0)+1;state.irpfHintSeq=seq;
+    state.irpfFxStatus='loading';state.irpfFxSource='date';
+    irpfHintRender_(preco,q,0,'loading','');
+    try{
+      const res=await gas('getFxForDate',date);
+      if(state.irpfHintSeq!==seq||$('irpfEditDate').value!==date)return;
+      if(res&&res.ok&&n(res.fx)>0){
+        state.irpfFx=n(res.fx);state.irpfFxStatus='ok';state.irpfFxSource='date';
+        irpfHintRender_(preco,q,state.irpfFx,'ok','date');
+      }else{
+        state.irpfFx=0;state.irpfFxStatus='missing';irpfHintRender_(preco,q,0,'missing','');
+      }
+    }catch(e){
+      if(state.irpfHintSeq!==seq||$('irpfEditDate').value!==date)return;
+      state.irpfFx=0;state.irpfFxStatus='missing';irpfHintRender_(preco,q,0,'missing','');
+    }
   }
   function irpfFormValues(){
     const priceP=parseNum_($('irpfEditPrice').value),qtyP=parseNum_($('irpfEditQty').value);
@@ -2385,9 +2417,16 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     const price=priceP.value,qty=qtyP.value;
     if(!(price>0)){toast('Informe a cotação do BTC.','error');return null}
     if(!(qty>0)){toast('Informe a quantidade comprada.','error');return null}
-    if(!$('irpfEditDate').value){toast('Informe a data da compra fiscal.','error');return null}
+    const date=$('irpfEditDate').value;
+    if(!date){toast('Informe a data da compra fiscal.','error');return null}
+    const key=$('irpfEditKey').value||'';
+    if(!key.startsWith('r')){
+      if(state.irpfFxDate!==date||state.irpfFxStatus!=='ok'||!(state.irpfFx>0)){
+        toast('Câmbio da data indisponível ou ainda carregando. Aguarde a PTAX ou corrija a data; não usamos o câmbio de hoje.','error');return null;
+      }
+    }
     const investor=($('irpfEditInvestor').value||'').trim()||(state.investor!=='all'?state.investor:'Principal');
-    return {date:$('irpfEditDate').value,priceUsd:price,quantity:qty,amountUsd:price*qty,note:$('irpfEditNote').value,investor:investor};
+    return {date:date,priceUsd:price,quantity:qty,amountUsd:price*qty,note:$('irpfEditNote').value,investor:investor,fx:state.irpfFx||0,fxSource:state.irpfFxSource||''};
   }
   async function saveIrpfItem(){
     const key=$('irpfEditKey').value, v=irpfFormValues();
@@ -3127,14 +3166,14 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
         td('Investidor',esc(h.investor||'Principal'))+
         td('BTC próprio',aaveQty_(h.btcProprio,7))+
         td('BTC novo',aaveQty_(h.btcNovo,7))+
-        td('Aporte próprio',money(h.custoProprio,cur))+
-        td('Principal',money(h.principal,cur))+
-        td('Juros',money(h.juros,cur))+
-        td('Pago',money(h.valorPago,cur))+
+        td('Aporte próprio',money(h.custoProprio,'USD'))+
+        td('Principal',money(h.principal,'USD'))+
+        td('Juros',money(h.juros,'USD'))+
+        td('Pago',money(h.valorPago,'USD'))+
         td('BTC vendido',aaveQty_(h.btcVendido,7))+
-        td('PM retorno',money(h.precoMedio,cur))+
-        td('Equity final',money(h.equityUsd,cur))+
-        td('Lucro US$',money(h.lucroUsd,cur),lucro)+
+        td('PM retorno',money(h.precoMedio,'USD'))+
+        td('Equity final',money(h.equityUsd,'USD'))+
+        td('Lucro US$',money(h.lucroUsd,'USD'),lucro)+
         td('Lucro BTC',aaveQty_(h.lucroBtc,7),lucro)+
         td('ROI',n(h.roi).toFixed(1).replace('.',',')+'%',lucro)+
       '</tr>';
@@ -3142,27 +3181,29 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     var fiscal = list.filter(function(h){return h.tipo==='Parcial';});
     var fiscalHtml='';
     if(fiscal.length){
+      const moedaFiscal=cur==='BRL'?'R$':'US$';
       var frows=fiscal.slice().sort(function(a,b){return String(b.liquidadoEm).localeCompare(String(a.liquidadoEm));}).map(function(h){
         var custoVendUsd = h.custoSold>0 ? h.custoSold : (h.btcTotal>0 ? h.custoTotal*(h.btcVendido/h.btcTotal) : 0);
         var custoBrl = n(h.custoSoldBrl), pagoBrl = n(h.valorPagoBrl);
-        var usaBrl = cur==='BRL' && custoBrl>0 && pagoBrl>0;
-        var pagoTxt = usaBrl ? directMoney(pagoBrl,'BRL') : money(h.valorPago,cur);
-        var custoTxt = usaBrl ? directMoney(custoBrl,'BRL') : money(custoVendUsd,cur);
-        var lucroF = usaBrl ? pagoBrl-custoBrl : h.valorPago-custoVendUsd;
+        var usaBrl = cur==='BRL';
+        var temHist = custoBrl>0 && pagoBrl>0;
+        var pagoTxt = usaBrl ? (temHist?directMoney(pagoBrl,'BRL'):'—') : money(h.valorPago,'USD');
+        var custoTxt = usaBrl ? (temHist?directMoney(custoBrl,'BRL'):'—') : money(custoVendUsd,'USD');
+        var lucroF = usaBrl ? (temHist?pagoBrl-custoBrl:0) : h.valorPago-custoVendUsd;
         var baseLucro = usaBrl ? custoBrl : custoVendUsd;
-        var lucroTxt = usaBrl ? ((lucroF>=0?'+':'-')+directMoney(Math.abs(lucroF),'BRL')) : money(lucroF,cur);
+        var lucroTxt = usaBrl ? (temHist?((lucroF>=0?'+':'-')+directMoney(Math.abs(lucroF),'BRL')):'—') : money(lucroF,'USD');
         var roiF = baseLucro>0 ? lucroF/baseLucro*100 : 0;
         return '<tr>'+
           td('Data',esc(h.liquidadoEm||''))+
           td('Investidor',esc(h.investor||'Principal'))+
           td('BTC vendido',aaveQty_(h.btcVendido,7))+
-          td('Pago',pagoTxt)+
-          td('Custo vendido',custoTxt)+
-          td('Lucro',lucroTxt,lucroF>=0?'pos':'neg')+
+          td('Pago '+moedaFiscal,pagoTxt)+
+          td('Custo vendido '+moedaFiscal,custoTxt)+
+          td('Lucro '+moedaFiscal,lucroTxt,lucroF>=0?'pos':'neg')+
           td('ROI',n(roiF).toFixed(1).replace('.',',')+'%',lucroF>=0?'pos':'neg')+
         '</tr>';
       }).join('');
-      fiscalHtml='<div style="margin-top:16px"><div class="av-hist-tools"><span><b>Fiscal Aave — parciais</b> · fora do R$ 35 mil comum</span></div><div class="av-hist-wrap"><table class="av-hist"><thead><tr><th>Data</th><th>Investidor</th><th>BTC vendido</th><th>Pago</th><th>Custo vendido</th><th>Lucro</th><th>ROI</th></tr></thead><tbody>'+frows+'</tbody></table></div></div>';
+      fiscalHtml='<div style="margin-top:16px"><div class="av-hist-tools"><span><b>Fiscal Aave — parciais</b> · fora do R$ 35 mil comum</span></div><div class="av-hist-wrap"><table class="av-hist"><thead><tr><th>Data</th><th>Investidor</th><th>BTC vendido</th><th>Pago '+moedaFiscal+'</th><th>Custo vendido '+moedaFiscal+'</th><th>Lucro '+moedaFiscal+'</th><th>ROI</th></tr></thead><tbody>'+frows+'</tbody></table></div></div>';
     }
     box.innerHTML=sel+'<div class="av-hist-hint">↔ Role para o lado para ver Lucro e ROI</div>'+'<table class="av-hist"><thead><tr><th>Tipo</th><th>Liquidado</th><th>Aberto</th><th>Investidor</th><th>BTC próprio</th><th>BTC novo</th><th>Aporte próprio</th><th>Principal</th><th>Juros</th><th>Pago</th><th>BTC vendido</th><th>PM retorno</th><th>Equity final</th><th>Lucro US$</th><th>Lucro BTC</th><th>ROI</th></tr></thead><tbody>'+linhas+'</tbody></table>'+fiscalHtml;
   }

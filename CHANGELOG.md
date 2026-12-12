@@ -19,6 +19,14 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.65 · 11/12/2026 — Câmbio histórico fiscal/Aave
+
+- Histórico Aave principal volta a exibir US$ com cabeçalho US$.
+- Fiscal Aave parcial exibe R$ histórico (Pago R$, Custo vendido R$, Lucro R$).
+- Compra fiscal retroativa grava o câmbio da data; relatório e planilha usam esse valor.
+- Data sem PTAX bloqueia a compra fiscal e avisa; não usa câmbio de hoje.
+- Nenhum outro cálculo alterado.
+
 ## 3.5.64 · 11/12/2026 — Fiscal Aave com câmbio histórico
 
 - Custo Aave usa o câmbio da aquisição/colateral, não o de hoje.

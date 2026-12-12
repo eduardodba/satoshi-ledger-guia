@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '3.5.64',
+  VERSION: '3.5.65',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -6157,7 +6157,7 @@ function saveIrpfExtra_(payload) {
   var data = String(payload.date || '').slice(0, 10);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) throw new Error('Informe uma data válida.');
   var requestId = String(payload.requestId || '').slice(0, 100);
-  var requestHash = JSON.stringify({id:payload.id||'',date:data,price:payload.priceUsd||'',qty:payload.quantity||'',note:payload.note||'',investor:payload.investor||''});
+  var requestHash = JSON.stringify({id:payload.id||'',date:data,price:payload.priceUsd||'',qty:payload.quantity||'',note:payload.note||'',investor:payload.investor||'',fx:payload.fx||'',fxSource:payload.fxSource||''});
   var reqCache = CacheService.getScriptCache();
   var idPendente = '';
   if (requestId) {
@@ -6182,6 +6182,18 @@ function saveIrpfExtra_(payload) {
   if (!(qtd > 0)) throw new Error('Informe a quantidade comprada.');
   // O valor pago é sempre derivado: cotação × quantidade.
   var valor = preco * qtd;
+  var fxInf = payload.fx !== undefined && payload.fx !== '' ? payloadNumber_(payload.fx, 'Câmbio fiscal', true) : 0;
+  var fxSource = String(payload.fxSource || '');
+  var fxDia = 0;
+  if (data < toIsoDate_(new Date())) {
+    // Retroativo: só câmbio histórico, nunca o de hoje em silêncio.
+    if ((fxSource === 'history' || fxSource === 'date') && fxInf > 0) fxDia = fxInf;
+    else { fxDia = cotacaoDolarDoDiaExata_(data); }
+    if (!(fxDia > 0)) throw new Error('Câmbio da data ' + data + ' indisponível. O salvamento fiscal foi bloqueado; não usamos o câmbio de hoje.');
+  } else {
+    fxDia = fxInf > 0 ? fxInf : (cleanNumber_(PropertiesService.getScriptProperties().getProperty(APP.PROPERTIES.LAST_FX)) || 1);
+    if (!(fxDia > 0)) throw new Error('Câmbio do dia indisponível.');
+  }
 
   var lista = lerIrpfExtra_();
   if (requestId) {
@@ -6209,7 +6221,7 @@ function saveIrpfExtra_(payload) {
     amountUsd: valor,
     priceUsd: preco,
     quantity: qtd,
-    fx: cleanNumber_(PropertiesService.getScriptProperties().getProperty(APP.PROPERTIES.LAST_FX)) || 1,
+    fx: fxDia,
     note: sanitizeText_(payload.note || '', 60),
     investor: sanitizeText_(payload.investor || '', 50)
   };
