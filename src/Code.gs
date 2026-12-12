@@ -10,7 +10,7 @@
  */
 
 var APP = Object.freeze({
-  VERSION: '3.5.68',
+  VERSION: '3.5.69',
   SHEETS: {
     IRPF: 'IRPF',
     CONTRIBUTIONS: 'Aportes',
@@ -28,7 +28,7 @@ var APP = Object.freeze({
     CURRENCIES: ['Ativo', 'Cotação', 'Símbolo'],
     RUNS: ['Data/Hora', 'Tipo', 'Job', 'Status', 'Detalhe', 'Canal', 'Duração (ms)'],
     AAVE_DEBT: ['Data/Hora', 'Taxa APY (%)', 'Dívida US$', 'Origem'],
-    AAVE_HISTORY: ['ID','Liquidado em','Aberto em','Investidor','BTC total','BTC próprio','BTC novo','Custo total US$','Custo próprio US$','Custo novo US$','Principal US$','Dívida US$','Juros US$','Preço médio US$','Preço liquidação US$','Equity BTC','Equity US$','Lucro BTC','Lucro US$','ROI %','Taxa %','Tipo','Valor pago US$','BTC vendido','Custo vendido US$','Colateral restante BTC','Dívida restante US$','Custo vendido R$','Valor pago R$','Custo total R$','Custo próprio R$','Custo novo R$','Principal R$','Juros R$','Equity R$','Lucro R$','PM R$']
+    AAVE_HISTORY: ['ID','Liquidado em','Aberto em','Investidor','BTC total','BTC próprio','BTC novo','Custo total US$','Custo próprio US$','Custo novo US$','Principal US$','Dívida US$','Juros US$','Preço médio US$','Preço liquidação US$','Equity BTC','Equity US$','Lucro BTC','Lucro US$','ROI %','Taxa %','Tipo','Valor pago US$','BTC vendido','Custo vendido US$','Colateral restante BTC','Dívida restante US$','Custo vendido R$','Valor pago R$','Custo total R$','Custo próprio R$','Custo novo R$','Principal R$','Juros R$','Equity R$','Lucro R$','PM R$','FX aquisição','FX liquidação']
   },
   CACHE: {
     MARKET: 'btc_market_v2',
@@ -644,7 +644,8 @@ var AAVE_HISTORY_FORMATS = [
   { col: 28, fmt: '"R$" #,##0.00' }, { col: 29, fmt: '"R$" #,##0.00' },
   { col: 30, fmt: '"R$" #,##0.00' }, { col: 31, fmt: '"R$" #,##0.00' }, { col: 32, fmt: '"R$" #,##0.00' },
   { col: 33, fmt: '"R$" #,##0.00' }, { col: 34, fmt: '"R$" #,##0.00' }, { col: 35, fmt: '"R$" #,##0.00' },
-  { col: 36, fmt: '"R$" #,##0.00' }, { col: 37, fmt: '"R$" #,##0.00' }
+  { col: 36, fmt: '"R$" #,##0.00' }, { col: 37, fmt: '"R$" #,##0.00' },
+  { col: 38, fmt: '0.0000' }, { col: 39, fmt: '0.0000' }
 ];
 
 /** Formata uma única linha de aporte (usada ao salvar/editar). */
@@ -743,7 +744,7 @@ function formatSheets_(ss) {
   applySheetStandard_(aaveHistory, {
     columns: APP.HEADERS.AAVE_HISTORY.length,
     formats: AAVE_HISTORY_FORMATS,
-    widths: [175, 96, 96, 100, 100, 90, 90, 110, 110, 110, 100, 100, 90, 100, 100, 100, 110, 100, 110, 80, 70, 85, 110, 100, 110, 110, 110, 110, 110, 110, 110, 110, 110, 110, 110, 110, 110]
+    widths: [175, 96, 96, 100, 100, 90, 90, 110, 110, 110, 100, 100, 90, 100, 100, 100, 110, 100, 110, 80, 70, 85, 110, 100, 110, 110, 110, 110, 110, 110, 110, 110, 110, 110, 110, 110, 110, 90, 90]
   });
 
   var irpf = ss.getSheetByName('IRPF');
@@ -2951,7 +2952,7 @@ function lerHistoricoAave_() {
     var sheet = ss.getSheetByName(APP.SHEETS.AAVE_HISTORY);
     if (!sheet || sheet.getLastRow() < 2) return [];
     var values = sheet.getRange(2, 1, sheet.getLastRow() - 1, APP.HEADERS.AAVE_HISTORY.length).getValues();
-    return values.map(function (r) {
+    return values.map(function (r, i) {
       if (!r[0] && !r[1]) return null;
       return {
         id: String(r[0] || ''), liquidadoEm: toIsoDate_(r[1]), abertoEm: toIsoDate_(r[2]),
@@ -2961,7 +2962,7 @@ function lerHistoricoAave_() {
         precoMedio: cleanNumber_(r[13]), precoLiquidacao: cleanNumber_(r[14]),
         equityBtc: cleanNumber_(r[15]), equityUsd: cleanNumber_(r[16]),
         lucroBtc: cleanNumber_(r[17]), lucroUsd: cleanNumber_(r[18]), roi: cleanNumber_(r[19]), taxa: cleanNumber_(r[20]),
-        tipo: String(r[21] || 'Total'), valorPago: cleanNumber_(r[22]), btcVendido: cleanNumber_(r[23]), custoSold: cleanNumber_(r[24]), colateralRestante: cleanNumber_(r[25]), dividaRestante: cleanNumber_(r[26]), custoSoldBrl: cleanNumber_(r[27]), valorPagoBrl: cleanNumber_(r[28]), custoTotalBrl: cleanNumber_(r[29]), custoProprioBrl: cleanNumber_(r[30]), custoNovoBrl: cleanNumber_(r[31]), principalBrl: cleanNumber_(r[32]), jurosBrl: cleanNumber_(r[33]), equityBrl: cleanNumber_(r[34]), lucroBrl: cleanNumber_(r[35]), precoMedioBrl: cleanNumber_(r[36])
+        tipo: String(r[21] || 'Total'), valorPago: cleanNumber_(r[22]), btcVendido: cleanNumber_(r[23]), custoSold: cleanNumber_(r[24]), colateralRestante: cleanNumber_(r[25]), dividaRestante: cleanNumber_(r[26]), custoSoldBrl: cleanNumber_(r[27]), valorPagoBrl: cleanNumber_(r[28]), custoTotalBrl: cleanNumber_(r[29]), custoProprioBrl: cleanNumber_(r[30]), custoNovoBrl: cleanNumber_(r[31]), principalBrl: cleanNumber_(r[32]), jurosBrl: cleanNumber_(r[33]), equityBrl: cleanNumber_(r[34]), lucroBrl: cleanNumber_(r[35]), precoMedioBrl: cleanNumber_(r[36]), fxCusto: cleanNumber_(r[37]), fxLiq: cleanNumber_(r[38]), row: i + 2
       };
     }).filter(Boolean).sort(function (a, b) { return String(b.liquidadoEm).localeCompare(String(a.liquidadoEm)); });
   } catch (e) { console.warn('Histórico Aave: ' + e.message); return []; }
@@ -2972,7 +2973,7 @@ function lerHistoricoAave_() {
  *  do ledger (mesma data/investidor) > câmbio implícito do Histórico Diário.
  *  Nunca usa o câmbio de hoje em silêncio.
  */
-function enrichAaveHistoryBrl_(rows) {
+function backfillAaveHistoryBrl_(rows) {
   var fxCache = {}, dailyFx = {}, aaveBuys = [], aaveSells = {};
   function safeFx(v) { v = cleanNumber_(v); return v > 0 ? v : 0; }
   var ss = null;
@@ -3019,14 +3020,16 @@ function enrichAaveHistoryBrl_(rows) {
     var s = aaveSells[inv + '|' + String(date || '').slice(0, 10)];
     return s && s.usd > 0 ? s.brl / s.usd : 0;
   }
+  var changed = [];
   (rows || []).forEach(function (h) {
     var aberto = String(h.abertoEm || '').slice(0, 10), liq = String(h.liquidadoEm || '').slice(0, 10);
     var inv = String(h.investor || 'Principal');
-    // Prioriza o câmbio já gravado no evento (diário/ledger); PTAX só como reserva.
-    var fxA = dailyFx[aberto] || costLedger(inv, aberto || '0000-00-00', liq || '9999-99-99') || fx(aberto);
-    var fxL = dailyFx[liq] || sellLedger(inv, liq) || fx(liq) || fxA;
+    // Usa primeiro o câmbio ja gravado na propria linha; depois Diario/Ledger/PTAX.
+    var fxA = h.fxCusto > 0 ? h.fxCusto : (dailyFx[aberto] || costLedger(inv, aberto || '0000-00-00', liq || '9999-99-99') || fx(aberto));
+    var fxL = h.fxLiq > 0 ? h.fxLiq : (dailyFx[liq] || sellLedger(inv, liq) || fx(liq) || fxA);
     if (!(fxA > 0)) fxA = fxL;
     if (!(fxL > 0)) fxL = fxA;
+    var before = [h.custoSoldBrl, h.valorPagoBrl, h.custoTotalBrl, h.custoProprioBrl, h.custoNovoBrl, h.principalBrl, h.jurosBrl, h.equityBrl, h.lucroBrl, h.precoMedioBrl, h.fxCusto, h.fxLiq].join('|');
     if (!(h.custoTotalBrl > 0) && h.custoTotal > 0 && fxA > 0) h.custoTotalBrl = h.custoTotal * fxA;
     if (!(h.custoProprioBrl > 0) && h.custoProprio > 0 && fxA > 0) h.custoProprioBrl = h.custoProprio * fxA;
     if (!(h.custoNovoBrl > 0) && h.custoNovo > 0 && fxA > 0) h.custoNovoBrl = h.custoNovo * fxA;
@@ -3036,11 +3039,28 @@ function enrichAaveHistoryBrl_(rows) {
     if (!(h.equityBrl > 0) && h.equityUsd > 0 && fxL > 0) h.equityBrl = h.equityUsd * fxL;
     if (!(h.custoSoldBrl > 0) && h.custoSold > 0 && fxA > 0) h.custoSoldBrl = h.custoSold * fxA;
     if (!(h.precoMedioBrl > 0) && h.precoMedio > 0 && fxA > 0) h.precoMedioBrl = h.precoMedio * fxA;
-    if (!(h.lucroBrl !== undefined && h.lucroBrl !== 0) && (h.custoProprioBrl > 0 || h.equityBrl > 0 || h.valorPagoBrl > 0)) {
+    if ((h.lucroBrl === undefined || h.lucroBrl === 0) && (h.custoProprioBrl > 0 || h.equityBrl > 0 || h.valorPagoBrl > 0)) {
       h.lucroBrl = (h.equityBrl || 0) + (h.valorPagoBrl || 0) - (h.custoProprioBrl || 0);
     }
+    if (!(h.fxCusto > 0) && fxA > 0) h.fxCusto = fxA;
+    if (!(h.fxLiq > 0) && fxL > 0) h.fxLiq = fxL;
+    var after = [h.custoSoldBrl, h.valorPagoBrl, h.custoTotalBrl, h.custoProprioBrl, h.custoNovoBrl, h.principalBrl, h.jurosBrl, h.equityBrl, h.lucroBrl, h.precoMedioBrl, h.fxCusto, h.fxLiq].join('|');
+    if (after !== before) changed.push(h);
   });
-  return rows;
+  if (changed.length && ss) {
+    var sheet = ss.getSheetByName(APP.SHEETS.AAVE_HISTORY);
+    if (sheet) {
+      changed.forEach(function (h) {
+        if (!h.row) return;
+        sheet.getRange(h.row, 28, 1, 12).setValues([[
+          h.custoSoldBrl || 0, h.valorPagoBrl || 0, h.custoTotalBrl || 0, h.custoProprioBrl || 0,
+          h.custoNovoBrl || 0, h.principalBrl || 0, h.jurosBrl || 0, h.equityBrl || 0,
+          h.lucroBrl || 0, h.precoMedioBrl || 0, h.fxCusto || 0, h.fxLiq || 0
+        ]]);
+      });
+    }
+  }
+  return changed.length;
 }
 
 /** Acrescenta uma linha e formata as colunas do histórico. */
@@ -3067,6 +3087,7 @@ function appendAaveHistoryRow_(row) {
   sheet.getRange(r, 25, 1, 1).setNumberFormat('$#,##0.00');
   sheet.getRange(r, 26, 1, 2).setNumberFormat('0.0000000');
   sheet.getRange(r, 28, 1, 10).setNumberFormat('"R$" #,##0.00');
+  sheet.getRange(r, 38, 1, 2).setNumberFormat('0.0000');
   formatStandardRow_(sheet, r, APP.HEADERS.AAVE_HISTORY.length, AAVE_HISTORY_FORMATS);
   return r;
 }
@@ -3169,7 +3190,7 @@ function registrarCicloAave_(loan, ctx) {
       principalI, pagoI, jurosI, btcI > 0 ? custoI / btcI : 0, price,
       equityI, equityUsdI, lucroBtcI, lucroUsdI, roiI, cleanNumber_(loan.rate),
       'Total', pagoI, btcVendI, 0, 0, 0, pagoBrlI, 0,
-      custoTotalBrlI, custoPropBrlI, custoNovoBrlI, principalBrlI, jurosBrlI, equityBrlI, lucroBrlI, pmBrlI
+      custoTotalBrlI, custoPropBrlI, custoNovoBrlI, principalBrlI, jurosBrlI, equityBrlI, lucroBrlI, pmBrlI, fxCostI, fxLiq
     ]);
   });
   return escritos;
@@ -3263,7 +3284,7 @@ function registrarParcialAave_(loan, partial) {
       btcCicloI > 0 ? custoCicloI / btcCicloI : 0, price, equityI, equityUsdI, lucroBtcI, lucroUsdI, roiI, cleanNumber_(loan.rate),
       'Parcial', cleanNumber_(partial.amountUsd) * share, cleanNumber_(partial.btcSold) * share, custoSoldI, g.btc, debt * share,
       custoSoldBrlI, pagoBrlI,
-      custoTotalBrlI, custoPropBrlI, custoNovoBrlI, principalBrlI, jurosBrlI, equityBrlI, lucroBrlI, pmBrlI
+      custoTotalBrlI, custoPropBrlI, custoNovoBrlI, principalBrlI, jurosBrlI, equityBrlI, lucroBrlI, pmBrlI, fxCostI, fxLiq
     ]);
   });
   return escritos;
@@ -3452,7 +3473,8 @@ function migrarParciaisAave(payload) {
 /** Histórico de ciclos Aave (chamada dedicada para a tela). */
 function getAaveHistory() {
   exigirDonoWeb_();
-  return { success: true, history: enrichAaveHistoryBrl_(lerHistoricoAave_()) };
+  try { backfillAaveHistoryBrl_(lerHistoricoAave_()); } catch (eBf) { console.warn('Backfill Aave BRL: ' + eBf.message); }
+  return { success: true, history: lerHistoricoAave_() };
 }
 
 // -----------------------------------------------------------------------------
@@ -3508,7 +3530,7 @@ function getDashboardData() {
     irpfMissingDates: irpfMissingDates_(),
     accumulationPlan: plan,
     aaveLoan: getAaveLoan_(),
-    aaveHistory: lerHistoricoAave_(),
+    aaveHistory: (function(){ try { backfillAaveHistoryBrl_(lerHistoricoAave_()); } catch (eBf) { console.warn('Backfill Aave BRL: ' + eBf.message); } return lerHistoricoAave_(); })(),
     aavePending: !!(PropertiesService.getScriptProperties().getProperty('AAVE_SETTLEMENT_PENDING') || PropertiesService.getScriptProperties().getProperty('AAVE_PARTIAL_PENDING')),
     integrationStatus: getIntegrationStatus()
   };

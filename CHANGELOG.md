@@ -19,6 +19,15 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.69 · 11/12/2026 — Aave BRL gravado e sem busca repetida
+
+- Liquidação Aave grava FX da aquisição e da liquidação e os valores BRL.
+- Linhas antigas são completadas uma vez no servidor e salvas na planilha.
+- Tela exibe apenas o valor gravado; se faltar, mostra "Câmbio pendente".
+- Não usa câmbio de hoje nem busca PTAX a cada abertura.
+- ROI em BRL calculado dos valores em R$ gravados.
+- Nenhum outro cálculo alterado.
+
 ## 3.5.68 · 11/12/2026 — Aave BRL sem travessão
 
 - Fiscal Aave e Histórico principal preenchem BRL direto no cliente, sem esperar async.

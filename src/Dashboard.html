@@ -3136,46 +3136,6 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
       });
     }
   }
-  function aaveHistoryClientBrl_(list){
-    // Preenche o BRL a partir do que já está no dashboard (Diário + ledger Aave),
-    // sem esperar a busca assíncrona do servidor. Só usa câmbio histórico.
-    const dailyFx={};
-    (state.data&&state.data.dailyHistory||[]).forEach(function(d){
-      const usd=n(d.balanceUsd),brl=n(d.balanceBrl);
-      if(usd>0&&brl>0)dailyFx[String(d.date).slice(0,10)]=brl/usd;
-    });
-    const dailyDates=Object.keys(dailyFx).sort();
-    function dailyFxAt(iso){if(dailyFx[iso])return dailyFx[iso];let best='';for(let i=0;i<dailyDates.length;i++){if(dailyDates[i]<=iso)best=dailyDates[i];else break}return best?dailyFx[best]:0}
-    const aaveTx=((state.data&&state.data.contributions)||[]).filter(function(t){return isAaveOrigin(normOrigin(t.origin))});
-    function txFx(list){let u=0,b=0;list.forEach(function(t){const usd=Math.abs(n(t.amountUsd)),fx=n(t.usdBrl)||(n(t.priceUsd)>0&&n(t.priceBrl)>0?n(t.priceBrl)/n(t.priceUsd):0);if(usd>0&&fx>0){u+=usd;b+=usd*fx}});return u>0?b/u:0}
-    function costFx(inv,from,to){return txFx(aaveTx.filter(function(t){return String(t.investor||'Principal')===inv&&n(t.amountUsd)>0&&t.date>=from&&t.date<=to}))}
-    function sellFx(inv,date){return txFx(aaveTx.filter(function(t){return String(t.investor||'Principal')===inv&&n(t.amountUsd)<0&&t.date===date}))}
-    (list||[]).forEach(function(h){
-      const inv=String(h.investor||'Principal'),aberto=String(h.abertoEm||'').slice(0,10),liq=String(h.liquidadoEm||'').slice(0,10);
-      let fxA=dailyFxAt(aberto)||costFx(inv,aberto||'0000-00-00',liq||'9999-99-99');
-      let fxL=dailyFxAt(liq)||sellFx(inv,liq);
-      if(!(fxA>0))fxA=fxL;if(!(fxL>0))fxL=fxA;
-      if(!(fxA>0)||!(fxL>0)){
-        const fxAtual=n(state.data&&state.data.market&&state.data.market.usdBrl)||0;
-        if(!(fxA>0))fxA=fxAtual;if(!(fxL>0))fxL=fxAtual;
-        if(fxA>0||fxL>0)h.fxFallback=true;
-      }
-      if(!(h.custoTotalBrl>0)&&h.custoTotal>0&&fxA>0)h.custoTotalBrl=h.custoTotal*fxA;
-      if(!(h.custoProprioBrl>0)&&h.custoProprio>0&&fxA>0)h.custoProprioBrl=h.custoProprio*fxA;
-      if(!(h.custoNovoBrl>0)&&h.custoNovo>0&&fxA>0)h.custoNovoBrl=h.custoNovo*fxA;
-      if(!(h.principalBrl>0)&&h.principal>0&&fxA>0)h.principalBrl=h.principal*fxA;
-      if(!(h.jurosBrl>0)&&h.juros>0&&fxL>0)h.jurosBrl=h.juros*fxL;
-      if(!(h.valorPagoBrl>0)&&h.valorPago>0&&fxL>0)h.valorPagoBrl=h.valorPago*fxL;
-      if(!(h.equityBrl>0)&&h.equityUsd>0&&fxL>0)h.equityBrl=h.equityUsd*fxL;
-      if(!(h.custoSoldBrl>0)&&h.custoSold>0&&fxA>0)h.custoSoldBrl=h.custoSold*fxA;
-      if(!(h.precoMedioBrl>0)&&h.precoMedio>0&&fxA>0)h.precoMedioBrl=h.precoMedio*fxA;
-      if(!(h.lucroBrl!==undefined&&h.lucroBrl!==0)&&(h.custoProprioBrl>0||h.equityBrl>0||h.valorPagoBrl>0)){
-        h.lucroBrl=(h.equityBrl||0)+(h.valorPagoBrl||0)-(h.custoProprioBrl||0);
-      }
-    });
-    return list;
-  }
-
   function renderAaveHistory(){
     const box=$('aaveHistoryBody'); if(!box)return;
     const todos=((state.data&&state.data.aaveHistory)||[]).filter(function(h){return state.investor==='all'||h.investor===state.investor;});
@@ -3187,20 +3147,21 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     });
     let ciclo=usados.filter(function(c){return c.key===state.aaveHistoryCycle})[0]||null;
     if(!ciclo&&state.aaveHistoryCycle!=='all')state.aaveHistoryCycle='all';
-    const list=aaveHistoryClientBrl_(ciclo?todos.filter(function(h){
+    const list=ciclo?todos.filter(function(h){
       const d=(h.abertoEm||h.liquidadoEm||'');
       return d>=ciclo.start&&d<ciclo.end;
-    }):todos);
+    }):todos;
     const sel='<div class="av-hist-tools"><span>'+(usados.length?'Filtrar por ciclo Bitcoin':'Fiscal Aave')+'</span><span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">'+(usados.length?'<select id="aaveHistoryCycle" onchange="state.aaveHistoryCycle=this.value;renderAaveHistory()"><option value="all"'+(state.aaveHistoryCycle==='all'?' selected':'')+'>Todos os ciclos</option>'+
       usados.map(function(c){return '<option value="'+c.key+'"'+(state.aaveHistoryCycle===c.key?' selected':'')+'>'+esc(c.label)+'</option>'}).join('')+'</select>':'')+'<button class="soft-btn" type="button" onclick="migrarParciaisAntigas()" title="Reclassificar parciais antigas para Aave parcial">Migrar parciais antigas</button></span></div>';
     if(state.aaveHistoryLoading&&!todos.length){box.innerHTML='<div class="av-hist-empty">Carregando histórico…</div>';return;}
     if(!list.length){box.innerHTML=sel+'<div class="av-hist-empty">Nenhum ciclo encerrado'+(ciclo?' neste período':' ainda')+'. O histórico é gravado quando você liquida um empréstimo.</div>';return;}
     const cur=aaveCur_();
-    const fallbackMain=list.filter(function(h){return h.fxFallback}).length;
-    const fallbackMainWarn=fallbackMain?'<div class="form-help tax-warn" style="margin:0 0 8px">⚠ '+fallbackMain+' linha(s) sem câmbio histórico gravado; exibidas pelo câmbio atual aproximado até a PTAX responder.</div>':'';
+    const pendingMain=list.filter(function(h){return cur==='BRL'&&((n(h.custoProprio)>0&&!(n(h.custoProprioBrl)>0))||(n(h.valorPago)>0&&!(n(h.valorPagoBrl)>0)))}).length;
+    const fallbackMainWarn=pendingMain?'<div class="form-help tax-warn" style="margin:0 0 8px">⚠ '+pendingMain+' linha(s) com câmbio pendente no servidor. Abra novamente após a PTAX ser gravada; o valor não foi substituído pelo câmbio de hoje.</div>':'';
     const td=(label,value,cls)=>'<td data-label="'+label+'"'+(cls?' class="'+cls+'"':'')+'>'+value+'</td>';
     const moedaMain=cur==='BRL'?'R$':'US$';
-    const mainMoney=(brlVal,usdVal)=>cur==='BRL'?directMoney(n(brlVal),'BRL'):money(n(usdVal),'USD');
+    const pend='<span class="tax-warn">Câmbio pendente</span>';
+    const mainMoney=(brlVal,usdVal)=>cur==='BRL'?(n(brlVal)>0?directMoney(n(brlVal),'BRL'):(n(usdVal)===0?directMoney(0,'BRL'):pend)):money(n(usdVal),'USD');
     const linhas=list.map(function(h){
       const lucro=h.lucroUsd>=0?'pos':'neg';
       return '<tr>'+
@@ -3219,7 +3180,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
         td('Equity final '+moedaMain,mainMoney(h.equityBrl,h.equityUsd))+
         td('Lucro '+moedaMain,mainMoney(h.lucroBrl,h.lucroUsd),lucro)+
         td('Lucro BTC',aaveQty_(h.lucroBtc,7),lucro)+
-        td('ROI',n(h.roi).toFixed(1).replace('.',',')+'%',lucro)+
+        td('ROI',cur==='BRL'?(n(h.custoProprioBrl)>0?(n(h.lucroBrl)/n(h.custoProprioBrl)*100).toFixed(1).replace('.',',')+'%':pend):(n(h.roi).toFixed(1).replace('.',',')+'%'),lucro)+
       '</tr>';
     }).join('');
     var fiscal = list.filter(function(h){return h.tipo==='Parcial';});
@@ -3231,11 +3192,11 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
         var custoBrl = n(h.custoSoldBrl), pagoBrl = n(h.valorPagoBrl);
         var usaBrl = cur==='BRL';
         var temHist = custoBrl>0 && pagoBrl>0;
-        var pagoTxt = usaBrl ? (temHist?directMoney(pagoBrl,'BRL'):'—') : money(h.valorPago,'USD');
-        var custoTxt = usaBrl ? (temHist?directMoney(custoBrl,'BRL'):'—') : money(custoVendUsd,'USD');
+        var pagoTxt = usaBrl ? (temHist?directMoney(pagoBrl,'BRL'):pend) : money(h.valorPago,'USD');
+        var custoTxt = usaBrl ? (temHist?directMoney(custoBrl,'BRL'):pend) : money(custoVendUsd,'USD');
         var lucroF = usaBrl ? (temHist?pagoBrl-custoBrl:0) : h.valorPago-custoVendUsd;
         var baseLucro = usaBrl ? custoBrl : custoVendUsd;
-        var lucroTxt = usaBrl ? (temHist?((lucroF>=0?'+':'-')+directMoney(Math.abs(lucroF),'BRL')):'—') : money(lucroF,'USD');
+        var lucroTxt = usaBrl ? (temHist?((lucroF>=0?'+':'-')+directMoney(Math.abs(lucroF),'BRL')):pend) : money(lucroF,'USD');
         var roiF = baseLucro>0 ? lucroF/baseLucro*100 : 0;
         return '<tr>'+
           td('Data',esc(h.liquidadoEm||''))+
@@ -3244,11 +3205,11 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
           td('Pago '+moedaFiscal,pagoTxt)+
           td('Custo vendido '+moedaFiscal,custoTxt)+
           td('Lucro '+moedaFiscal,lucroTxt,lucroF>=0?'pos':'neg')+
-          td('ROI',n(roiF).toFixed(1).replace('.',',')+'%',lucroF>=0?'pos':'neg')+
+          td('ROI',usaBrl&&!temHist?pend:(n(roiF).toFixed(1).replace('.',',')+'%'),lucroF>=0?'pos':'neg')+
         '</tr>';
       }).join('');
-      const fallbackCount=fiscal.filter(function(h){return h.fxFallback}).length;
-      const fallbackWarn=fallbackCount?'<div class="form-help tax-warn" style="margin:0 0 8px">⚠ '+fallbackCount+' linha(s) sem câmbio histórico gravado; exibidas pelo câmbio atual aproximado até a PTAX responder.</div>':'';
+      const fallbackCount=fiscal.filter(function(h){return !(n(h.custoSoldBrl)>0)||!(n(h.valorPagoBrl)>0)}).length;
+      const fallbackWarn=fallbackCount?'<div class="form-help tax-warn" style="margin:0 0 8px">⚠ '+fallbackCount+' linha(s) com câmbio pendente no servidor. Abra novamente após a PTAX ser gravada; não usamos o câmbio de hoje.</div>':'';
       fiscalHtml='<div style="margin-top:16px"><div class="av-hist-tools"><span><b>Fiscal Aave — parciais</b> · fora do R$ 35 mil comum</span></div>'+fallbackWarn+'<div class="av-hist-wrap"><table class="av-hist"><thead><tr><th>Data</th><th>Investidor</th><th>BTC vendido</th><th>Pago '+moedaFiscal+'</th><th>Custo vendido '+moedaFiscal+'</th><th>Lucro '+moedaFiscal+'</th><th>ROI</th></tr></thead><tbody>'+frows+'</tbody></table></div></div>';
     }
     box.innerHTML=sel+fallbackMainWarn+'<div class="av-hist-hint">↔ Role para o lado para ver Lucro e ROI</div>'+'<table class="av-hist"><thead><tr><th>Tipo</th><th>Liquidado</th><th>Aberto</th><th>Investidor</th><th>BTC próprio</th><th>BTC novo</th><th>Aporte próprio '+moedaMain+'</th><th>Principal '+moedaMain+'</th><th>Juros '+moedaMain+'</th><th>Pago '+moedaMain+'</th><th>BTC vendido</th><th>PM retorno '+moedaMain+'</th><th>Equity final '+moedaMain+'</th><th>Lucro '+moedaMain+'</th><th>Lucro BTC</th><th>ROI</th></tr></thead><tbody>'+linhas+'</tbody></table>'+fiscalHtml;
