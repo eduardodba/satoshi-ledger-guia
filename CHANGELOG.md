@@ -19,6 +19,12 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.94 · 12/12/2026 — Personalizado acima do gráfico em tela cheia
+
+- Modal de período com z-index 160, acima do gráfico em tela cheia (120).
+- Aplicar fica visível e clicável sem fechar a tela cheia.
+- Nenhum cálculo alterado.
+
 ## 3.5.93 · 12/12/2026 — Período personalizado em todos os filtros + restaurar
 
 - Filtro de movimentações ganhou “Personalizado” com o mesmo modal do topo.
