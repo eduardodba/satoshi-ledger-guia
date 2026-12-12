@@ -1729,16 +1729,26 @@
   function destroyChart(name){if(state.charts[name]){state.charts[name].destroy();delete state.charts[name]}}
 
   function calculateRealizedEntry(transactions){
-    // O realizado de uma venda é o custo contábil vigente QUANDO ELA FOI LANÇADA.
-    // Uma compra retroativa lançada depois (createdAt maior) entra na posição/PM,
-    // mas não reescreve o realizado de uma venda já registrada.
-    let qty=0,cost=0,realized=0,removedTotal=0;
-    [...transactions].sort((a,b)=>String(a.createdAt||'').localeCompare(String(b.createdAt||''))||String(a.date||'').localeCompare(String(b.date||''))||(a.row||0)-(b.row||0)).forEach(t=>{
-      if(isAdjustment(t)||normOrigin(t.origin)==='Aave parcial')return;
-      if(isCoinAdjustment(t)){const pm=qty>0?cost/qty:0;qty=Math.max(0,qty+n(t.quantity));cost=pm*qty;return}
-      const q=n(t.quantity),amount=n(t.amountUsd);
-      if(q>0&&amount>0){qty+=q;cost+=amount;return}
-      if(q<0||amount<0){const sold=Math.min(Math.abs(q),Math.max(0,qty)),avg=qty>0?cost/qty:0,removed=avg*sold;realized+=Math.abs(amount)-removed;removedTotal+=removed;qty=Math.max(0,qty-sold);cost=Math.max(0,cost-removed)}
+    // O realizado é POR INVESTIDOR: a venda usa o custo do próprio investidor,
+    // nunca o PM consolidado da visão Todos. O custo é o vigente quando a venda
+    // foi lançada (createdAt); compra retroativa posterior não reescreve a venda.
+    const grupos={};
+    (transactions||[]).forEach(function(t){
+      const inv=String(t.investor||'Principal');
+      (grupos[inv]=grupos[inv]||[]).push(t);
+    });
+    let realized=0,removedTotal=0;
+    Object.keys(grupos).forEach(function(inv){
+      let qty=0,cost=0;
+      grupos[inv].slice().sort(function(a,b){
+        return String(a.createdAt||'').localeCompare(String(b.createdAt||''))||String(a.date||'').localeCompare(String(b.date||''))||(a.row||0)-(b.row||0);
+      }).forEach(function(t){
+        if(isAdjustment(t)||normOrigin(t.origin)==='Aave parcial')return;
+        if(isCoinAdjustment(t)){const pm=qty>0?cost/qty:0;qty=Math.max(0,qty+n(t.quantity));cost=pm*qty;return}
+        const q=n(t.quantity),amount=n(t.amountUsd);
+        if(q>0&&amount>0){qty+=q;cost+=amount;return}
+        if(q<0||amount<0){const sold=Math.min(Math.abs(q),Math.max(0,qty)),avg=qty>0?cost/qty:0,removed=avg*sold;realized+=Math.abs(amount)-removed;removedTotal+=removed;qty=Math.max(0,qty-sold);cost=Math.max(0,cost-removed)}
+      });
     });
     return {realized:realized,removed:removedTotal};
   }
@@ -5386,6 +5396,9 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   // Só entra aqui o que muda o USO: recurso novo, funcionalidade, regra de
   // cálculo. Ajuste de cor, botão, espaçamento e afins fica no CHANGELOG.
   const NOVIDADES=[
+    {v:'3.6.2',d:'12/12',t:'Realizado por investidor',b:[
+      'Venda usa o custo do próprio investidor, não o PM consolidado.',
+      'Excluir as movimentações recalcula o realizado do zero.']},
     {v:'3.6.1',d:'12/12',t:'DCA histórico alinhado ao card',b:[
       'Gráfico e legenda do ciclo usam BTC do ciclo × spot atual.',
       'Origem caixa especial zero é omitida no ciclo encerrado.']},
