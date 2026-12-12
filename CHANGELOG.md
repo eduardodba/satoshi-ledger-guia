@@ -19,6 +19,14 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.68 · 11/12/2026 — Aave BRL sem travessão
+
+- Fiscal Aave e Histórico principal preenchem BRL direto no cliente, sem esperar async.
+- Usa câmbio do Diário (inclusive dia anterior), do ledger Aave e PTAX.
+- Zero legítimo mostra R$ 0,00; não vira travessão.
+- Sem câmbio histórico, mostra valor aproximado com aviso explícito.
+- Nenhum outro cálculo alterado.
+
 ## 3.5.67 · 11/12/2026 — Aave BRL completo em todas as linhas
 
 - Linhas antigas do Histórico Aave preenchem BRL com o câmbio gravado no Diário/Ledger, sem depender só de PTAX.
