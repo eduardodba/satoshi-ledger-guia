@@ -19,6 +19,12 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.95 · 12/12/2026 — Versão no rodapé e Novidades
+
+- Rodapé e Sobre passam por uma única função de sincronização da versão.
+- Novidades abre com 3.5.95, 3.5.94, 3.5.93 e 3.5.92 no topo.
+- Nenhum cálculo alterado.
+
 ## 3.5.94 · 12/12/2026 — Personalizado acima do gráfico em tela cheia
 
 - Modal de período com z-index 160, acima do gráfico em tela cheia (120).

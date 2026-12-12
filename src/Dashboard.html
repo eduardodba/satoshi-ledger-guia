@@ -3459,7 +3459,12 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   document.addEventListener('change',function(e){
     if(e.target&&e.target.id==='investorFilter'){const tb=document.getElementById('toolbar');if(tb)tb.classList.remove('open')}
   });
-  function render(){state.view=buildView();updateToolbarSummary();guardarSinal(n(state.view.position&&state.view.position.unreal));renderHero();renderKpis();renderOnchain();renderCharts();renderInsights();renderDca();renderAave();renderMonthly();renderTrades();updateBanditCount();if(document.getElementById('banditModal').classList.contains('open'))renderBandit();$('appVersion').textContent=state.data.version||'2';if($('brandVersion'))$('brandVersion').textContent='v'+(state.data.version||'—');document.body.classList.toggle('privacy',state.privacy);applyPrivacyTitles()}
+  function syncVersionLabels(){
+    const v=(state.data&&state.data.version)?String(state.data.version):'—';
+    const a=document.getElementById('appVersion');if(a)a.textContent=v;
+    const b=document.getElementById('brandVersion');if(b)b.textContent='v'+v;
+  }
+  function render(){state.view=buildView();updateToolbarSummary();guardarSinal(n(state.view.position&&state.view.position.unreal));renderHero();renderKpis();renderOnchain();renderCharts();renderInsights();renderDca();renderAave();renderMonthly();renderTrades();updateBanditCount();if(document.getElementById('banditModal').classList.contains('open'))renderBandit();syncVersionLabels();document.body.classList.toggle('privacy',state.privacy);applyPrivacyTitles()}
   function aaveGoalEquity_(){
     const c=aaveCalc_(); if(!c||!(c.totalBtc>0))return null;
     const price=n(c.price),debt=n(c.debt),collateral=n(c.totalBtc);
@@ -5355,6 +5360,18 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
   // Só entra aqui o que muda o USO: recurso novo, funcionalidade, regra de
   // cálculo. Ajuste de cor, botão, espaçamento e afins fica no CHANGELOG.
   const NOVIDADES=[
+    {v:'3.5.95',d:'12/12',t:'Versão única no rodapé e Novidades',b:[
+      'Rodapé e Sobre leem a mesma versão do servidor.',
+      'Novidades abre com a versão atual e as anteriores no topo.']},
+    {v:'3.5.94',d:'12/12',t:'Personalizado acima da tela cheia',b:[
+      'O modal de período abre acima do gráfico em tela cheia.',
+      'Aplicar fica visível e o gráfico refiltra sem fechar a tela cheia.']},
+    {v:'3.5.93',d:'12/12',t:'Período personalizado em todos os filtros',b:[
+      'Movimentações e gráfico em tela cheia ganharam Personalizado.',
+      'Restaurar colateral abre com botão habilitado e timeout claro.']},
+    {v:'3.5.92',d:'12/12',t:'Primeira tentativa sem travar',b:[
+      'Exclusão fiscal e restauração de colateral não reconstroem tudo no mesmo request.',
+      'Timeout de 20s, retry idempotente e lock curto com erro claro.']},
     {v:'3.5.7',d:'11/12',t:'Migração segura no histórico',b:[
       'Correção usa colateral/dívida do total do ciclo ou do empréstimo, não do restante da linha.',
       'Aborta a linha se não há base segura; sanidade antes de gravar.',
