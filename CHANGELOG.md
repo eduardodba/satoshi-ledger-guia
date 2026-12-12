@@ -19,6 +19,13 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.88 · 12/12/2026 — Corrige CSS quebrado do card DCA
+
+- Corrige a regra duplicada `.av-hist-hint` que quebrava o CSS a partir dali.
+- Formatação do card DCA (linhas, valores, especial e gráfico) restaurada.
+- Mantém as correções da 3.5.87.
+- Nenhum cálculo alterado.
+
 ## 3.5.87 · 11/12/2026 — Bateria: layout, grid BRL, subtexto e exclusão
 
 - Seções com margem para o header fixo; histórico com ROI/padding.
