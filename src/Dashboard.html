@@ -531,7 +531,7 @@
     .dca-mini-leg{display:inline-flex;align-items:center;gap:5px;font-size:8.5px;font-weight:700;letter-spacing:0;text-transform:none;color:var(--soft)}
     .dca-mini-leg i{width:9px;height:3px;border-radius:2px;display:inline-block}
     .dca-mini-leg i.l1{background:var(--btc)}
-    .dca-mini-leg i.l2{background:rgba(247,147,26,.45);margin-left:6px}
+    .dca-mini-leg i.l2{background:rgba(247,147,26,.45);margin-left:6px}.dca-mini-leg.buy i.l1{background:#a78bfa}.dca-mini-leg.buy i.l2{background:#f59e0b}
     .dca-a-big.done{color:var(--green)}
     .dca-a-meta{font-size:10px;color:var(--soft);margin-top:8px}
     .dca-a-two{display:flex;gap:18px;margin-top:14px;flex-wrap:wrap;row-gap:8px}
@@ -1868,8 +1868,8 @@
     }
     if(!hasTwoInARow)return{active:false,reason:'not-started',closedBySaleIso:cicloEncerradoEm};
 
-    const startDate=new Date(cycleBuys[0].date.getFullYear(),cycleBuys[0].date.getMonth(),cycleBuys[0].date.getDate());
     const cycleStartIso=cycleBuys[0].iso;
+    const startDate=parseDate(cycleStartIso);
     const investedUsd=cycleBuys.reduce((s,b)=>s+b.amountUsd,0);
     const btcInCycle=cycleBuys.reduce((s,b)=>s+b.quantity,0);
     const spot=state.data.market.btcUsd;
@@ -1884,7 +1884,7 @@
     const series=[];
     let cursor=new Date(startDate);
     let accInvested=0,accBtc=0,accNovo=0,accCaixa=0,accEspecial=0,bi=0,lastPrice=cycleBuys[0].priceUsd||spot;
-    const endDate=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+    const endDate=parseDate(todayIso());
     while(cursor<=endDate){
       const iso=dcaIso(cursor);
       while(bi<cycleBuys.length&&cycleBuys[bi].date<=cursor){
@@ -3969,7 +3969,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
           <div class="dca-a-head"><span>Ciclo de aportes</span><b>semana ${feitos} de ${total}</b>${n(plan.cycleBuys)>0?`<span class="dca-live" title="Janela real do ciclo: ${dIni} a ${dFim} · ${n(plan.cycleBuys)} aportes">${n(plan.cycleBuys)} aportes</span>`:''}${estimativa?'<span class="dca-est" title="Janela baseada na estimativa fixa do halving; o trigger de 15 min atualiza.">estimada</span>':''}<em>${pctProg}%</em></div>
           <div class="dca-a-ticks">${ticks}</div>
           <div class="dca-a-dates"><span>${dIni}</span><span>${plan.historical?'encerrado':'faltam '+faltam+' '+(faltam===1?'semana':'semanas')}</span><span>${dFim}</span></div>
-          <div class="dca-a-sparkhead"><span>Aportado × valor</span><em class="${deltaPos?'positive':'negative'}">${deltaTxt}</em></div>
+          <div class="dca-a-sparkhead"><span>Aportado × valor</span><em class="${deltaPos?'positive':'negative'}">${deltaTxt}</em><span class="dca-mini-leg buy"><i class="l1"></i>Aportado<i class="l2"></i>Valor</span></div>
           <div class="dca-a-spark"><canvas id="dcaSpark" class="zoomable" ondblclick="openChartFull('dca')" title="Duplo clique para expandir"></canvas></div>
         </div>
       </article>`;
@@ -4140,7 +4140,7 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
     if(!buys.length)return[];
     const priceByDate={};(state.data.dailyHistory||[]).forEach(function(d){if(d&&d.date)priceByDate[String(d.date).slice(0,10)]=n(d.btcPrice)||n(d.btcUsd)});
     const spot=n(state.data.market&&state.data.market.btcUsd)||n(buys[buys.length-1].priceUsd)||1;
-    let cursor=new Date(parseDate(buys[0].date).getTime());cursor=new Date(cursor.getFullYear(),cursor.getMonth(),cursor.getDate());
+    let cursor=new Date(parseDate(buys[0].date).getTime());
     let end=endIso?new Date(parseDate(endIso).getTime()):new Date();if(end<cursor)end=new Date(cursor.getTime());
     let invested=0,btc=0,accNovo=0,accCaixa=0,accEspecial=0,lastPrice=n(buys[0].priceUsd)||spot,bi=0;const out=[];
     while(cursor<=end){
@@ -4192,9 +4192,10 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
       const especial=c.buys.filter(b=>normOrigin(b.origin||b.origem)==='Especial').reduce((s2,b)=>s2+n(b.amountUsd),0);
       dca={active:true,paused:true,cycleStartIso:c.buys[0].date,buys:c.buys.length,buysList:c.buys.map(b=>({date:String(b.date).slice(0,10),amountUsd:n(b.amountUsd),quantity:n(b.quantity),origin:normOrigin(b.origin||b.origem)})),investedUsd:invested,investedNovo:novo,investedCaixa:caixa,investedEspecial:especial,btcInCycle:btc,currentValueUsd:btc*spot,pnlUsd:btc*spot-invested,pnlPct:invested>0?(btc*spot-invested)/invested*100:0,series:[]};
     }
-    // O gráfico do ciclo de APORTES termina na janela de aportes (buyEnd),
-    // não no fim da janela de venda. O eixo começa no buyStart.
-    const serieEnd=c.buyEnd||'';
+    // O gráfico do ciclo de APORTES termina no fim da janela de aportes ou no
+    // último aporte real (inclusive após a janela). O eixo começa no buyStart.
+    const lastBuyIso=(c.buys||[]).reduce(function(m,b){return String(b.date)>m?String(b.date):m},'');
+    const serieEnd=(lastBuyIso&&(!c.buyEnd||lastBuyIso>c.buyEnd))?lastBuyIso:(c.buyEnd||lastBuyIso||'');
     dca.series=dcaSeriesFor_(c.buys,serieEnd);
     if(dca.series.length&&c.buyStart&&dca.series[0].date>c.buyStart){
       const p0=n(dca.series[0].price)||n(state.data.market.btcUsd)||0;
@@ -4523,9 +4524,11 @@ const ICO_AAVE='<svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect
               return linhas;
             }}}
         },
-        scales:{x:{display:false},
-          y:{display:false,beginAtZero:true,grace:'12%'},
-          y1:(pmSuave&&pmFaixa)?{display:false,suggestedMin:pmFaixa.min,suggestedMax:pmFaixa.max}:undefined}}});
+        scales:(function(){
+          const sc={x:{display:false},y:{display:false,beginAtZero:true,grace:'12%'}};
+          if(pmSuave&&pmFaixa)sc.y1={display:false,suggestedMin:pmFaixa.min,suggestedMax:pmFaixa.max};
+          return sc;
+        })()}});
       return;
     }
 

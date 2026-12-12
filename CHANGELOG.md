@@ -19,6 +19,14 @@ a regra vale de 2.67 em diante.
 
 ---
 
+## 3.5.74 · 11/12/2026 — Gráfico do DCA histórico desenha
+
+- Corrigida a escala opcional y1 que quebrava o gráfico quando não havia PM.
+- Série histórica inclui o último aporte (borda do dia) e aportes após a janela.
+- Legenda Aportado/Valor visível no card.
+- Tooltip com datas e origens do ciclo.
+- Nenhum outro cálculo alterado.
+
 ## 3.5.73 · 11/12/2026 — Prévia fiscal sempre atualizada
 
 - Prévia do limite recalcula a cada valor/data/moeda/câmbio.
